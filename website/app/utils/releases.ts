@@ -1,3 +1,8 @@
+// SPDX-FileCopyrightText: 2026 John Muchovej
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+import { ref, type ComputedRef } from "vue";
+
 import { type Channel, isChannel } from "#shared/utils/releases";
 
 export function routeGuard(channel: ComputedRef<Channel>) {
