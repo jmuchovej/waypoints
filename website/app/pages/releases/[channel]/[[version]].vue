@@ -6,7 +6,7 @@
 <script setup lang="ts">
   import type { ThemeUI } from "@nuxt/ui";
 
-  import { buildChannelButtons } from "#imports";
+  import { buildChannelButtons } from "~/utils/releases";
   import type { Channel } from "#shared/utils/releases";
 
   const route = useRoute();
@@ -34,8 +34,11 @@
     contentToc: {
       root: "w-full",
     },
+    container: {
+      base: "flex-1 flex flex-col",
+    },
     page: {
-      root: "md:border-x border-default p-4 lg:p-12",
+      root: "md:border-x border-default p-4 lg:p-12 flex flex-col flex-1 min-h-full",
     },
     pageHero: {
       root: "md:border-b border-default",

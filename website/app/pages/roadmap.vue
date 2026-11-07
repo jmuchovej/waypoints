@@ -26,6 +26,8 @@
     return groups;
   });
 
+  const appConfig = useAppConfig();
+
   const columns = [
     {
       key: "in-progress",
@@ -38,13 +40,13 @@
   const channels = [
     {
       label: "Contribute",
-      to: "https://github.com/waypoints-hq/waypoints",
+      to: `https://github.com/${appConfig.repository}`,
       target: "_blank",
       trailingIcon: "i-lucide-arrow-right",
     },
     {
       label: "Issues",
-      to: "https://github.com/waypoints-hq/waypoints/issues",
+      to: `https://github.com/${appConfig.repository}/issues`,
       target: "_blank",
       icon: "i-simple-icons-github",
       color: "neutral",
@@ -136,7 +138,5 @@
         </UContainer>
       </div>
     </UPageSection>
-
-    <USeparator />
   </UPage>
 </template>

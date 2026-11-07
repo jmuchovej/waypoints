@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 export default defineAppConfig({
-  repository: "waypoints-hq/waypoints",
+  repository: "jmuchovej/waypoints",
   app: {
     rootAttrs: {
       "data-vaul-drawer-wrapper": "",
