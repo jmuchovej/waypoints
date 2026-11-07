@@ -4,13 +4,8 @@
 -->
 
 <script setup lang="ts">
-  import { buildChannelButtons } from "#imports";
-  import {
-    type Channel,
-    DOWNLOADABLE_TARGETS,
-    latestUrl,
-    targetSlug,
-  } from "#shared/utils/releases";
+  import { DISTRIBUTIONS, buildChannelButtons } from "#imports";
+  import type { Channel } from "#shared/utils/releases";
 
   const route = useRoute();
   const channel = computed(() => route.params.channel as Channel);
@@ -33,25 +28,27 @@
   // displayed version is live" decision.
   const { data: current } = useCurrentRelease(channel);
 
-  // Narrowed to the targets with an actual download path — mobile ships
-  // through its own app store and is archived without ever being linked
-  // here. See the design's "Published formats are the bundler's installers"
-  // decision. Links point at the versionless alias, never a resolved
-  // version — see the design's "`latest` is a redirect to the versioned
-  // URL" decision, which is what keeps this page's markup unchanged by a
-  // publish.
-  const PLATFORM_META: Record<string, { icon: string; title: string; description: string }> = {
-    macos: { icon: "i-simple-icons-apple", title: "macOS", description: "Apple Silicon" },
-    linux: { icon: "i-simple-icons-linux", title: "Linux", description: "AppImage (x86_64)" },
-    windows: { icon: "i-simple-icons-windows", title: "Windows", description: "64-bit installer" },
-  };
-  const platforms = DOWNLOADABLE_TARGETS.map((target) => ({
-    ...PLATFORM_META[target.os],
-    target: targetSlug(target),
-    url: latestUrl(channel.value, target.os, target.arch, target.extensions[0]!),
-  }));
-
-  const stores = computed(() => STORE_LINKS[channel.value] ?? []);
+  // Every outlet this channel offers, as cards. Desktop is what you install
+  // yourself (a download or a package manager); phone is what a store or a
+  // testing program hands you. Mobile builds are archived in the bucket but
+  // never linked from here — see the design's "Published formats are the
+  // bundler's installers" decision.
+  const cards = computed(() =>
+    DISTRIBUTIONS.filter((d) => d.channels.includes(channel.value)).map((d) => ({
+      key: distributionKey(d),
+      kind: d.kind,
+      icon: d.icon,
+      title: d.title,
+      description: d.description,
+      to: distributionLink(d, channel.value),
+    })),
+  );
+  const desktop = computed(() =>
+    cards.value.filter((card) => card.kind === "download" || card.kind === "package"),
+  );
+  const phone = computed(() =>
+    cards.value.filter((card) => card.kind === "store" || card.kind === "invite"),
+  );
 </script>
 
 <template>
@@ -87,30 +84,23 @@
       <UPageBody>
         <UPageGrid class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           <UPageCard
-            v-for="platform in platforms"
-            :key="platform.target"
-            :icon="platform.icon"
-            :title="platform.title"
-            :description="platform.description"
-            :to="platform.url"
+            v-for="card in desktop"
+            :key="card.key"
+            :icon="card.icon"
+            :title="card.title"
+            :description="card.description"
+            :to="card.to"
+            target="_blank" />
+          <UPageCard
+            v-for="card in phone"
+            :key="card.key"
+            :icon="card.icon"
+            :title="card.title"
+            :description="card.description"
+            :to="card.to"
             target="_blank" />
         </UPageGrid>
-
-        <template v-if="stores.length">
-          <USeparator label="On your phone" class="my-10" />
-
-          <UPageGrid class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            <UPageCard
-              v-for="platform in platforms"
-              :key="platform.target"
-              :icon="platform.icon"
-              :title="platform.title"
-              :description="platform.description"
-              :to="downloadUrl(platform.target)"
-              target="_blank" />
-          </UPageGrid>
-        </UPageBody>
-      </UPage>
-    </UContainer>
-  </main>
+      </UPageBody>
+    </UPage>
+  </UContainer>
 </template>

@@ -4,23 +4,51 @@
 /**
  * Channel, target, and object-key modeling for the `releases` R2 store.
  *
- * Mirrors `tooling/xtask/src/tasks/workflows/_types.rs` and
- * `tooling/xtask/src/tasks/release_store.rs` by convention — nothing here is
+ * Mirrors `tooling/xtask/src/platform.rs` and
+ * `tooling/xtask/src/releases/manifest.rs` by convention — nothing here is
  * generated, so a change to the Rust shape has to be carried over by hand.
+ * The schemas below are what catches a drift: the manifest is parsed against
+ * them at the store boundary, so a shape this file doesn't know fails there
+ * rather than somewhere downstream.
  */
+import { z } from "zod";
 
-export type Channel = "nightly" | "preview" | "stable";
-export const CHANNELS: Channel[] = ["nightly", "preview", "stable"];
+export const ChannelSchema = z.enum(["nightly", "preview", "stable"]);
+export type Channel = z.infer<typeof ChannelSchema>;
+export const CHANNELS: Channel[] = [...ChannelSchema.options];
 
 export function isChannel(value: string): value is Channel {
-  return (CHANNELS as string[]).includes(value);
+  return ChannelSchema.safeParse(value).success;
 }
 
-export interface ReleaseTarget {
-  os: string;
-  arch: string;
-  extensions: string[];
-}
+const DesktopSchema = z.enum(["macos", "linux", "windows"]);
+const MobileSchema = z.enum(["android", "ios"]);
+/** The `{os}/{arch}` key segments — `Platform::slug` and `Arch`. */
+export const SystemSchema = z.enum([...DesktopSchema.options, ...MobileSchema.options]);
+export type System = z.infer<typeof SystemSchema>;
+export const ArchSchema = z.enum(["arm64", "amd64"]);
+export type Arch = z.infer<typeof ArchSchema>;
+
+/** Every installer extension a target publishes — `Platform::published_target`. */
+export const InstallerExtensionSchema = z.enum([
+  "dmg",
+  "AppImage",
+  "deb",
+  "rpm",
+  "exe",
+  "apk",
+  "aab",
+  "ipa",
+]);
+export type InstallerExtension = z.infer<typeof InstallerExtensionSchema>;
+
+/** One row of a channel's manifest — `ManifestTarget`. */
+export const ReleaseTargetSchema = z.object({
+  os: SystemSchema,
+  arch: ArchSchema,
+  extensions: z.array(InstallerExtensionSchema).nonempty(),
+});
+export type ReleaseTarget = z.infer<typeof ReleaseTargetSchema>;
 
 /** Every target a channel's manifest can name — see `Channel::required_targets`. */
 export const REQUIRED_TARGETS: ReleaseTarget[] = [
@@ -36,8 +64,8 @@ export const REQUIRED_TARGETS: ReleaseTarget[] = [
  * store and is archived in the bucket without ever being linked here — see
  * the design's "Published formats are the bundler's installers" decision.
  */
-export const DOWNLOADABLE_TARGETS = REQUIRED_TARGETS.filter((target) =>
-  ["macos", "linux", "windows"].includes(target.os),
+export const DOWNLOADABLE_TARGETS = REQUIRED_TARGETS.filter(
+  (target) => DesktopSchema.safeParse(target.os).success,
 );
 
 /** The user-facing `{os}-{arch}` target spelling the download routes take. */
@@ -45,9 +73,15 @@ export function targetSlug(target: Pick<ReleaseTarget, "os" | "arch">): string {
   return `${target.os}-${target.arch}`;
 }
 
+export const UpdaterTargetSchema = z.object({
+  os: SystemSchema,
+  arch: ArchSchema,
+  /** The extension of the file the updater downloads and installs. */
+  extension: InstallerExtensionSchema,
+});
 export interface UpdaterTarget {
-  os: string;
-  arch: string;
+  os: System;
+  arch: Arch;
   /** The extension of the file the updater downloads and installs. */
   payload: string;
   /** The extension of that file's updater signature. */
@@ -152,12 +186,19 @@ export function versionFromKey(key: string): string | null {
   return null;
 }
 
-export interface ReleaseManifest {
-  version: string;
-  series: string;
-  targets: ReleaseTarget[];
-}
+/** `{channel}.json` at the bucket root — `Manifest`, the wire format every reader agrees on. */
+export const ReleaseManifestSchema = z.object({
+  version: z.string(),
+  series: z.string(),
+  targets: z.array(ReleaseTargetSchema),
+});
+export type ReleaseManifest = z.infer<typeof ReleaseManifestSchema>;
 
+export const CurrentReleaseSchema = z.object({
+  tag: z.string().regex(/^v\d+\.\d+\.\d+/),
+  title: z.string(),
+  date: z.date().optional(),
+});
 /** The channel's current version and its display metadata — the light read
  * the download page's heading needs, distinct from a full enumeration. */
 export interface CurrentRelease {
