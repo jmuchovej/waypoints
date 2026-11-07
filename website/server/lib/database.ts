@@ -1,8 +1,9 @@
-import { useRuntimeConfig } from "#imports";
 import type { Client } from "@libsql/client";
 import { createClient } from "@tursodatabase/serverless/compat";
 import { drizzle } from "drizzle-orm/libsql";
 import type { H3Event } from "h3";
+
+import { useRuntimeConfig } from "#imports";
 
 type libSQL = ReturnType<typeof drizzle>;
 

@@ -7,14 +7,14 @@ import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { twoFactor } from "better-auth/plugins";
 
 import * as schema from "../database/schema";
-import { db } from "./database";
+import { useDB } from "./database";
 
 const config = useRuntimeConfig();
 
 export const auth = betterAuth({
   appName: "Waypoints",
 
-  database: drizzleAdapter(db, { provider: "sqlite", schema }),
+  database: drizzleAdapter(useDB(), { provider: "sqlite", schema }),
 
   emailAndPassword: {
     enabled: true,
