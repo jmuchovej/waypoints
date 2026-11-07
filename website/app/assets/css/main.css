@@ -9,5 +9,6 @@
 @source "../../../content/**/*";
 
 @theme static {
-  --font-sans: "Public Sans", sans-serif;
+  --font-sans: "Albert Sans", sans-serif;
+  --font-mono: "Monaspace Argon", monospce;
 }
