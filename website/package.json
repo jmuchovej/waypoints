@@ -43,6 +43,7 @@
     "h3": "catalog:website",
     "nuxt": "catalog:website",
     "nuxt-link-checker": "catalog:website",
+    "nuxt-og-image": "catalog:website",
     "nuxt-schema-org": "catalog:website",
     "nuxt-site-config": "catalog:website",
     "scule": "catalog:website",

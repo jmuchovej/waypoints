@@ -4,7 +4,12 @@
 -->
 
 <script setup lang="ts">
-  import type { ContentNavigationItem, Collections, DocsCollectionItem } from "@nuxt/content";
+  import type {
+    ContentNavigationItem,
+    Collections,
+    DocsCollectionItem,
+    PageCollections,
+  } from "@nuxt/content";
   import { findPageHeadline } from "@nuxt/content/utils";
   import { kebabCase } from "scule";
 
@@ -16,26 +21,24 @@
   const { locale, isEnabled, t } = useDocusI18n();
   const appConfig = useAppConfig();
   const navigation = inject<Ref<ContentNavigationItem[]>>("navigation");
-  const { shouldPushContent: shouldHideToc } = useAssistant();
+  const { isOpen } = useAssistant();
 
-  const collectionName = computed(() => (isEnabled.value ? `docs_${locale.value}` : "docs"));
+  const collectionName = computed(
+    () => (isEnabled.value ? `docs_${locale.value}` : "docs") as keyof PageCollections,
+  );
 
   const [{ data: page }, { data: surround }] = await Promise.all([
     useAsyncData(
       kebabCase(route.path),
       () =>
-        queryCollection(collectionName.value as keyof Collections)
+        queryCollection(collectionName.value)
           .path(route.path)
           .first() as Promise<DocsCollectionItem>,
     ),
     useAsyncData(`${kebabCase(route.path)}-surround`, () => {
-      return queryCollectionItemSurroundings(
-        collectionName.value as keyof Collections,
-        route.path,
-        {
-          fields: ["description"],
-        },
-      );
+      return queryCollectionItemSurroundings(collectionName.value, route.path, {
+        fields: ["description"],
+      });
     }),
   ]);
 
@@ -99,7 +102,7 @@
 </script>
 
 <template>
-  <UPage v-if="page" :key="`page-${shouldHideToc}`">
+  <UPage v-if="page" :key="`page-${isOpen}`">
     <UPageHeader
       :title="page.title"
       :description="page.description"

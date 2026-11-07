@@ -16,7 +16,7 @@
   const { locale, isEnabled, t } = useDocusI18n();
   const appConfig = useAppConfig();
   const navigation = inject<Ref<ContentNavigationItem[]>>("navigation");
-  const { shouldPushContent: shouldHideToc } = useAssistant();
+  const { isOpen } = useAssistant();
 
   const collectionName = "pages";
 
@@ -73,7 +73,7 @@
 </script>
 
 <template>
-  <UPage v-if="page" :key="`page-${shouldHideToc}`">
+  <UPage v-if="page" :key="`page-${isOpen}`">
     <UPageBody>
       <ContentRenderer v-if="page" :value="page" />
     </UPageBody>
