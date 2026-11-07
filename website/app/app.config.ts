@@ -13,6 +13,9 @@ export default defineAppConfig({
       primary: "indigo",
       neutral: "mist",
     },
+    container: {
+      base: "lg:max-w-6xl",
+    },
   },
   seo: {
     titleTemplate: "%s | %siteName",

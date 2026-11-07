@@ -131,6 +131,7 @@ export default defineNuxtConfig({
       icons: ["simple-icons:discord"],
       scan: true,
     },
+    customCollections: [{ prefix: "dist", dir: "./app/assets/icons/distribution" }],
   },
 
   llms: {
