@@ -70,7 +70,6 @@
           class="bg-primary absolute left-1/2 z-[-1] size-60 -translate-x-1/2 -translate-y-80 transform rounded-full blur-[300px] sm:size-80" />
       </template>
 
-      <BackgroundStars />
 
       <div
         aria-hidden="true"
@@ -81,6 +80,7 @@
       <div class="border-default md:border-x">
         <UContainer class="max-w-5xl py-12">
           <div v-if="grouped.done.length" class="mx-auto">
+        <BackgroundStarfield class="absolute inset-x-5 -z-10 sm:inset-x-7 lg:inset-x-9" />
             <div class="mb-4 flex items-center justify-between">
               <h2 class="text-highlighted text-lg font-semibold">Recently completed</h2>
               <span class="text-muted text-sm">{{ grouped.done.length }}</span>

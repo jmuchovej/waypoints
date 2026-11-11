@@ -6,8 +6,8 @@
 <script setup lang="ts">
   import type { ThemeUI } from "@nuxt/ui";
 
-  import { buildChannelButtons } from "~/utils/releases";
   import type { Channel } from "#shared/utils/releases";
+  import { buildChannelButtons } from "~/utils/releases";
 
   const route = useRoute();
   const channel = computed(() => route.params.channel as Channel);
@@ -70,7 +70,7 @@
           class="bg-primary absolute left-1/2 z-[-1] size-60 -translate-x-1/2 -translate-y-80 transform rounded-full blur-[300px] sm:size-80" />
       </template>
 
-      <BackgroundStars />
+      <BackgroundStarfield class="absolute inset-0 -z-10" />
 
       <div
         aria-hidden="true"
