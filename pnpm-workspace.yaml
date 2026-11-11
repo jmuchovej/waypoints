@@ -222,6 +222,16 @@ minimumReleaseAgeExclude:
 overrides:
   "@nuxt/devtools": ^4.1.0
 
+# @nuxt/ui imports `vue` but only lists it under devDependencies. The global
+# virtual store has no hoisting layer to paper over that, so without a peer
+# link next to the package TypeScript cannot resolve `vue` from its `.d.ts`
+# files and every HTML attribute Nuxt UI `Pick`s from Vue degrades to a
+# required property.
+packageExtensions:
+  "@nuxt/ui":
+    peerDependencies:
+      vue: "*"
+
 # devenv, mise, and the nix build each supply pnpm themselves; pnpm never
 # downloads a sibling, least of all in the fetch sandbox.
 pmOnFail: ignore
