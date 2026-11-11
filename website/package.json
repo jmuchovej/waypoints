@@ -31,6 +31,7 @@
     "@nuxtjs/sitemap": "catalog:website",
     "@nuxtjs/turnstile": "catalog:website",
     "@pinia/nuxt": "catalog:website",
+    "@takumi-rs/wasm": "catalog:website",
     "@valibot/to-json-schema": "catalog:website",
     "@vue/devtools-core": "catalog:website",
     "@vue/devtools-kit": "catalog:website",

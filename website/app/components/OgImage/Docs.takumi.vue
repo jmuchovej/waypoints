@@ -1,3 +1,8 @@
+<!--
+  SPDX-FileCopyrightText: 2026 John Muchovej
+  SPDX-License-Identifier: AGPL-3.0-or-later
+-->
+
 <script lang="ts" setup>
   const { title, description, headline } = defineProps<{
     title?: string;
@@ -11,7 +16,9 @@
 </script>
 
 <template>
-  <div class="flex h-full w-full flex-col justify-between bg-neutral-950 px-[80px] py-[60px]">
+  <div
+    id="root"
+    class="flex h-full w-full flex-col justify-between bg-neutral-950 px-[80px] py-[60px]">
     <!-- Radial glow top-right: wide soft layer -->
     <div
       class="absolute top-0 right-0 h-[700px] w-[700px] bg-[radial-gradient(circle_at_top_right,rgba(255,255,255,0.10)_0%,rgba(255,255,255,0.04)_40%,transparent_70%)]" />
@@ -27,13 +34,13 @@
       </p>
       <h1
         v-if="title"
-        class="m-0 mb-6 w-full max-w-[900px] text-[50px] leading-[1.1] font-bold wrap-break-word text-white">
-        {{ title?.slice(0, 60) }}
+        class="m-0 mb-6 w-full max-w-225 text-[50px] leading-[1.1] font-bold wrap-break-word text-white">
+        {{ title }}
       </h1>
       <p
         v-if="description"
         class="m-0 w-full max-w-[900px] text-[28px] leading-[1.4] wrap-break-word text-neutral-400">
-        {{ description?.slice(0, 200) }}
+        {{ description }}
       </p>
     </div>
 
@@ -44,3 +51,9 @@
     </div>
   </div>
 </template>
+
+<style>
+  #root {
+    font-family: "Albert Sans", sans-serif;
+  }
+</style>

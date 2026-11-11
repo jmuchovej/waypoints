@@ -74,6 +74,7 @@ export default defineNuxtConfig({
     "nuxt-site-config",
     "nuxt-schema-org",
     "nuxt-seo-utils",
+    "nuxt-og-image",
     "nuxt-link-checker",
     "@nuxtjs/robots",
     "@nuxtjs/sitemap",
