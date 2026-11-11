@@ -3,6 +3,8 @@ set script-interpreter := ["bash", "-euo", "pipefail"]
 set dotenv-filename := ".dev.vars"
 set dotenv-required := false
 
+mod migrations "server/db/migrations/justfile"
+
 worker := "website"
 
 [private]
@@ -62,13 +64,6 @@ deploy: build
 # Serve the built Worker in workerd itself, the closest local mirror of prod.
 preview: build
     wrangler dev --config .output/server/wrangler.json
-
-# Reads NUXT_TURSO_* from the parse-time .dev.vars load above, so it must be run
-# through just rather than `pnpm exec drizzle-kit` directly.
-#
-# Run drizzle-kit, e.g. `just website::db push` or `just website::db studio`.
-db +ARGS:
-    pnpm exec drizzle-kit {{ ARGS }}
 
 # These recipes read `website/secretspec.toml` (found by walking up from this
 # directory). Its `development` profile resolves from the wp-web 1Password

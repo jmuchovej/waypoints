@@ -36,6 +36,11 @@ export default defineNuxtConfig({
       url: `http://localhost:${PORT}`,
       debug: true,
     },
+    runtimeConfig: {
+      public: {
+        siteUrl: `http://localhost:${PORT}`,
+      },
+    },
   },
 
   $production: {
@@ -63,6 +68,8 @@ export default defineNuxtConfig({
     "@nuxtjs/turnstile",
     "@vueuse/nuxt",
     "@nuxt/fonts",
+    "@nuxthub/core",
+    "@nuxtjs/better-auth",
     // "@nuxtjs/i18n",
     "nuxt-site-config",
     "nuxt-schema-org",
@@ -158,13 +165,47 @@ export default defineNuxtConfig({
     enabled: true,
   },
 
+  // Bindings and their ids live in `wrangler.toml`; hub only names the
+  // binding each driver reads (CACHE, KV, DB by default).
+  hub: {
+    db: {
+      dialect: "sqlite",
+      driver: "d1",
+      casing: "snake_case",
+    },
+    blob: {
+      driver: "cloudflare-r2",
+      binding: "website_r2",
+      bucketName: "website",
+    },
+    cache: {
+      driver: "cloudflare-kv-binding",
+    },
+    kv: {
+      driver: "cloudflare-kv-binding",
+    },
+  },
+
+  auth: {
+    redirects: {
+      login: "/auth/login",
+      guest: "/",
+      authenticated: "/account",
+    },
+    preserveRedirect: true,
+    redirectQueryKey: "redirect",
+    schema: {
+      usePlural: true,
+      casing: "snake_case",
+    },
+  },
+
   runtimeConfig: {
     github: {
       token: "",
       clientId: "",
       clientSecret: "",
     },
-    betterAuthSecret: "",
     // App/site association (served by the /.well-known routes). Override
     // per-environment via NUXT_APP_ASSOCIATION_* env vars — the Android
     // fingerprints stay empty until the release signing cert is pinned.
@@ -173,13 +214,12 @@ export default defineNuxtConfig({
       // Comma-separated SHA-256 cert fingerprints.
       androidCertFingerprints: "",
     },
-    turso: {
-      databaseUrl: "",
-      authToken: "",
-    },
     public: {
       github: {
         appId: "",
+      },
+      turnstile: {
+        siteKey: "",
       },
     },
   },
@@ -191,6 +231,11 @@ export default defineNuxtConfig({
     "/releases": { redirect: "/releases/stable" },
     "/releases/**": { prerender: true, experimentalNoScripts: false },
     "/api/v1/update/**": { prerender: true },
+    "/app/**": { auth: { only: "user", redirectTo: "/auth/login" } },
+    "/account/**": { auth: { only: "user", redirectTo: "/auth/login" } },
+    // Login, signup, and the 2FA step are all pre-session; a signed-in
+    // visitor is sent on instead of seeing the forms.
+    "/auth/**": { auth: { only: "guest", redirectTo: "/account" } },
   },
 
   css: ["~/assets/css/main.css"],

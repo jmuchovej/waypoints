@@ -6,22 +6,22 @@
 <script setup lang="ts">
   import * as v from "valibot";
 
-  const { signIn, signUp } = useAuth();
-  const { data: session } = await useSession();
+  // Each handle carries its own `status` and `error`; on success the module
+  // refreshes the session and follows `?redirect=` or `auth.redirects.authenticated`.
+  const signInEmail = useSignIn("email");
+  const signInSocial = useSignIn("social");
+  const signUpEmail = useSignUp("email");
 
   const route = useRoute();
   const isSignUp = computed(() => route.path.includes("signup"));
 
-  watch(
-    () => session.value,
-    (s) => {
-      if (s) navigateTo("/account");
-    },
-    { immediate: true },
+  const active = computed(() => (isSignUp.value ? signUpEmail : signInEmail));
+  const loading = computed(
+    () => active.value.status.value === "pending" || signInSocial.status.value === "pending",
   );
-
-  const error = ref("");
-  const loading = ref(false);
+  const error = computed(
+    () => active.value.error.value?.message ?? signInSocial.error.value?.message ?? "",
+  );
 
   const fields = computed(() => [
     ...(isSignUp.value
@@ -55,7 +55,7 @@
     {
       label: "GitHub",
       icon: "i-simple-icons-github",
-      onClick: () => signIn.social({ provider: "github" }),
+      onClick: () => signInSocial.execute({ provider: "github" }),
     },
   ];
 
@@ -73,25 +73,12 @@
   );
 
   async function onSubmit(payload: { data: Record<string, string> }) {
-    error.value = "";
-    loading.value = true;
-
+    const { name = "", email = "", password = "" } = payload.data;
     if (isSignUp.value) {
-      const { error: authError } = await signUp.email({
-        name: payload.data.name,
-        email: payload.data.email,
-        password: payload.data.password,
-      });
-      if (authError) error.value = authError.message ?? "Sign up failed";
+      await signUpEmail.execute({ name, email, password });
     } else {
-      const { error: authError } = await signIn.email({
-        email: payload.data.email,
-        password: payload.data.password,
-      });
-      if (authError) error.value = authError.message ?? "Sign in failed";
+      await signInEmail.execute({ email, password });
     }
-
-    loading.value = false;
   }
 </script>
 

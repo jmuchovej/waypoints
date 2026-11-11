@@ -1,3 +1,26 @@
+compatibility_flags = [ "deploy_config", "nodejs_compat" ]
+
+[[r2_buckets]]
+  binding     = "website_r2"
+  bucket_name = "website"
+
+[[r2_buckets]]
+  binding     = "releases"
+  bucket_name = "releases"
+
+[[kv_namespaces]]
+  binding = "CACHE"
+  id      = "454f37f1b5084acb8cefb207fcd51e2f"
+
+[[kv_namespaces]]
+  binding = "KV"
+  id      = "454f37f1b5084acb8cefb207fcd51e2f"
+
+[[d1_databases]]
+  binding       = "DB"
+  database_name = "website"
+  database_id   = "8e1c3019-f43d-4a55-8c54-676e98b6ef6e"
+
 [observability]
   enabled             = false
   head_sampling_rate  = 1

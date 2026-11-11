@@ -34,10 +34,8 @@
     },
   ];
 
-  const { data: session } = await useSession();
-  const { signOut } = useAuth();
-  const user = computed(() => session.value?.user);
-  const loggedIn = computed(() => Boolean(session.value));
+  const { user, loggedIn } = useUserSession();
+  const signOut = useSignOut();
 
   const accountMenu: DropdownMenuItem[][] = [
     [
@@ -54,7 +52,7 @@
         color: "error",
         kbds: ["shift", "meta", "q"],
         onSelect() {
-          signOut();
+          signOut.execute();
         },
       },
     ],
@@ -150,7 +148,8 @@
             }"
             variant="subtle"
             color="neutral"
-            class="hidden lg:inline-flex" />
+            class="hidden lg:inline-flex"
+            :loading="signOut.status.value === 'pending'" />
         </UDropdownMenu>
       </ClientOnly>
 
