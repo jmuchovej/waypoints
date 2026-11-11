@@ -28,6 +28,12 @@ export default defineNuxtConfig({
     debug: true,
     devtools: {
       enabled: true,
+      vueDevTools: true,
+      disableAuthorization: true,
+      mcp: true,
+      timeline: {
+        enabled: true,
+      },
     },
     hints: {
       devtools: true,
@@ -49,6 +55,7 @@ export default defineNuxtConfig({
     },
     devtools: {
       enabled: false,
+      vueDevTools: false,
     },
   },
 
@@ -256,8 +263,6 @@ export default defineNuxtConfig({
       include: [
         "@better-auth/passkey/client",
         "@nuxt/content > slugify", // CJS
-        "@vue/devtools-core",
-        "@vue/devtools-kit",
         "@vueuse/core",
         "better-auth/client/plugins",
         "better-auth/vue",
