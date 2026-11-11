@@ -4,7 +4,7 @@
 -->
 
 <script setup lang="ts">
-  import type { ContentNavigationItem, PageCollections } from "@nuxt/content";
+  import type { ContentNavigationItem } from "@nuxt/content";
 
   const props = defineProps<{
     navigation?: ContentNavigationItem[];
@@ -12,15 +12,13 @@
 
   const { forced: forcedColorMode } = useColorMode();
 
-  const collectionName = computed(() => "docs");
-
   const { data: files } = { data: ref(null) };
 
   const {
     search,
     status: searchStatus,
     init,
-  } = useSearchCollection(collectionName, { immediate: false, ignoredTags: ["style"] });
+  } = useSearchCollection("docs", { immediate: false, ignoredTags: ["style"] });
 
   const { open } = useContentSearch();
   watch(open, (value) => {

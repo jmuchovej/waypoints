@@ -5,7 +5,7 @@ import { type DefinedCollection, defineContentConfig, defineCollection, z } from
 import { useNuxt } from "@nuxt/kit";
 import { join } from "pathe";
 
-import type { DocsCollectionKey, PagesCollectionKey } from "./app/types";
+import type { DocsCollectionKey, SiteCollectionKey } from "~/types";
 
 const { options } = useNuxt();
 const cwd = join(options.rootDir, "content");
@@ -26,7 +26,7 @@ const DocsSchema = z.object({
     .optional(),
 });
 
-type CollectionKeys = DocsCollectionKey | PagesCollectionKey | "roadmap";
+type CollectionKeys = DocsCollectionKey | SiteCollectionKey | "roadmap";
 const collections = {} as Record<CollectionKeys, DefinedCollection>;
 
 // NOTE(jmuchovej): when/if i18n is useful:
@@ -57,7 +57,7 @@ const collections = {} as Record<CollectionKeys, DefinedCollection>;
 //   }
 // endregion
 
-collections["pages"] = defineCollection({
+collections["site"] = defineCollection({
   type: "page",
   source: {
     cwd: cwd,

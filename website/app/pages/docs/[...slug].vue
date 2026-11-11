@@ -4,34 +4,19 @@
 -->
 
 <script setup lang="ts">
-  import type { ContentNavigationItem, Collections } from "@nuxt/content";
+  import type { ContentNavigationItem } from "@nuxt/content";
   import { findPageHeadline } from "@nuxt/content/utils";
-  import { kebabCase } from "scule";
 
-  import type { DocsPage, Page } from "#imports";
+  import { useDocsPage, useDocsPageSurround } from "~/composables/usePage";
 
   definePageMeta({
     layout: "docs",
   });
 
-  const route = useRoute();
-  const appConfig = useAppConfig();
-  const navigation = inject<Ref<ContentNavigationItem[]>>("navigation");
-
-  const collectionName = computed(() => "docs");
-
   const [{ data: page }, { data: surround }] = await Promise.all([
-    useAsyncData(
-      kebabCase(route.path),
-      () => queryCollection(collectionName.value).path(route.path).first() as Promise<DocsPage>,
-    ),
-    useAsyncData(`${kebabCase(route.path)}-surround`, () => {
-      return queryCollectionItemSurroundings(collectionName.value, route.path, {
-        fields: ["description"],
-      });
-    }),
+    useDocsPage(),
+    useDocsPageSurround(),
   ]);
-
   if (!page.value) {
     throw createError({
       statusCode: 404,
@@ -39,6 +24,9 @@
       fatal: true,
     });
   }
+
+  const appConfig = useAppConfig();
+  const navigation = inject<Ref<ContentNavigationItem[]>>("navigation");
 
   const title = page.value.seo?.title || page.value.title;
   const description = page.value.seo?.description || page.value.description;
@@ -68,73 +56,40 @@
     description: formatOgDescription(title, description),
   });
 
-  const github = computed(() => (appConfig.github ? appConfig.github : null));
-
-  const editLink = computed(() => {
-    if (!github.value) {
-      return;
-    }
-
-    return [
-      github.value.url,
-      "edit",
-      github.value.branch,
-      github.value.rootDir,
-      "content",
-      `${page.value?.stem}.${page.value?.extension}`,
-    ]
-      .filter(Boolean)
-      .join("/");
-  });
+  const repoUrl = `https://github.com/${appConfig.repository}`;
+  const editLink = computed(
+    () => `${repoUrl}/edit/main/website/content/${page.value?.stem}.${page.value?.extension}`,
+  );
 </script>
 
 <template>
-  <UPage v-if="page" :key="`page`">
-    <UPageHeader :title="page.title" :description="page.description" :headline="headline">
-      <template #links>
+  <UPageBody>
+    <ContentRenderer v-if="page" :value="page" />
+
+    <USeparator>
+      <div class="text-muted flex items-center gap-2 text-sm">
         <UButton
-          v-for="(link, index) in (page as DocsPage).links"
-          :key="index"
-          size="sm"
-          v-bind="link" />
+          variant="link"
+          color="neutral"
+          :to="editLink"
+          target="_blank"
+          icon="i-lucide-pen"
+          :ui="{ leadingIcon: 'size-4' }">
+          Edit this page
+        </UButton>
+        <span>or</span>
+        <UButton
+          variant="link"
+          color="neutral"
+          :to="`${repoUrl}/issues/new/choose`"
+          target="_blank"
+          icon="i-lucide-alert-circle"
+          :ui="{ leadingIcon: 'size-4' }">
+          Report an issue
+        </UButton>
+      </div>
+    </USeparator>
 
-        <DocsPageHeaderLinks />
-      </template>
-    </UPageHeader>
-
-    <UPageBody>
-      <ContentRenderer v-if="page" :value="page" />
-
-      <USeparator v-if="github">
-        <div class="text-muted flex items-center gap-2 text-sm">
-          <UButton
-            variant="link"
-            color="neutral"
-            :to="editLink"
-            target="_blank"
-            icon="i-lucide-pen"
-            :ui="{ leadingIcon: 'size-4' }">
-            Edit this page
-          </UButton>
-          <template v-if="github?.url">
-            <span>{{ t("common.or") }}</span>
-            <UButton
-              variant="link"
-              color="neutral"
-              :to="`${github.url}/issues/new/choose`"
-              target="_blank"
-              icon="i-lucide-alert-circle"
-              :ui="{ leadingIcon: 'size-4' }">
-              Report an issue
-            </UButton>
-          </template>
-        </div>
-      </USeparator>
-      <UContentSurround :surround="surround" />
-    </UPageBody>
-
-    <template #right>
-      <DocsAsideRight :page="page" />
-    </template>
-  </UPage>
+    <UContentSurround :surround="surround" />
+  </UPageBody>
 </template>

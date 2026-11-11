@@ -8,30 +8,17 @@
   import { findPageHeadline } from "@nuxt/content/utils";
   import { kebabCase } from "scule";
 
-  import type { Page } from "#imports";
+  import type { SitePage } from "~/types";
+  import { useSitePage, useSitePageSurround } from "~/composables/usePage";
 
   definePageMeta({
     layout: "pages",
   });
 
-  const route = useRoute();
-  const appConfig = useAppConfig();
-  const navigation = inject<Ref<ContentNavigationItem[]>>("navigation");
-
-  const collectionName = "pages";
-
   const [{ data: page }, { data: surround }] = await Promise.all([
-    useAsyncData(
-      kebabCase(route.path),
-      () => queryCollection(collectionName).path(route.path).first() as Promise<Page>,
-    ),
-    useAsyncData(`${kebabCase(route.path)}-surround`, () => {
-      return queryCollectionItemSurroundings(collectionName, route.path, {
-        fields: ["description"],
-      });
-    }),
+    useSitePage(),
+    useSitePageSurround(),
   ]);
-
   if (!page.value) {
     throw createError({
       statusCode: 404,
@@ -39,6 +26,10 @@
       fatal: true,
     });
   }
+
+  const route = useRoute();
+  const appConfig = useAppConfig();
+  const navigation = inject<Ref<ContentNavigationItem[]>>("navigation");
 
   const title = page.value.seo?.title || page.value.title;
   const description = page.value.seo?.description || page.value.description;

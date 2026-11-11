@@ -1,3 +1,8 @@
+<!--
+  SPDX-FileCopyrightText: 2026 John Muchovej
+  SPDX-License-Identifier: AGPL-3.0-or-later
+-->
+
 <script setup lang="ts">
   import type { ContentTocLink } from "@nuxt/ui";
 
@@ -7,10 +12,7 @@
     links?: ContentTocLink[];
   }>();
 
-  const { subNavigationMode, sidebarNavigation, currentSection } = useSubNavigation();
-
-  const contentNavVariants = useUIConfig("contentNavigation");
-  const contentTocVariants = useUIConfig("contentToc");
+  const { sidebarNavigation, currentSection } = useSubNavigation();
 
   const menuDrawerOpen = ref(false);
   const tocDrawerOpen = ref(false);
@@ -18,7 +20,6 @@
 
 <template>
   <div
-    v-if="subNavigationMode"
     class="bg-default/75 border-default sticky top-(--ui-header-height) z-10 -mx-4 flex justify-between border-b border-dashed p-2 backdrop-blur lg:hidden">
     <UDrawer
       v-model:open="menuDrawerOpen"
@@ -39,10 +40,8 @@
       <template #body>
         <UContentNavigation
           :navigation="sidebarNavigation"
-          :highlight="contentNavVariants.highlight ?? true"
-          :highlight-color="contentNavVariants.highlightColor"
-          :variant="contentNavVariants.variant ?? 'link'"
-          :color="contentNavVariants.color"
+          :highlight="true"
+          variant="link"
           default-open
           trailing-icon="i-lucide-chevron-right"
           :ui="{ linkTrailingIcon: 'group-data-[state=open]:rotate-90' }" />
@@ -68,10 +67,8 @@
       <template #body>
         <UContentToc
           v-if="links?.length"
-          :highlight="contentTocVariants.highlight ?? true"
-          :highlight-color="contentTocVariants.highlightColor"
-          :highlight-variant="contentTocVariants.highlightVariant ?? 'circuit'"
-          :color="contentTocVariants.color"
+          :highlight="true"
+          highlight-variant="circuit"
           :links="links"
           :open="true"
           default-open
@@ -81,9 +78,6 @@
             trailingIcon: 'hidden',
             bottom: 'flex flex-col',
           }">
-          <template #bottom>
-            <DocsAsideRightBottom />
-          </template>
         </UContentToc>
       </template>
     </UDrawer>

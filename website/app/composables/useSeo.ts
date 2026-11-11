@@ -2,7 +2,8 @@ import type { SoftwareApp } from "nuxt-schema-org/schema";
 import type { AppConfig } from "nuxt/schema";
 import { joinURL, withoutTrailingSlash } from "ufo";
 import type { MaybeRefOrGetter } from "vue";
-import type { BreadcrumbItem } from "~~/utils/navigation";
+
+import type { BreadcrumbItem } from "~/utils/navigation";
 
 export interface UseSeoOptions {
   /**

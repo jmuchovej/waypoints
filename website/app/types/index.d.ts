@@ -1,9 +1,8 @@
 import type { Collections } from "@nuxt/content";
 
-export type DocsCollectionKey = "docs" | `docs_${string}`;
-export type PagesCollectionKey = "pages" | `pages_${string}`;
-export type DocsPage = Collections[Extract<keyof Collections, DocsCollectionKey>];
-export type Page = Collections[Extract<keyof Collections, PagesCollectionKey>];
+export type PageCollections = "docs" | "site";
+export type DocsPage = Collections["docs"];
+export type SitePage = Collections["site"];
 
 /**
  * An organization behind the site, emitted as a JSON-LD `Organization` node.
@@ -22,6 +21,7 @@ export interface SeoOrganization {
 
 declare module "@nuxt/schema" {
   interface AppConfig {
+    repository: string;
     header: {
       title: string;
       logo: {
@@ -39,15 +39,6 @@ declare module "@nuxt/schema" {
       };
     };
     socials: Record<string, string>;
-    github:
-      | {
-          owner: string;
-          name: string;
-          url: string;
-          branch: string;
-          rootDir?: string;
-        }
-      | false;
     seo: {
       titleTemplate: string;
       title: string;

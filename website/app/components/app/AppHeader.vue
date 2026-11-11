@@ -5,8 +5,9 @@
 
 <script setup lang="ts">
   import type { ContentNavigationItem } from "@nuxt/content";
+  import type { DropdownMenuItem, NavigationMenuItem } from "@nuxt/ui";
 
-  import { useColorMode, useSubNavigation, useUIConfig, useLogoAssets } from "#imports";
+  import { useColorMode, useLogoAssets } from "#imports";
   import { resourceLinks, resourceGroups } from "~/data/navigation";
 
   const appConfig = useAppConfig();
@@ -14,14 +15,10 @@
   const { header } = appConfig;
   const { forced: forcedColorMode } = useColorMode();
 
-  const { sections, subNavigationMode } = useSubNavigation();
   const navigation = inject<Ref<ContentNavigationItem[]>>("navigation");
 
   const drawerOpen = ref(false);
 
-  const navMenuVariants = useUIConfig("navigationMenu");
-  const contentNavVariants = useUIConfig("contentNavigation");
-  const ariaLabel = appConfig.header?.title || site.name;
   const { hasLogo, headerLightUrl, headerDarkUrl, contextMenuItems } = useLogoAssets();
 
   const menu: NavigationMenuItem[] = [
@@ -78,20 +75,17 @@
       left: 'lg:flex-none',
       right: 'lg:flex-none',
       center: 'flex-1',
-    }"
-    :class="{ 'flex flex-col': subNavigationMode === 'header' }">
+    }">
     <template #left>
-      <NuxtLink to="/" :aria-label="ariaLabel">
+      <NuxtLink to="/" :aria-label="site.name">
         <UContextMenu v-if="hasLogo" :items="contextMenuItems">
           <UColorModeImage
             :light="headerLightUrl"
             :dark="headerDarkUrl"
-            :alt="appConfig.header?.logo?.alt || appConfig.header?.title"
-            :class="['h-6 w-auto shrink-0', appConfig.header?.logo?.class]" />
+            :alt="header.logo.alt"
+            :class="['h-6 w-auto shrink-0', header.logo.class]" />
         </UContextMenu>
-        <span v-else>
-          {{ appConfig.header?.title || "{appConfig.header.title}" }}
-        </span>
+        <span v-else>{{ site.name }}</span>
       </NuxtLink>
     </template>
 
@@ -178,31 +172,10 @@
 
             <USeparator class="py-4" />
 
-            <LazyUContentNavigation
-              :highlight="contentNavVariants.highlight ?? true"
-              :highlight-color="contentNavVariants.highlightColor"
-              :variant="contentNavVariants.variant ?? 'link'"
-              :color="contentNavVariants.color"
-              :navigation="navigation" />
+            <LazyUContentNavigation :highlight="true" variant="link" :navigation="navigation" />
           </template>
         </UDrawer>
       </ClientOnly>
-    </template>
-
-    <template v-if="subNavigationMode === 'header'" #bottom>
-      <USeparator class="hidden lg:flex" />
-
-      <UContainer class="hidden items-center justify-between lg:flex">
-        <UNavigationMenu
-          :items="sections"
-          :highlight="navMenuVariants.highlight ?? true"
-          :highlight-color="navMenuVariants.highlightColor"
-          :variant="navMenuVariants.variant ?? 'pill'"
-          :color="navMenuVariants.color"
-          class="-mx-2.5 -mb-px" />
-
-        <div />
-      </UContainer>
     </template>
   </UHeader>
 </template>

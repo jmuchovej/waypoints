@@ -1,16 +1,16 @@
-<script setup lang="ts">
-  import { useClipboard } from "@vueuse/core";
-  import { joinURL, withTrailingSlash } from "ufo";
+import { useClipboard } from "@vueuse/core";
+import { joinURL, withTrailingSlash } from "ufo";
 
-  import { useRuntimeConfig } from "#imports";
+import { useRuntimeConfig } from "#imports";
 
+export function useDocsHeaderLinks() {
   const route = useRoute();
   const toast = useToast();
   const runtimeConfig = useRuntimeConfig();
   const appBaseURL = runtimeConfig.app?.baseURL || "/";
   const mcpRoute = (runtimeConfig.public.mcp as { route?: string } | undefined)?.route || "/mcp";
 
-  const { copy, copied } = useClipboard();
+  const clipboard = useClipboard();
 
   const markdownLink = computed(
     () => `${window?.location?.origin}${withTrailingSlash(appBaseURL)}raw${route.path}.md`,
@@ -27,7 +27,7 @@
         label: "Copy Markdown page",
         icon: "i-lucide-link",
         onSelect() {
-          copy(markdownLink.value);
+          clipboard.copy(markdownLink.value);
         },
       },
       {
@@ -54,7 +54,7 @@
         label: "Copy MCP Server URL",
         icon: "i-lucide-link",
         onSelect() {
-          copy(mcpServerUrl.value);
+          clipboard.copy(mcpServerUrl.value);
           toast.add({
             title: "Copied to clipboard",
             icon: "i-lucide-check-circle",
@@ -70,37 +70,14 @@
     ],
   ]);
 
-  async function copyPage() {
+  async function copy() {
     const page = await $fetch<string>(`/raw${route.path}.md`);
-    copy(page);
+    clipboard.copy(page);
   }
-</script>
 
-<template>
-  <UFieldGroup size="sm">
-    <UButton
-      label="Copy page"
-      :icon="copied ? 'i-lucide-check' : 'i-lucide-copy'"
-      color="neutral"
-      variant="soft"
-      :ui="{
-        leadingIcon: 'text-neutral size-3.5',
-      }"
-      @click="copyPage" />
-
-    <UDropdownMenu
-      size="sm"
-      :items="items"
-      :content="{
-        align: 'end',
-        side: 'bottom',
-        sideOffset: 8,
-      }">
-      <UButton
-        icon="i-lucide-chevron-down"
-        color="neutral"
-        variant="soft"
-        class="border-muted border-l" />
-    </UDropdownMenu>
-  </UFieldGroup>
-</template>
+  return {
+    items,
+    copy,
+    copied: clipboard.copied,
+  };
+}

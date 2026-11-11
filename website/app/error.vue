@@ -1,6 +1,4 @@
 <script setup lang="ts">
-  import type { ContentNavigationItem, PageCollections } from "@nuxt/content";
-
   import type { NuxtError } from "#app";
   import { queryCollectionNavigation } from "#imports";
 
@@ -23,12 +21,8 @@
     description: () => "Uh-oh! We can't find this page...",
   });
 
-  const collectionName = computed(() => "docs");
-
-  const { data: navigation } = await useAsyncData(
-    `navigation_${collectionName.value}`,
-    () => queryCollectionNavigation(collectionName.value as keyof PageCollections),
-    {},
+  const { data: navigation } = await useAsyncData("navigation_docs", () =>
+    queryCollectionNavigation("docs"),
   );
 
   provide("navigation", navigation);

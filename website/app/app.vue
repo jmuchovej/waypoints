@@ -1,16 +1,10 @@
 <script setup lang="ts">
-  import type { ContentNavigationItem, PageCollections } from "@nuxt/content";
-
   import { useShortcuts } from "./composables/useShortcuts";
-  import { useSubNavigation } from "./composables/useSubNavigation";
 
   const appConfig = useAppConfig();
   const { seo } = appConfig;
   useShortcuts();
   const site = useSiteConfig();
-
-  const nuxtApp = useNuxtApp();
-  const collectionName = computed(() => "docs");
 
   useHead({
     meta: [{ name: "viewport", content: "width=device-width, initial-scale=1" }],
@@ -26,15 +20,11 @@
     twitterCard: "summary_large_image",
   });
 
-  const { data: navigation } = await useAsyncData(
-    () => `navigation_${collectionName.value}`,
-    () => queryCollectionNavigation(collectionName.value as keyof PageCollections),
-    {},
+  const { data: navigation } = await useAsyncData("navigation_docs", () =>
+    queryCollectionNavigation("docs"),
   );
 
   provide("navigation", navigation);
-
-  const { subNavigationMode } = useSubNavigation(navigation);
 </script>
 
 <template>
@@ -56,12 +46,3 @@
     </ClientOnly>
   </UApp>
 </template>
-
-<style>
-  @media (min-width: 1024px) {
-    .docus-sub-header {
-      /* 64px base header + 48px sub-navigation bar */
-      --ui-header-height: 112px;
-    }
-  }
-</style>
