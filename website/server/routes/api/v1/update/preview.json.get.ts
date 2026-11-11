@@ -4,7 +4,7 @@
 import { buildUpdateManifest } from "#server/utils/updater";
 
 export default defineEventHandler(async (event) => {
-  const manifest = await buildUpdateManifest("preview");
+  const manifest = await buildUpdateManifest(event, "preview");
 
   if (!manifest) {
     setResponseStatus(event, 204);
