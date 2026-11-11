@@ -47,12 +47,12 @@ export default defineNuxtConfig({
     },
   },
 
-  extends: ["docus", "nuxtseo-layer-devtools"],
-
-  // Docus provides: @nuxt/ui, @nuxt/content, @nuxt/image, @nuxtjs/mcp-toolkit,
-  // @nuxtjs/robots, nuxt-og-image, nuxt-llms
   modules: [
-    "@nuxtjs/sitemap",
+    "@nuxt/ui",
+    "@nuxt/content",
+    "@nuxt/image",
+    // "@nuxtjs/mcp-toolkit",
+    // "nuxt-llms",
     // "@nuxt/eslint",
     // "@nuxt/a11y",
     "@nuxt/hints",
@@ -64,9 +64,12 @@ export default defineNuxtConfig({
     "@vueuse/nuxt",
     "@nuxt/fonts",
     // "@nuxtjs/i18n",
-    "nuxt-schema-org",
-    "nuxt-link-checker",
     "nuxt-site-config",
+    "nuxt-schema-org",
+    "nuxt-seo-utils",
+    "nuxt-link-checker",
+    "@nuxtjs/robots",
+    "@nuxtjs/sitemap",
   ],
 
   site: {
@@ -78,6 +81,43 @@ export default defineNuxtConfig({
 
   colorMode: {
     preference: "system",
+  },
+
+  content: {
+    experimental: { sqliteConnector: "better-sqlite3" },
+    build: {
+      markdown: {
+        highlight: {
+          langs: [
+            "bash",
+            "diff",
+            "json",
+            "js",
+            "ts",
+            "html",
+            "css",
+            "vue",
+            "shell",
+            "mdc",
+            "md",
+            "yaml",
+          ],
+        },
+        remarkPlugins: {
+          "remark-mdc": {
+            options: {
+              autoUnwrap: true,
+            },
+          },
+        },
+      },
+    },
+  },
+
+  mdc: {
+    highlight: {
+      shikiEngine: "javascript",
+    },
   },
 
   fonts: {
@@ -97,55 +137,21 @@ export default defineNuxtConfig({
       subsets: ["latin", "latin-ext"],
     },
     families: [
-      { name: "Albert Sans Variable", provider: "npm" },
-      { name: "Monaspace Argon", provider: "npm" },
+      { name: "Albert Sans Variable", provider: "npm", global: true },
+      { name: "Monaspace Argon", provider: "npm", global: true },
     ],
     experimental: {
       disableLocalFallbacks: true,
     },
   },
 
-  // i18n: {
-  //   baseUrl: URL,
-  //   strategy: "prefix_and_default",
-  //   locales: [
-  //     { code: "en", name: "English (United States)", language: "en-US" },
-  //     { code: "pt", name: "Português (Brasil)", language: "pt-BR" },
-  //   ],
-  //   customRoutes: "meta",
-  //   defaultLocale: "en",
-  //   detectBrowserLanguage: {
-  //     fallbackLocale: "en",
-  //     useCookie: true,
-  //   },
-  //   customBlocks: {
-  //     defaultSFCLang: "yaml",
-  //   },
-  //   experimental: {
-  //     compactRoutes: true,
-  //   },
-  // },
-
   icon: {
     clientBundle: {
       icons: ["simple-icons:discord"],
       scan: true,
+      includeCustomCollections: true,
     },
     customCollections: [{ prefix: "dist", dir: "./app/assets/icons/distribution" }],
-  },
-
-  llms: {
-    domain: URL,
-    title: NAME,
-    description: "",
-    full: {
-      title: NAME,
-      description: "",
-    },
-  },
-
-  mcp: {
-    enabled: false,
   },
 
   ogImage: {
@@ -190,6 +196,7 @@ export default defineNuxtConfig({
   css: ["~/assets/css/main.css"],
 
   experimental: {
+    asyncContext: true,
     payloadExtraction: false,
     defaults: {
       nuxtLink: {
@@ -201,26 +208,30 @@ export default defineNuxtConfig({
   vite: {
     optimizeDeps: {
       include: [
+        "@better-auth/passkey/client",
+        "@nuxt/content > slugify", // CJS
         "@vue/devtools-core",
         "@vue/devtools-kit",
-        "tailwindcss/colors",
-        "better-auth/vue",
+        "@vueuse/core",
         "better-auth/client/plugins",
-        "@better-auth/passkey/client",
+        "better-auth/vue",
+        "tailwindcss/colors",
+        "zod",
         // "elkjs/lib/elk.bundled.js",
       ],
     },
   },
 
   nitro: {
-    preset: "cloudflare_module",
+    preset: "cloudflare-module",
     cloudflare: {
       deployConfig: true,
       nodeCompat: true,
     },
     prerender: {
-      autoSubfolderIndex: true,
       crawlLinks: true,
+      failOnError: false,
+      autoSubfolderIndex: false,
     },
   },
 

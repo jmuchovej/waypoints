@@ -4,26 +4,26 @@
 -->
 
 <script setup lang="ts">
-  import type { ContentNavigationItem, Collections, DocsCollectionItem } from "@nuxt/content";
+  import type { ContentNavigationItem, Collections } from "@nuxt/content";
   import { findPageHeadline } from "@nuxt/content/utils";
   import { kebabCase } from "scule";
 
+  import type { Page } from "#imports";
+
   definePageMeta({
-    layout: "default",
+    layout: "pages",
   });
 
   const route = useRoute();
-  const { locale, isEnabled, t } = useDocusI18n();
   const appConfig = useAppConfig();
   const navigation = inject<Ref<ContentNavigationItem[]>>("navigation");
-  const { isOpen } = useAssistant();
 
   const collectionName = "pages";
 
   const [{ data: page }, { data: surround }] = await Promise.all([
     useAsyncData(
       kebabCase(route.path),
-      () => queryCollection(collectionName).path(route.path).first() as Promise<DocsCollectionItem>,
+      () => queryCollection(collectionName).path(route.path).first() as Promise<Page>,
     ),
     useAsyncData(`${kebabCase(route.path)}-surround`, () => {
       return queryCollectionItemSurroundings(collectionName, route.path, {
@@ -62,20 +62,29 @@
     },
   );
 
-  defineOgImage("Docs", {
+  defineOgImage("Pages", {
     headline: headline.value,
-    title: title?.slice(0, 60),
+    title: formatOgTitle(title),
     description: formatOgDescription(title, description),
   });
 
-  // Add the page path to the prerender list
-  addPrerenderPath(`/raw${route.path}.md`);
+  const theme = {
+    props: {},
+    ui: {
+      pageHero: {
+        container: "border-default md:border-x",
+      },
+      pageSection: {
+        container: "border-default md:border-x",
+      },
+    },
+  };
 </script>
 
 <template>
-  <UPage v-if="page" :key="`page-${isOpen}`">
-    <UPageBody>
+  <UTheme :ui="theme.ui" :props="theme.props">
+    <UPage v-if="page" :key="`page`">
       <ContentRenderer v-if="page" :value="page" />
-    </UPageBody>
-  </UPage>
+    </UPage>
+  </UTheme>
 </template>

@@ -4,36 +4,26 @@
 -->
 
 <script setup lang="ts">
-  import type {
-    ContentNavigationItem,
-    Collections,
-    DocsCollectionItem,
-    PageCollections,
-  } from "@nuxt/content";
+  import type { ContentNavigationItem, Collections } from "@nuxt/content";
   import { findPageHeadline } from "@nuxt/content/utils";
   import { kebabCase } from "scule";
+
+  import type { DocsPage, Page } from "#imports";
 
   definePageMeta({
     layout: "docs",
   });
 
   const route = useRoute();
-  const { locale, isEnabled, t } = useDocusI18n();
   const appConfig = useAppConfig();
   const navigation = inject<Ref<ContentNavigationItem[]>>("navigation");
-  const { isOpen } = useAssistant();
 
-  const collectionName = computed(
-    () => (isEnabled.value ? `docs_${locale.value}` : "docs") as keyof PageCollections,
-  );
+  const collectionName = computed(() => "docs");
 
   const [{ data: page }, { data: surround }] = await Promise.all([
     useAsyncData(
       kebabCase(route.path),
-      () =>
-        queryCollection(collectionName.value)
-          .path(route.path)
-          .first() as Promise<DocsCollectionItem>,
+      () => queryCollection(collectionName.value).path(route.path).first() as Promise<DocsPage>,
     ),
     useAsyncData(`${kebabCase(route.path)}-surround`, () => {
       return queryCollectionItemSurroundings(collectionName.value, route.path, {
@@ -96,23 +86,14 @@
       .filter(Boolean)
       .join("/");
   });
-
-  // Add the page path to the prerender list
-  addPrerenderPath(`/raw${route.path}.md`);
 </script>
 
 <template>
-  <UPage v-if="page" :key="`page-${isOpen}`">
-    <UPageHeader
-      :title="page.title"
-      :description="page.description"
-      :headline="headline"
-      :ui="{
-        wrapper: 'flex-row items-center flex-wrap justify-between',
-      }">
+  <UPage v-if="page" :key="`page`">
+    <UPageHeader :title="page.title" :description="page.description" :headline="headline">
       <template #links>
         <UButton
-          v-for="(link, index) in (page as DocsCollectionItem).links"
+          v-for="(link, index) in (page as DocsPage).links"
           :key="index"
           size="sm"
           v-bind="link" />
@@ -133,7 +114,7 @@
             target="_blank"
             icon="i-lucide-pen"
             :ui="{ leadingIcon: 'size-4' }">
-            {{ t("docs.edit") }}
+            Edit this page
           </UButton>
           <template v-if="github?.url">
             <span>{{ t("common.or") }}</span>
@@ -144,7 +125,7 @@
               target="_blank"
               icon="i-lucide-alert-circle"
               :ui="{ leadingIcon: 'size-4' }">
-              {{ t("docs.report") }}
+              Report an issue
             </UButton>
           </template>
         </div>

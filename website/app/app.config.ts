@@ -25,8 +25,8 @@ export default defineAppConfig({
   header: {
     title: "Waypoints",
     logo: {
-      light: "/logo/logo-light-md.svg",
-      dark: "/logo/logo-dark-md.svg",
+      light: "/logo/logo-light-xs.svg",
+      dark: "/logo/logo-dark-xs.svg",
       alt: "The Waypoints Logo",
       class: "h-8",
       wordmark: {
@@ -34,10 +34,11 @@ export default defineAppConfig({
         dark: "/logo/wordmark-dark-md.svg",
       },
       favicon: "/favicon.svg",
-      brandAssetsUrl: "https://waypoints.so/brand",
+      // brandAssetsUrl: "/brand",
     },
   },
   socials: {
     discord: "https://discord.gg/kMrCfcY4R5",
+    github: "https://github.com/jmuchovej/waypoints",
   },
 });

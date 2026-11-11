@@ -3,7 +3,15 @@
 
 import type { NavigationMenuItem } from "@nuxt/ui";
 
-export const resourceGroups = [
+export type ResourceLink = {
+  icon: string;
+  label: string;
+  description: string;
+  to: string;
+  target?: "_blank";
+};
+
+export const resourceGroups: { label: string; items: ResourceLink[] }[] = [
   {
     label: "Product",
     items: [
