@@ -19,7 +19,9 @@ export interface Release {
   markdown: string;
 }
 
-export function useReleases(channel: MaybeRef<"stable" | "preview">) {
+import type { Channel } from "#shared/utils/releases";
+
+export function useReleases(channel: MaybeRef<Channel>) {
   const appConfig = useAppConfig();
   const isDev = import.meta.dev;
 

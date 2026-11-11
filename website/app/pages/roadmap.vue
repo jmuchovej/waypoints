@@ -4,6 +4,8 @@
 -->
 
 <script setup lang="ts">
+  import type { ButtonProps } from "@nuxt/ui";
+
   const { data: roadmap } = await useAsyncData("roadmap", () => queryCollection("roadmap").first());
 
   type RoadmapItem = { title: string; description: string; status: string };
@@ -30,14 +32,14 @@
 
   const columns = [
     {
-      key: "in-progress",
+      key: "in-progress" as const,
       label: "What we're currently working on",
       badge: { label: "In Progress", color: "primary" as const },
     },
-    { key: "next", label: "What we're working on next", badge: null },
+    { key: "next" as const, label: "What we're working on next", badge: null },
   ];
 
-  const channels = [
+  const channels: ButtonProps[] = [
     {
       label: "Contribute",
       to: `https://github.com/${appConfig.repository}`,
