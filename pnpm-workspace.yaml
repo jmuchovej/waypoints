@@ -81,68 +81,68 @@ catalogs:
 
   website:
     # keep-sorted start
-    "@better-auth/passkey": "^1.2.0"
-    "@cloudflare/workers-types": "^5.20261019.1"
-    "@comark/nuxt": "^0.6.2"
-    "@comark/vue": "^0.6.2"
+    "@better-auth/passkey": "^1.7.18"
+    "@cloudflare/workers-types": "^5.20261109.1"
+    "@comark/nuxt": "^0.9.0"
+    "@comark/vue": "^0.9.0"
     "@fontsource-variable/albert-sans": "^5.3.0"
     "@fontsource/monaspace-argon": "^5.3.0"
     "@fontsource/monaspace-krypton": "^5.3.0"
     "@fontsource/monaspace-neon": "^5.3.0"
-    "@iconify-json/lucide": "^1.2.102"
-    "@iconify-json/simple-icons": "^1.2.79"
-    "@libsql/client": "^0.15.0"
+    "@iconify-json/lucide": "^1.2.152"
+    "@iconify-json/simple-icons": "^1.2.101"
+    "@libsql/client": "^0.18.0"
     "@nuxt/a11y": "^1.0.0-alpha.1"
-    "@nuxt/content": "^3.13.0"
-    "@nuxt/fonts": "^0.14.0"
-    "@nuxt/hints": "^1.0.3"
-    "@nuxt/icon": "^2.2.1"
-    "@nuxt/image": "^2.0.0"
-    "@nuxt/kit": "^4.4.2"
-    "@nuxt/scripts": "^1.0.3"
-    "@nuxt/test-utils": "^4.0.3"
-    "@nuxt/ui": "^4.6.1"
-    "@nuxtjs/color-mode": "^4.0.1"
-    "@nuxtjs/i18n": "^10.3.0"
-    "@nuxtjs/mcp-toolkit": "^0.15.0"
-    "@nuxtjs/mdc": "^0.21.1"
-    "@nuxtjs/plausible": "^3.0.2"
-    "@nuxtjs/seo": "^5.1.3"
-    "@nuxtjs/sitemap": ^8.3.4
-    "@nuxtjs/turnstile": "^1.1.2"
-    "@pinia/nuxt": "^0.11.3"
-    "@takumi-rs/core": "^1.8.7"
+    "@nuxt/content": "^3.16.2"
+    "@nuxt/fonts": "^1.2.0"
+    "@nuxt/hints": "^1.1.5"
+    "@nuxt/icon": "^2.6.2"
+    "@nuxt/image": "^2.2.1"
+    "@nuxt/kit": "^4.6.4"
+    "@nuxt/scripts": "^1.3.12"
+    "@nuxt/test-utils": "^4.4.0"
+    "@nuxt/ui": "^4.12.0"
+    "@nuxtjs/color-mode": "^4.1.0"
+    "@nuxtjs/i18n": "^10.6.0"
+    "@nuxtjs/mcp-toolkit": "^0.24.3"
+    "@nuxtjs/mdc": "^0.23.2"
+    "@nuxtjs/plausible": "^4.0.0"
+    "@nuxtjs/seo": "^6.0.1"
+    "@nuxtjs/sitemap": ^9.1.0
+    "@nuxtjs/turnstile": "^1.1.3"
+    "@pinia/nuxt": "^1.0.3"
+    "@takumi-rs/core": "^2.20.0"
     "@tursodatabase/serverless": "^1.4.1"
-    "@types/node": "^25.9.5"
-    "@valibot/to-json-schema": "^1.6.0"
+    "@types/node": "^26.6.6"
+    "@valibot/to-json-schema": "^1.8.0"
     "@vue/devtools-core": ^8.2.1
     "@vue/devtools-kit": ^8.2.1
-    "@vueuse/core": "^14.2.1"
-    "@vueuse/nuxt": "^14.2.1"
-    "comark": "^0.6.2"
+    "@vueuse/core": "^15.0.0"
+    "@vueuse/nuxt": "^15.0.0"
+    "comark": "^0.9.0"
     beautiful-mermaid: "^1.1.3"
-    better-auth: "^1.2.0"
-    better-sqlite3: "^12.9.0"
+    better-auth: "^1.7.18"
+    better-sqlite3: "^13.0.3"
     docus: "5.12.3"
-    drizzle-kit: "^0.31.0"
-    drizzle-orm: "^0.44.0"
-    h3: "^1.15.11"
-    nuxt-link-checker: "^5.1.3"
-    nuxt-og-image: "^6.10.3"
-    nuxt-schema-org: ^6.2.9
-    nuxt-site-config: ^4.2.3
-    nuxt: "^4.3.2"
-    nuxtseo-layer-devtools: ^5.3.12
+    drizzle-kit: "~0.31.11"
+    drizzle-orm: "~0.45.4"
+    h3: "^2.0.8"
+    nuxt-link-checker: "^6.0.1"
+    nuxt-og-image: "^7.0.7"
+    nuxt-schema-org: ^7.0.1
+    nuxt-site-config: ^5.0.3
+    nuxt: "^4.6.4"
+    nuxtseo-layer-devtools: ^6.0.2
     scule: "^1.3.0"
-    tailwindcss: "^4.2.2"
+    tailwindcss: "^4.3.5"
     typescript: "^6.0.3"
     ufo: "^1.6.4"
-    valibot: "^1.3.1"
-    vitest: "^4.1.4"
-    vue-router: "^5.0.4"
-    vue-tsc: "^3.2.7"
-    vue: "^3.5.32"
-    zod: "^4.4.3"
+    valibot: "^1.5.0"
+    vitest: "^5.1.0"
+    vue-router: "^5.4.0"
+    vue-tsc: "^3.3.14"
+    vue: "^3.5.45"
+    zod: "^4.6.7"
     # keep-sorted end
 
     # FIXME: core is 9.x while the addons and the eslint plugin are 10.x. This
@@ -199,16 +199,7 @@ catalogs:
     # keep-sorted end
 
 minimumReleaseAgeExclude:
-  - "@cloudflare/workers-types@5.20261019.1"
-
-onlyBuiltDependencies:
-  - "@parcel/watcher"
-  - "@tailwindcss/oxide"
-  - better-sqlite3
-  - esbuild
-  - sharp
-  - unrs-resolver
-  - vue-demi
+  - "@cloudflare/workers-types@5.20261019.1 || 5.20261109.1"
 
 # devenv, mise, and the nix build each supply pnpm themselves; pnpm never
 # downloads a sibling, least of all in the fetch sandbox.
@@ -237,10 +228,3 @@ patchedDependencies:
   #    from docus' own vue-router instance, which is a second copy of 5.2.0 and
   #    so never matched the app's. Type-only; see also the `h3` catalog pin.
   docus@5.12.3: tooling/patches/docus@5.12.3.patch
-  # Upstream bug, not a local workaround: plugins/devtools-connection.client.ts
-  # reads `client.host.*` off the value passed to onConnected, but the layer
-  # hands that callback its guarded DevtoolsHost adapter instead of the raw
-  # devtools-kit client. Every read resolved to undefined, so base/path/query
-  # silently fell back to '/'. Rewritten against the adapter. Drop on any bump
-  # that fixes it upstream.
-  nuxtseo-layer-devtools@5.3.12: tooling/patches/nuxtseo-layer-devtools@5.3.12.patch
