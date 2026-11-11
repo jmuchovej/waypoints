@@ -1,5 +1,9 @@
 // SPDX-FileCopyrightText: 2026 John Muchovej
+// SPDX-FileCopyrightText: 2020 NuxtLabs
 // SPDX-License-Identifier: AGPL-3.0-or-later
+//
+// Portions derived from docus (https://github.com/nuxt-content/docus, 7efc5aa),
+// Copyright (c) 2020 NuxtLabs, licensed MIT; see third-party/LICENSE-docus.
 
 // nuxt-og-image caps the encoded URL segment at 200 chars.
 // Fixed overhead (component name, param keys, path encoding) is ~50 chars,

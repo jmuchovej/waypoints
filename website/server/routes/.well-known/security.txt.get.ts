@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 John Muchovej
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 /**
  * # How to chat with us about security incidents
  * Contact: mailto:security@notify.waypoints.so

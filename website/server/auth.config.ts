@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 John Muchovej
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 import { passkey } from "@better-auth/passkey";
 import { defineServerAuth, type ServerAuthContext } from "@nuxtjs/better-auth/config";
 import { twoFactor } from "better-auth/plugins";
