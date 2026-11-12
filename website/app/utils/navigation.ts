@@ -10,6 +10,13 @@ import type { ContentNavigationItem } from "@nuxt/content";
 export const flattenNavigation = (items?: ContentNavigationItem[]): ContentNavigationItem[] =>
   items?.flatMap((item) => (item.children ? flattenNavigation(item.children) : [item])) || [];
 
+/**
+ * Strip the `/docs` level so the docs sections sit at the top of the tree
+ */
+export function transformNavigation(data: ContentNavigationItem[]): ContentNavigationItem[] {
+  return data.find((item) => item.path === "/docs")?.children || data;
+}
+
 export interface BreadcrumbItem {
   title: string;
   path: string;

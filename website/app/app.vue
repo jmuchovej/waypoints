@@ -9,6 +9,7 @@
 
 <script setup lang="ts">
   import { useShortcuts } from "./composables/useShortcuts";
+  import { transformNavigation } from "./utils/navigation";
 
   const appConfig = useAppConfig();
   const { seo } = appConfig;
@@ -29,8 +30,10 @@
     twitterCard: "summary_large_image",
   });
 
-  const { data: navigation } = await useAsyncData("navigation_docs", () =>
-    queryCollectionNavigation("docs"),
+  const { data: navigation } = await useAsyncData(
+    "navigation_docs",
+    () => queryCollectionNavigation("docs"),
+    { transform: transformNavigation },
   );
 
   provide("navigation", navigation);

@@ -11,6 +11,8 @@
   import type { NuxtError } from "#app";
   import { queryCollectionNavigation } from "#imports";
 
+  import { transformNavigation } from "./utils/navigation";
+
   const props = defineProps<{
     error: NuxtError;
   }>();
@@ -30,8 +32,10 @@
     description: () => "Uh-oh! We can't find this page...",
   });
 
-  const { data: navigation } = await useAsyncData("navigation_docs", () =>
-    queryCollectionNavigation("docs"),
+  const { data: navigation } = await useAsyncData(
+    "navigation_docs",
+    () => queryCollectionNavigation("docs"),
+    { transform: transformNavigation },
   );
 
   provide("navigation", navigation);
