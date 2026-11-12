@@ -253,7 +253,6 @@ export default defineNuxtConfig({
 
   experimental: {
     asyncContext: true,
-    payloadExtraction: false,
     defaults: {
       nuxtLink: {
         trailingSlash: "append",
