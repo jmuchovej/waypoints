@@ -6,9 +6,18 @@
 @layer theme, base, components, utilities;
 @import "tailwindcss";
 @import "@nuxt/ui";
+@source "../../.."
 @source "../../../content/**/*";
 
 @theme static {
+  --container-7xl: --spacing(4 * 12 * 7);
+  --container-8xl: --spacing(4 * 12 * 8);
+  --container-9xl: --spacing(4 * 12 * 9);
+
   --font-sans: "Albert Sans", sans-serif;
   --font-mono: "Monaspace Argon", monospce;
+}
+
+:root {
+  --ui-container: var(--container-6xl);
 }

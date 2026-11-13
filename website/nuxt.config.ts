@@ -251,6 +251,22 @@ export default defineNuxtConfig({
 
   css: ["~/assets/css/main.css"],
 
+  ui: {
+    theme: {
+      colors: [
+        "primary",
+        "secondary",
+        "brand-sw",
+        "brand-nw",
+        "brand-se",
+        "brand-ne",
+        "info",
+        "success",
+        "warning",
+        "error",
+      ],
+    },
+  },
   experimental: {
     asyncContext: true,
     defaults: {

@@ -12,6 +12,10 @@ export default defineAppConfig({
     colors: {
       primary: "sky",
       secondary: "fuchsia",
+      "brand-sw": "pink",
+      "brand-nw": "violet",
+      "brand-se": "sky",
+      "brand-ne": "emerald",
       success: "emerald",
       warning: "amber",
       error: "rose",
