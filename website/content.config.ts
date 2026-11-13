@@ -71,7 +71,7 @@ collections["site"] = defineCollection({
   type: "page",
   source: {
     cwd: cwd,
-    include: `**/*`,
+    include: `**/*.md`,
     prefix: `/`,
     exclude: [`docs/**`, "releases/**"],
   },
@@ -100,6 +100,29 @@ collections["roadmap"] = defineCollection({
   type: "data",
   source: "roadmap.yaml",
   schema: RoadmapSchema,
+});
+
+collections["releases"] = defineCollection({
+  type: "page",
+  source: {
+    cwd,
+    include: "releases/**",
+    prefix: "/releases",
+  },
+  schema: ReleaseSchema,
+});
+
+collections["downloads"] = defineCollection({
+  type: "data",
+  source: {
+    cwd,
+    include: "download/*.yaml",
+  },
+  schema: z.object({
+    title: z.string(),
+    channel: ChannelSchema,
+    catalog: DistributionSchema,
+  }),
 });
 
 export default defineContentConfig({ collections });
