@@ -199,7 +199,7 @@ export default defineNuxtConfig({
 
   auth: {
     redirects: {
-      login: "/auth/login",
+      login: "/auth/sign-in",
       guest: "/",
       authenticated: "/account",
     },
@@ -242,8 +242,8 @@ export default defineNuxtConfig({
     "/releases": { redirect: "/releases/stable" },
     "/releases/**": { prerender: true, experimentalNoScripts: false },
     "/api/v1/update/**": { prerender: true },
-    "/app/**": { auth: { only: "user", redirectTo: "/auth/login" } },
-    "/account/**": { auth: { only: "user", redirectTo: "/auth/login" } },
+    "/app/**": { auth: { only: "user", redirectTo: "/auth/sign-in" } },
+    "/account/**": { auth: { only: "user", redirectTo: "/auth/sign-in" } },
     // Login, signup, and the 2FA step are all pre-session; a signed-in
     // visitor is sent on instead of seeing the forms.
     "/auth/**": { auth: { only: "guest", redirectTo: "/account" } },

@@ -5,10 +5,19 @@ import { passkeyClient } from "@better-auth/passkey/client";
 import { defineClientAuth } from "@nuxtjs/better-auth/config";
 import { twoFactorClient } from "better-auth/client/plugins";
 
+import { navigateTo, useRouter, useRuntimeConfig } from "#imports";
+
 export default defineClientAuth({
   plugins: [
     twoFactorClient({
-      twoFactorPage: "/auth/2fa",
+      onTwoFactorRedirect() {
+        const key = useRuntimeConfig().public.auth.redirectQueryKey;
+        const redirect = useRouter().currentRoute.value.query[key];
+        navigateTo({
+          path: "/auth/two-factor",
+          query: typeof redirect === "string" ? { [key]: redirect } : {},
+        });
+      },
     }),
     passkeyClient(),
   ],
