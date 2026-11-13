@@ -1,8 +1,19 @@
 #:tombi toml-version = "v1.1.0"
 
 [toolchain]
-  channel = "1.98.1"
-  targets = [
+  channel    = "1.98.1"
+  # `minimal` is rustc, cargo and rust-std; the default profile would add
+  # rust-docs, 700 MiB of offline HTML that no tool reads. rust-analyzer and
+  # rust-src come from the toolchain so the language server matches the
+  # compiler and finds the standard library's sources in its own sysroot.
+  profile    = "minimal"
+  components = [
+    "rustfmt",
+    "clippy",
+    "rust-analyzer",
+    "rust-src",
+  ]
+  targets    = [
     # macOS
     "aarch64-apple-darwin",
 
