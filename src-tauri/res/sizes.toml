@@ -77,3 +77,16 @@ android.densities = [
   { px = 324, density = "xxhdpi" },
   { px = 432, density = "xxxhdpi" },
 ]
+
+icns = [
+  { type = "is32", px = 16, name = "16x16" },
+  { type = "ic11", px = 32, name = "16x16@2x" },
+  { type = "il32", px = 32, name = "32x32" },
+  { type = "ic12", px = 64, name = "32x32@2x" },
+  { type = "ic07", px = 128, name = "128x128" },
+  { type = "ic13", px = 256, name = "128x128@2x" },
+  { type = "ic08", px = 256, name = "256x256" },
+  { type = "ic14", px = 512, name = "256x256@2x" },
+  { type = "ic09", px = 512, name = "512x512" },
+  { type = "ic10", px = 1024, name = "512x512@2x" },
+]

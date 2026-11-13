@@ -2,20 +2,20 @@
 
 #let fills = (
   light: (
-    SW: sky-400,
-    "SW→NW": sky-400,
-    NW: sky-400,
-    "NW→SE": sky-50,
-    SE: sky-50,
-    NE: sky-50,
+    SW: violet-400,
+    "SW→NW": violet-400,
+    NW: violet-400,
+    "NW→SE": violet-50,
+    SE: violet-50,
+    NE: violet-50,
   ),
   dark: (
-    SW: sky-400,
-    "SW→NW": sky-400,
-    NW: sky-400,
-    "NW→SE": sky-50,
-    SE: sky-50,
-    NE: sky-50,
+    SW: violet-400,
+    "SW→NW": violet-400,
+    NW: violet-400,
+    "NW→SE": violet-50,
+    SE: violet-50,
+    NE: violet-50,
   ),
   mono: (
     SW: white,
@@ -28,6 +28,6 @@
 )
 
 #let app = (
-  background-inner: sky-900,
-  background-outer: sky-800,
+  background-inner: violet-900,
+  background-outer: violet-800,
 )

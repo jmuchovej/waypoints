@@ -2,20 +2,20 @@
 
 #let fills = (
   light: (
-    SW: emerald-400,
-    "SW→NW": emerald-50,
-    NW: emerald-50,
-    "NW→SE": emerald-50,
-    SE: emerald-50,
-    NE: emerald-50,
+    SW: pink-400,
+    "SW→NW": pink-50,
+    NW: pink-50,
+    "NW→SE": pink-50,
+    SE: pink-50,
+    NE: pink-50,
   ),
   dark: (
-    SW: emerald-400,
-    "SW→NW": emerald-50,
-    NW: emerald-50,
-    "NW→SE": emerald-50,
-    SE: emerald-50,
-    NE: emerald-50,
+    SW: pink-400,
+    "SW→NW": pink-50,
+    NW: pink-50,
+    "NW→SE": pink-50,
+    SE: pink-50,
+    NE: pink-50,
   ),
   mono: (
     SW: white,
@@ -28,6 +28,6 @@
 )
 
 #let app = (
-  background-inner: emerald-900,
-  background-outer: emerald-800,
+  background-inner: pink-900,
+  background-outer: pink-800,
 )
