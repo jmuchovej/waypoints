@@ -2,21 +2,41 @@
   SPDX-FileCopyrightText: 2026 John Muchovej
   SPDX-License-Identifier: AGPL-3.0-or-later
 -->
+<script lang="ts">
+  import type { BadgeProps, ButtonProps, PageCardPropsm, ThemeDefaults } from "@nuxt/ui";
+
+  import { type RoadmapItem } from "#shared/types";
+
+  type RoadmapSection = {
+    label: string;
+    items: RoadmapItem[];
+    grid?: string;
+    colors: Partial<RoadmapItem["status"], PageCardProps["spotlightColor"]>;
+    badges?: boolean;
+  };
+</script>
 
 <script setup lang="ts">
-  import type { ButtonProps } from "@nuxt/ui";
+  import type { BadgeProps, ButtonProps, PageCardProps } from "@nuxt/ui";
+  import type { ThemeProps } from "@nuxt/ui/runtime/components/Theme.vue";
+  import { createReusableTemplate } from "@vueuse/core";
+  import { titleCase } from "scule";
+  import { cn } from "tailwind-variants";
+
+  // `inheritAttrs: false` keeps these bindings from also landing on the root <div> as attributes.
+  const [DefineRoadmapSection, ReuseRoadmapSection] = createReusableTemplate<RoadmapSection>({
+    inheritAttrs: false,
+  });
 
   const { data: roadmap } = await useAsyncData("roadmap", () => queryCollection("roadmap").first());
 
-  type RoadmapItem = { title: string; description: string; status: string };
-
   const grouped = computed(() => {
     const empty = {
-      done: [] as RoadmapItem[],
-      "in-progress": [] as RoadmapItem[],
-      next: [] as RoadmapItem[],
-      later: [] as RoadmapItem[],
-    };
+      done: [],
+      "in-progress": [],
+      next: [],
+      later: [],
+    } as Record<RoadmapItem["status"], RoadmapItem[]>;
     if (!roadmap.value?.items) return empty;
 
     const groups = { ...empty };
@@ -30,115 +50,142 @@
 
   const appConfig = useAppConfig();
 
-  const columns = [
-    {
-      key: "in-progress" as const,
+  const sections = computed(() => ({
+    current: {
       label: "What we're currently working on",
-      badge: { label: "In Progress", color: "primary" as const },
+      items: [...grouped.value["in-progress"], ...grouped.value.done],
+      badges: true,
+      colors: {
+        done: "brand-ne",
+        "in-progress": "brand-se",
+      },
     },
-    { key: "next" as const, label: "What we're working on next", badge: null },
-  ];
+    next: {
+      label: "What we're working on next",
+      items: grouped.value.next,
+      colors: { next: "brand-nw" },
+    },
+    later: {
+      label: "Longer term",
+      items: grouped.value.later,
+      grid: "sm:grid-cols-2 lg:grid-cols-3",
+      colors: { later: "brand-sw" },
+    },
+  }));
 
   const channels: ButtonProps[] = [
     {
-      label: "Contribute",
+      label: "Contribute to Waypoints",
       to: `https://github.com/${appConfig.repository}`,
-      target: "_blank",
       trailingIcon: "i-lucide-arrow-right",
+      color: "info",
     },
     {
-      label: "Issues",
+      label: "Open Issues",
       to: `https://github.com/${appConfig.repository}/issues`,
-      target: "_blank",
       icon: "i-simple-icons-github",
       color: "neutral",
       variant: "subtle",
     },
   ];
+
+  const theme: ThemeProps = {
+    props: {
+      pageCard: {
+        spotlight: true,
+      },
+      badge: {
+        variant: "soft",
+      },
+      button: {
+        size: "md",
+        type: "button",
+        target: "_blank",
+      },
+    },
+    ui: {
+      pageHero: {
+        container: cn(
+          "relative border-default md:border-x border-solid",
+          "relative py-10 sm:py-16 lg:py-24",
+        ),
+      },
+      pageSection: {
+        container: cn(
+          "border-default md:border-x border-solid",
+          "gap-0 sm:gap-0",
+          "py-8 sm:py-12 lg:py-16",
+        ),
+        wrapper: "max-w-5xl",
+      },
+      pageCard: {
+        body: "w-full",
+        title: "flex items-start gap-2",
+      },
+      badge: {
+        base: "shrink-0",
+      },
+      prose: {
+        h4: { base: "my-0" },
+        p: { base: "my-0 text-muted" },
+      },
+    },
+  };
 </script>
 
 <template>
-  <UPage>
-    <UPageHero
-      title="Roadmap"
-      description="Keep up with what the Waypoints team is building next."
-      :links="channels"
-      class="border-default md:border-b"
-      :ui="{ container: 'relative py-10 sm:py-16 lg:py-24' }">
-      <template #top>
-        <div
-          class="bg-primary absolute left-1/2 z-[-1] size-60 -translate-x-1/2 -translate-y-80 transform rounded-full blur-[300px] sm:size-80" />
-      </template>
+  <UTheme :ui="theme.ui" :props="theme.props">
+    <UPage>
+      <UPageHero
+        title="Roadmap"
+        description="Keep up with what the Waypoints team is building next."
+        :links="channels">
+        <template #top>
+          <div
+            class="bg-primary absolute left-1/2 z-[-1] size-60 -translate-x-1/2 -translate-y-80 transform rounded-full blur-[300px] sm:size-80" />
+        </template>
 
-
-      <div
-        aria-hidden="true"
-        class="border-default absolute inset-0 z-[-1] mx-4 hidden border-x sm:mx-6 md:block lg:mx-8" />
-    </UPageHero>
-
-    <UPageSection :ui="{ container: '!py-0' }">
-      <div class="border-default md:border-x">
-        <UContainer class="max-w-5xl py-12">
-          <div v-if="grouped.done.length" class="mx-auto">
         <BackgroundStarfield class="absolute inset-x-5 -z-10 sm:inset-x-7 lg:inset-x-9" />
-            <div class="mb-4 flex items-center justify-between">
-              <h2 class="text-highlighted text-lg font-semibold">Recently completed</h2>
-              <span class="text-muted text-sm">{{ grouped.done.length }}</span>
-            </div>
-            <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-              <UPageCard
-                v-for="item in grouped.done"
-                :key="item.title"
-                :title="item.title"
-                :description="item.description"
-                spotlight>
-                <template #trailing>
-                  <UBadge color="success" variant="subtle" label="Done" />
-                </template>
-              </UPageCard>
-            </div>
-          </div>
+      </UPageHero>
 
-          <div class="grid gap-8 lg:grid-cols-2">
-            <div v-for="col in columns" :key="col.key">
-              <div class="mb-4 flex items-center justify-between">
-                <h2 class="text-highlighted text-lg font-semibold">
-                  {{ col.label }}
-                </h2>
-                <span class="text-muted text-sm">{{ grouped[col.key]?.length ?? 0 }}</span>
-              </div>
-              <div class="space-y-3">
-                <UPageCard
-                  v-for="item in grouped[col.key]"
-                  :key="item.title"
-                  :title="item.title"
-                  :description="item.description"
-                  spotlight>
-                  <template v-if="col.badge" #trailing>
-                    <UBadge v-bind="col.badge" variant="subtle" />
-                  </template>
-                </UPageCard>
-              </div>
-            </div>
+      <DefineRoadmapSection v-slot="{ label, items, grid, colors, badges }">
+        <div class="flex flex-col gap-4">
+          <div class="flex items-center justify-between">
+            <ProseH4> {{ label }} </ProseH4>
+            <ProseP>{{ items.length }}</ProseP>
           </div>
-        </UContainer>
-
-        <USeparator />
-
-        <UContainer class="max-w-5xl py-12" v-if="grouped.later.length">
-          <div class="mb-4 flex items-center justify-between">
-            <h2 class="text-highlighted text-lg font-semibold">Longer term</h2>
-            <span class="text-muted text-sm">{{ grouped.later.length }}</span>
-          </div>
-          <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          <div :class="cn('grid gap-3', grid)">
             <UPageCard
-              v-for="item in grouped.later"
+              v-for="item in items"
               :key="item.title"
-              :title="item.title"
-              :description="item.description" />
+              :description="item.description"
+              :spotlight-color="colors[item.status]">
+              <template #title>
+                <span class="flex-1">{{ item.title }}</span>
+                <UBadge
+                  v-if="badges"
+                  :label="titleCase(item.status)"
+                  :color="colors[item.status]" />
+              </template>
+            </UPageCard>
           </div>
-        </UContainer>
-      </div>
-    </UPageSection>
-  </UPage>
+        </div>
+      </DefineRoadmapSection>
+
+      <USeparator />
+
+      <UPageSection>
+        <div class="grid gap-8 lg:grid-cols-2">
+          <ReuseRoadmapSection v-bind="sections.current" />
+          <ReuseRoadmapSection v-bind="sections.next" />
+        </div>
+      </UPageSection>
+
+      <USeparator />
+
+      <UPageSection v-if="sections.later.items.length">
+        <ReuseRoadmapSection v-bind="sections.later" />
+      </UPageSection>
+    </UPage>
+  </UTheme>
 </template>
