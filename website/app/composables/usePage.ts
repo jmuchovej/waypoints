@@ -119,7 +119,7 @@ const OG_TITLE_MAX = 60;
 /**
  * Trims the title to fit the OG image.
  */
-function formatOgTitle(title: string | undefined): string | undefined {
+export function formatOgTitle(title: string | undefined): string | undefined {
   return title?.slice(0, OG_TITLE_MAX);
 }
 
@@ -127,7 +127,7 @@ function formatOgTitle(title: string | undefined): string | undefined {
  * Trims description to fit within the nuxt-og-image 200-char URL segment limit,
  * accounting for the title length and trying to cut at the last sentence boundary.
  */
-function formatOgDescription(
+export function formatOgDescription(
   title: string | undefined,
   description: string | undefined,
 ): string | undefined {

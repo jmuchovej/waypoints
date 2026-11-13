@@ -4,82 +4,145 @@
 -->
 
 <script setup lang="ts">
-  import type { ThemeUI } from "@nuxt/ui";
+  import type { ThemeProps } from "@nuxt/ui/runtime/components/Theme.vue";
+  import { Shader, FractalNoise, Pixelate, SolidColor, Group, BlueNoise } from "shaders/vue";
+  import { cn } from "tailwind-variants";
 
-  import type { Channel } from "#shared/utils/releases";
-  import { buildChannelButtons } from "~/utils/releases";
+  import { type Channel, isChannel } from "#shared/utils/releases";
+  import { useChannels } from "@/composables/useChannels";
+  import { formatOgTitle, formatOgDescription } from "@/composables/usePage";
 
   const route = useRoute();
+  const router = useRouter();
   const channel = computed(() => route.params.channel as Channel);
   const version = computed(() => route.params.version as string | undefined);
 
-  routeGuard(channel);
-  const channels = buildChannelButtons("releases", channel);
+  if (!isChannel(channel.value)) {
+    throw createError({
+      status: 404,
+      message: `Could not find a channel called ${channel.value}`,
+      fatal: true,
+    });
+  }
 
-  const { data: releases } = await useReleases(channel);
+  const channels = useChannels("releases");
+  const releases = await useReleases(channel);
 
   const filtered = computed(() => {
-    if (!releases.value) return [];
+    if (!releases.all) return [];
     if (version.value) {
-      return releases.value.filter((r) => r.tag === version.value);
+      return releases.all.filter((r) => r.tag === version.value);
     }
-    return releases.value;
+    return releases.all;
+  });
+
+  const active = computed({
+    get() {
+      return toValue(channel);
+    },
+    set(channel: string) {
+      router.push({ path: `/releases/${channel}` });
+    },
   });
 
   if (version.value && !filtered.value.length) {
     throw createError({ statusCode: 404, statusMessage: "Release not found" });
   }
 
-  const theming: ThemeUI = {
-    contentToc: {
-      root: "w-full",
-    },
-    container: {
-      base: "flex-1 flex flex-col",
-    },
-    page: {
-      root: "md:border-x border-default p-4 lg:p-12 flex flex-col flex-1 min-h-full",
-    },
-    pageHero: {
-      root: "md:border-b border-default",
-      container: "relative py-10 sm:py-16 lg:py-24",
-    },
-    changelogVersion: {
-      root: "flex items-start",
-      container: "w-full max-w-xl",
-      header: "border-b border-default pb-4",
-      title: "text-3xl",
-      date: "text-xs/9 text-highlighted font-mono",
-      indicator: "sticky top-0 pt-16 -mt-16 sm:pt-24 sm:-mt-24 lg:pt-32 lg:-mt-32",
-      // root: 'flex',
-      // container: 'ms-0 min-w-0',
-      // header: 'border-b border-default pb-4',
-      // title: 'text-2xl sm:text-3xl',
-      // date: 'text-xs text-muted font-mono',
-      // indicator:
-      // 'justify-start sticky top-(--ui-header-height) pt-4 -mt-4 flex flex-col items-end',
+  const theme: ThemeProps = {
+    props: {},
+    ui: {
+      contentToc: {
+        root: "w-full",
+      },
+      container: {
+        base: cn("flex-1 flex flex-col", "md:border-x border-default"),
+      },
+      page: {
+        root: "p-4 lg:p-12 flex flex-col flex-1 min-h-full",
+        left: "lg:col-span-3",
+        center: "lg:col-span-7",
+      },
+      pageHero: {
+        root: "md:border-b border-default",
+        container: cn("relative py-3 sm:py-6 lg:py-12"),
+      },
+      changelogVersion: {
+        root: "flex items-start",
+        container: "w-full max-w-xl",
+        header: "border-b border-default pb-4",
+        title: "text-3xl",
+        date: "text-xs/9 text-highlighted font-mono",
+        indicator: "sticky top-0 pt-16 -mt-16 sm:pt-24 sm:-mt-24 lg:pt-32 lg:-mt-32",
+      },
     },
   };
+
+  const title = computed(() => `Waypoints’ Releases`);
+  useHead({
+    title: `Waypoints’ Releases`,
+    titleTemplate: "%s",
+  });
+  defineOgImage("Pages", {
+    title: formatOgTitle(title.value),
+    description: formatOgDescription(title.value, `Download ${title.value}.`),
+  });
 </script>
 
 <template>
-  <UTheme :ui="theming">
-    <UPageHero title="Releases" :links="channels">
-      <template #top>
-        <div
-          class="bg-primary absolute left-1/2 z-[-1] size-60 -translate-x-1/2 -translate-y-80 transform rounded-full blur-[300px] sm:size-80" />
-      </template>
-
-      <BackgroundStarfield class="absolute inset-0 -z-10" />
-
-      <div
-        aria-hidden="true"
-        class="border-default absolute inset-0 z-[-1] mx-4 hidden border-x sm:mx-6 md:block lg:mx-8" />
+  <UTheme v-bind="theme">
+    <UPageHero title="Releases" description="Keep up with the latest release of Waypoints">
+      <!-- <Shader class="absolute inset-0 -z-10">
+        <FractalNoise
+          id="band"
+          colorA="#07050f"
+          colorB="#8b3dff"
+          :octaves="3"
+          :angle="-35"
+          :speed="0.05" />
+        <SolidColor color="#07050f" />
+        <Pixelate
+          :scale="100"
+          :roundness="0.15"
+          :gap="{
+            type: 'map',
+            source: 'band',
+            channel: 'luminance',
+            inputMin: 0,
+            inputMax: 1,
+            outputMin: 0.85,
+            outputMax: 0.25,
+          }">
+          <Group>
+            <FractalNoise
+              colorA="#07050f"
+              colorB="#8b3dff"
+              :octaves="3"
+              :angle="-35"
+              :speed="0.05" />
+            <BlueNoise :grain="13" blend-mode="multiply" colorA="#ffffff" colorB="#25104a" />
+          </Group>
+        </Pixelate>
+      </Shader> -->
     </UPageHero>
 
     <UContainer>
       <UPage>
-        <UPageBody class="max-w-5xl">
+        <template #left>
+          <UPageAside>
+            <template #top>
+              <UTabs
+                v-model="active"
+                :content="false"
+                :items="channels.menu.value"
+                orientation="horizontal" />
+            </template>
+
+            <UNavigationMenu :items="releases.versions" orientation="vertical" />
+          </UPageAside>
+        </template>
+
+        <UPageBody>
           <UChangelogVersions :indicator="false" v-if="filtered.length">
             <UChangelogVersion
               v-for="release in filtered"
@@ -94,11 +157,9 @@
               </template>
             </UChangelogVersion>
           </UChangelogVersions>
-
-          <div v-else class="text-muted py-24 text-center">
-            <p>No {{ channel }} releases yet.</p>
-          </div>
         </UPageBody>
+
+        <template #right> </template>
       </UPage>
     </UContainer>
   </UTheme>

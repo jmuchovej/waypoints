@@ -1,58 +1,16 @@
 // SPDX-FileCopyrightText: 2026 John Muchovej
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import { ref, type ComputedRef } from "vue";
 import { z } from "zod";
 
 import {
   ArchSchema,
   ChannelSchema,
   InstallerExtensionSchema,
-  isChannel,
   latestUrl,
   SystemSchema,
   type Channel,
 } from "#shared/utils/releases";
-
-export function routeGuard(channel: ComputedRef<Channel>) {
-  if (!isChannel(channel.value)) {
-    throw createError({ statusCode: 404, statusMessage: "Not Found" });
-  }
-}
-
-export type ChannelPrefix = "download" | "releases";
-
-/**
- * Deliberately narrower than `ButtonProps`: these links are rendered both by
- * `UPageHero` (which wants `ButtonProps`) and by `UNavigationMenu` (which wants
- * `NavigationMenuItem`), and the two disagree on `type`. Only the three fields
- * below are ever set, and both components accept all of them.
- */
-export type ChannelLink = {
-  label: string;
-  to: string;
-  active: boolean;
-};
-
-export function buildChannelButtons(prefix: ChannelPrefix, channel: ComputedRef<Channel>) {
-  return ref<ChannelLink[]>([
-    {
-      label: "Stable",
-      to: `/${prefix}/stable`,
-      active: channel.value === "stable",
-    },
-    {
-      label: "Preview",
-      to: `/${prefix}/preview`,
-      active: channel.value === "preview",
-    },
-    {
-      label: "Nightly",
-      to: `/${prefix}/nightly`,
-      active: channel.value === "nightly",
-    },
-  ]);
-}
 
 /**
  * What every outlet shows on its card, and which channels offer it. A

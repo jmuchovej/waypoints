@@ -4,17 +4,11 @@
 -->
 
 <script setup lang="ts">
-  import type { ContentNavigationItem, Collections } from "@nuxt/content";
-  import { findPageHeadline } from "@nuxt/content/utils";
-  import { kebabCase } from "scule";
-
-  import { usePage, useSitePageSurround } from "~/composables/usePage";
+  import { usePage, usePageSurround } from "~/composables/usePage";
   import type { SitePage } from "~/types";
 
-  const route = useRoute();
   const { page } = await usePage("site", { type: "article", ogImage: "Pages.takumi" });
   const { data: surround } = await usePageSurround("site");
-  console.log("site", page);
 
   const theme = {
     props: {},

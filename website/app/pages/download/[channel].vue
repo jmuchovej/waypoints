@@ -4,14 +4,24 @@
 -->
 
 <script setup lang="ts">
-  import { DISTRIBUTIONS, buildChannelButtons } from "#imports";
-  import type { Channel } from "#shared/utils/releases";
+  import { upperFirst } from "scule";
+
+  import { type Channel, isChannel } from "#shared/utils/releases";
+  import { useChannels } from "~/composables/useChannels";
+  import { useReleases } from "~/composables/useReleases";
+  import { DISTRIBUTIONS } from "~/utils/releases";
 
   const route = useRoute();
   const channel = computed(() => route.params.channel as Channel);
 
-  routeGuard(channel);
-  const channels = buildChannelButtons("download", channel);
+  if (!isChannel(channel.value)) {
+    throw createError({
+      status: 404,
+      message: `Could not find a channel called ${channel.value}`,
+      fatal: true,
+    });
+  }
+  const channels = useChannels("download");
 
   const date = (date: string | null) =>
     date
@@ -22,11 +32,7 @@
         })
       : null;
 
-  // Client-side only, deliberately — the links below never depend on this,
-  // so a slow or failed fetch degrades the heading, never the download
-  // surface. See the design's "The download page is static; only the
-  // displayed version is live" decision.
-  const { data: current } = useCurrentRelease(channel);
+  const { current } = await useReleases(channel);
 
   // Every outlet this channel offers, as cards. Desktop is what you install
   // yourself (a download or a package manager); phone is what a store or a
@@ -49,13 +55,30 @@
   const phone = computed(() =>
     cards.value.filter((card) => card.kind === "store" || card.kind === "invite"),
   );
+
+  const title = computed(() => {
+    switch (channel.value) {
+      case "stable":
+        return `Waypoints`;
+      default:
+        return `Waypoints@${upperFirst(channel.value)}`;
+    }
+  });
+  useHead({
+    title: `Download ${title.value}`,
+    titleTemplate: "%s",
+  });
+  defineOgImage("Pages", {
+    title: formatOgTitle(title.value),
+    description: formatOgDescription(title.value, `Download ${title.value}.`),
+  });
 </script>
 
 <template>
   <UContainer>
     <UPage>
       <template #left>
-        <img :src="`/icons/${channel}.png`" alt="Waypoints logo" class="mx-auto w-full" />
+        <img :src="`/icons/${channel}.png`" alt="Waypoints icon" class="mx-auto w-full" />
       </template>
 
       <template #right> </template>
@@ -70,7 +93,7 @@
           description: 'flex flex-1 items-center justify-between',
         }">
         <template #links>
-          <UNavigationMenu :items="channels" variant="pill" />
+          <UNavigationMenu :items="channels.menu.value" variant="pill" />
         </template>
         <template #description>
           <span v-if="date(current?.date ?? null)">Released {{ date(current!.date) }}</span>
