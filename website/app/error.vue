@@ -11,8 +11,6 @@
   import type { NuxtError } from "#app";
   import { queryCollectionNavigation } from "#imports";
 
-  import { transformNavigation } from "./utils/navigation";
-
   const props = defineProps<{
     error: NuxtError;
   }>();
@@ -22,7 +20,7 @@
   const error = computed(() => {
     return {
       ...props.error,
-      statusMessage: "Page not found",
+      statusText: "Page not found",
       message: "Uh-oh! We can't find this page...",
     };
   });
@@ -32,27 +30,21 @@
     description: () => "Uh-oh! We can't find this page...",
   });
 
-  const { data: navigation } = await useAsyncData(
-    "navigation_docs",
-    () => queryCollectionNavigation("docs"),
-    { transform: transformNavigation },
-  );
-
-  provide("navigation", navigation);
+  await provideNavigation();
 </script>
 
 <template>
   <UApp>
     <div class="flex min-h-svh flex-col">
-      <AppHeader />
+      <Header />
 
       <UError :error="error" class="min-h-auto flex-1" />
 
-      <LazyAppFooter hydrate-on-visible />
+      <LazyFooter hydrate-on-visible />
     </div>
 
     <ClientOnly>
-      <AppSearch :navigation="navigation" />
+      <!-- <Search :navigation="root" /> -->
     </ClientOnly>
   </UApp>
 </template>

@@ -58,7 +58,7 @@
         <template v-if="links.length">
           <UButton v-for="(link, index) of links" :key="index" v-bind="link" />
         </template>
-        <UColorModeButton v-if="!forcedColorMode" />
+        <ColorModeButton v-if="!forcedColorMode" />
       </template>
     </UFooter>
   </UTheme>

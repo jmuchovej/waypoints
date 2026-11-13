@@ -8,53 +8,46 @@
 -->
 
 <script setup lang="ts">
-  import { useShortcuts } from "./composables/useShortcuts";
-  import { transformNavigation } from "./utils/navigation";
+  import { useShortcuts } from "~/composables/useShortcuts";
 
-  const appConfig = useAppConfig();
-  const { seo } = appConfig;
+  const config = useAppConfig();
   useShortcuts();
   const site = useSiteConfig();
+
+  await provideNavigation();
 
   useHead({
     meta: [{ name: "viewport", content: "width=device-width, initial-scale=1" }],
     link: [{ rel: "icon", href: "/favicon.svg" }],
-    htmlAttrs: {},
+    htmlAttrs: {
+      lang: "en",
+      dir: "ltr",
+    },
   });
 
   useSeoMeta({
-    titleTemplate: seo.titleTemplate,
-    title: seo.title,
-    description: seo.description,
-    ogSiteName: site.name,
+    titleTemplate: config.seo.titleTemplate,
+    ogSiteName: "Waypoints",
     twitterCard: "summary_large_image",
   });
-
-  const { data: navigation } = await useAsyncData(
-    "navigation_docs",
-    () => queryCollectionNavigation("docs"),
-    { transform: transformNavigation },
-  );
-
-  provide("navigation", navigation);
 </script>
 
 <template>
   <UApp>
     <NuxtLoadingIndicator color="var(--ui-primary)" />
 
-    <AppHeader v-if="$route.meta.header !== false" />
+    <NuxtLayout>
+      <Header v-if="$route.meta.header !== false" />
 
-    <UMain class="flex flex-1 flex-col">
-      <NuxtLayout>
+      <UMain class="flex flex-1 flex-col">
         <NuxtPage />
-      </NuxtLayout>
-    </UMain>
+      </UMain>
 
-    <LazyAppFooter v-if="$route.meta.footer !== false" hydrate-on-visible />
+      <LazyFooter v-if="$route.meta.footer !== false" hydrate-on-visible />
 
-    <ClientOnly>
-      <AppSearch :navigation="navigation" />
-    </ClientOnly>
+      <ClientOnly>
+        <!-- <Search :navigation="root" /> -->
+      </ClientOnly>
+    </NuxtLayout>
   </UApp>
 </template>

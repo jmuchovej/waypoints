@@ -10,13 +10,13 @@
 <script setup lang="ts">
   import type { ContentTocLink } from "@nuxt/ui";
 
-  import { useSubNavigation } from "#imports";
+  import { useNavigation } from "#imports";
 
   defineProps<{
     links?: ContentTocLink[];
   }>();
 
-  const { sidebarNavigation, currentSection } = useSubNavigation();
+  const { tree: sidebarNavigation, section: currentSection } = useNavigation("docs");
 
   const menuDrawerOpen = ref(false);
   const tocDrawerOpen = ref(false);
@@ -32,7 +32,7 @@
       :handle="false"
       inset
       side="left"
-      :ui="{ content: 'w-full max-w-2/3' }">
+      :ui="{ content: 'w-full max-w-3/4' }">
       <UButton
         label="Menu"
         icon="i-lucide-text-align-start"
@@ -59,7 +59,7 @@
       inset
       side="right"
       no-body-styles
-      :ui="{ content: 'w-full max-w-2/3' }">
+      :ui="{ content: 'w-full max-w-3/4' }">
       <UButton
         label="On this page"
         trailing-icon="i-lucide-chevron-right"
