@@ -10,12 +10,6 @@ export const RoadmapItemSchema = z.object({
   status: z.enum(["done", "in-progress", "next", "later"]),
 });
 export type RoadmapItem = z.infer<typeof RoadmapItemSchema>;
-export const RoadmapColors = {
-  done: "brand-ne",
-  "in-progress": "brand-se",
-  next: "brand-nw",
-  later: "brand-sw",
-} as Record<RoadmapItem["status"], PageCardProps["spotlightColor"]>;
 
 export const ChannelSchema = z.enum(["nightly", "preview", "stable"]);
 export type Channel = z.infer<typeof ChannelSchema>;
@@ -28,6 +22,11 @@ export const ChannelTagSchema = z.string().transform((tag) => {
 
   return ChannelSchema.safeParse(channel).data as Channel;
 });
+export const ChannelColors = {
+  nightly: "brand-nw",
+  preview: "brand-se",
+  stable: "brand-ne",
+} as Record<Channel, string>;
 
 export const VersionSchema = z.object({
   major: z.number(),

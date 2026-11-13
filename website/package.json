@@ -51,6 +51,8 @@
     "pathe": "catalog:website",
     "scule": "catalog:website",
     "seedrandom": "catalog:website",
+    "shaders": "catalog:website",
+    "simplex-noise": "catalog:website",
     "tailwind-variants": "catalog:website",
     "tailwindcss": "catalog:website",
     "ufo": "catalog:website",

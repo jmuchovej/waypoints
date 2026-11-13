@@ -70,13 +70,12 @@ export async function usePage<C extends PageCollections>(
   }
 
   if (import.meta.server) {
-
-  // Every template takes title and description; Docs also reads headline.
-  defineOgImage(options.ogImage ?? OG_IMAGE[collection], {
-    headline: headline.value,
-    title: formatOgTitle(title.value),
-    description: formatOgDescription(title.value, description.value),
-  });
+    // Every template takes title and description; Docs also reads headline.
+    defineOgImage(options.ogImage ?? OG_IMAGE[collection], {
+      headline: headline.value,
+      title: formatOgTitle(title.value),
+      description: formatOgDescription(title.value, description.value),
+    });
   }
 
   return {

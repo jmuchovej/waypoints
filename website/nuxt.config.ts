@@ -227,7 +227,7 @@ export default defineNuxtConfig({
     },
     public: {
       github: {
-        appId: "",
+        appId: -Infinity,
       },
       turnstile: {
         siteKey: "",
@@ -237,15 +237,17 @@ export default defineNuxtConfig({
 
   routeRules: {
     "/docs": { redirect: "/docs/getting-started" },
+
     "/download": { redirect: "/download/stable" },
     "/download/**": { prerender: true },
+
     "/releases": { redirect: "/releases/stable" },
     "/releases/**": { prerender: true, experimentalNoScripts: false },
+
     "/api/v1/update/**": { prerender: true },
+
     "/app/**": { auth: { only: "user", redirectTo: "/auth/sign-in" } },
     "/account/**": { auth: { only: "user", redirectTo: "/auth/sign-in" } },
-    // Login, signup, and the 2FA step are all pre-session; a signed-in
-    // visitor is sent on instead of seeing the forms.
     "/auth/**": { auth: { only: "guest", redirectTo: "/account" } },
   },
 
