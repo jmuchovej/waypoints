@@ -19,7 +19,13 @@
     /** Seconds for the near layer to drift one field height; the others take 2× and 3×. */
     speed?: number;
     /** The Nuxt UI semantic colour the layers are mixed from. */
-    color?: StarfieldColor;
+    color?:
+      | StarfieldColor
+      | {
+          layer1: StarfieldColor;
+          layer2: StarfieldColor;
+          layer3: StarfieldColor;
+        };
     /** Cursor parallax factor; `false` turns it off. */
     parallax?: number | false;
     transition?: SpringOptions;
@@ -37,7 +43,7 @@
   const props = withDefaults(defineProps<StarfieldProps>(), {
     count: 1600,
     speed: 50,
-    color: "primary",
+    color: "primary" as StarfieldColor,
     parallax: 0.05,
     transition: () => ({ stiffness: 50, damping: 20 }),
     seed: undefined,
@@ -72,14 +78,14 @@
         const y = Math.floor(rng() * FIELD);
         shadows.push(`${x}px ${y}px var(--layer-color)`);
       }
+      let color = props.color[`layer${index + 1}`] ?? props.color;
       return {
         key: index,
         style: {
           "--layer-size": `${layer.size}px`,
           "--layer-drift": `${props.speed * layer.drift}s`,
-          "--layer-mix": `${layer.mix}%`,
-          // held in the layer so repetitions share the same shadows.
           "--layer-shadow": shadows.join(", "),
+          "--layer-color": `color-mix(in oklch, var(--ui-${color}), var(--ui-bg) ${layer.mix}%)`,
         },
       };
     });
@@ -98,10 +104,7 @@
 </script>
 
 <template>
-  <div
-    :class="cn('relative h-full overflow-hidden', props.class)"
-    :style="{ '--starfield-color': `var(--ui-${color})` }"
-    @pointermove="onPointerMove">
+  <div :class="cn('relative h-full overflow-hidden', props.class)" @pointermove="onPointerMove">
     <motion.div class="star-sky absolute inset-0" :style="{ x: springX, y: springY }">
       <div
         v-for="layer in layers"
@@ -119,7 +122,6 @@
 
 <style scoped>
   .star-layer {
-    --layer-color: color-mix(in oklch, var(--starfield-color), var(--ui-bg) var(--layer-mix));
     animation: starfield-drift var(--layer-drift) linear infinite;
     will-change: transform;
   }
