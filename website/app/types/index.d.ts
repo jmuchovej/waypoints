@@ -29,22 +29,6 @@ export interface SeoOrganization {
 declare module "@nuxt/schema" {
   interface AppConfig {
     repository: string;
-    header: {
-      title: string;
-      logo: {
-        light: string;
-        dark: string;
-        alt: string;
-        class?: string;
-        display?: "logo" | "wordmark";
-        wordmark?: {
-          light?: string;
-          dark?: string;
-        };
-        favicon?: string;
-        brandAssetsUrl?: string;
-      };
-    };
     socials: Record<string, string>;
     seo: {
       titleTemplate: string;

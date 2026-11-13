@@ -12,11 +12,14 @@ export function useShortcuts() {
   const colorMode = useColorMode();
 
   defineShortcuts({
-    "shift+d": {
+    d: {
       handler: () => {
         if (forcedColorMode) return;
         colorMode.preference = colorMode.value === "dark" ? "light" : "dark";
       },
+    },
+    "meta+k": {
+      handler: () => {},
     },
   });
 }

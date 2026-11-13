@@ -16,6 +16,7 @@ export default defineAppConfig({
       "brand-nw": "violet",
       "brand-se": "sky",
       "brand-ne": "emerald",
+      info: "indigo",
       success: "emerald",
       warning: "amber",
       error: "rose",
