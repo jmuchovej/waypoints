@@ -8,56 +8,13 @@
   import { findPageHeadline } from "@nuxt/content/utils";
   import { kebabCase } from "scule";
 
+  import { usePage, useSitePageSurround } from "~/composables/usePage";
   import type { SitePage } from "~/types";
-  import { useSitePage, useSitePageSurround } from "~/composables/usePage";
-
-  definePageMeta({
-    layout: "pages",
-  });
-
-  const [{ data: page }, { data: surround }] = await Promise.all([
-    useSitePage(),
-    useSitePageSurround(),
-  ]);
-  if (!page.value) {
-    throw createError({
-      statusCode: 404,
-      statusMessage: "Page not found",
-      fatal: true,
-    });
-  }
 
   const route = useRoute();
-  const appConfig = useAppConfig();
-  const navigation = inject<Ref<ContentNavigationItem[]>>("navigation");
-
-  const title = page.value.seo?.title || page.value.title;
-  const description = page.value.seo?.description || page.value.description;
-
-  const headline = ref(findPageHeadline(navigation?.value, page.value?.path));
-  const breadcrumbs = computed(() =>
-    findPageBreadcrumbs(navigation?.value, page.value?.path || ""),
-  );
-
-  useSeo({
-    title,
-    description,
-    type: "article",
-    modifiedAt: (page.value as unknown as Record<string, unknown>).modifiedAt as string | undefined,
-    breadcrumbs,
-  });
-  watch(
-    () => navigation?.value,
-    () => {
-      headline.value = findPageHeadline(navigation?.value, page.value?.path) || headline.value;
-    },
-  );
-
-  defineOgImage("Pages", {
-    headline: headline.value,
-    title: formatOgTitle(title),
-    description: formatOgDescription(title, description),
-  });
+  const { page } = await usePage("site", { type: "article", ogImage: "Pages.takumi" });
+  const { data: surround } = await usePageSurround("site");
+  console.log("site", page);
 
   const theme = {
     props: {},

@@ -8,11 +8,24 @@
 -->
 
 <script setup lang="ts">
+  import type { ThemeProps } from "@nuxt/ui/runtime/components/Theme.vue";
+
   useHead({
     htmlAttrs: { lang: "en", dir: "ltr" },
   });
+
+  const theme: ThemeProps = {
+    ui: {
+      header: {},
+      container: {
+        base: "lg:max-w-10xl",
+      },
+    },
+  };
 </script>
 
 <template>
-  <slot />
+  <UTheme v-bind="theme">
+    <slot />
+  </UTheme>
 </template>

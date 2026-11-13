@@ -236,7 +236,7 @@ export default defineNuxtConfig({
   },
 
   routeRules: {
-    // "/": { prerender: true },
+    "/docs": { redirect: "/docs/getting-started" },
     "/download": { redirect: "/download/stable" },
     "/download/**": { prerender: true },
     "/releases": { redirect: "/releases/stable" },
@@ -267,6 +267,13 @@ export default defineNuxtConfig({
       ],
     },
   },
+
+  typescript: {
+    nodeTsConfig: {
+      include: ["./content/types.d.ts"],
+    },
+  },
+
   experimental: {
     asyncContext: true,
     defaults: {

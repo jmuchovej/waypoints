@@ -4,92 +4,133 @@
 -->
 
 <script setup lang="ts">
-  import type { ContentNavigationItem } from "@nuxt/content";
   import { findPageHeadline } from "@nuxt/content/utils";
+  import type { ThemeProps } from "@nuxt/ui/runtime/components/Theme.vue";
 
-  import { useDocsPage, useDocsPageSurround } from "~/composables/usePage";
+  import { useDocsHeaderLinks } from "~/composables/useDocsHeaderLinks";
+  import { useDocsPage } from "~/composables/usePage";
 
-  definePageMeta({
-    layout: "docs",
-  });
+  const route = useRoute();
 
-  const [{ data: page }, { data: surround }] = await Promise.all([
-    useDocsPage(),
-    useDocsPageSurround(),
-  ]);
-  if (!page.value) {
-    throw createError({
-      statusCode: 404,
-      statusMessage: "Page not found",
-      fatal: true,
-    });
-  }
+  const { page, headline } = await usePage("docs", { type: "article", ogImage: "Docs.takumi" });
 
   const appConfig = useAppConfig();
-  const navigation = inject<Ref<ContentNavigationItem[]>>("navigation");
+  const { tree: navigation, surround } = useNavigation("docs");
 
-  const title = page.value.seo?.title || page.value.title;
-  const description = page.value.seo?.description || page.value.description;
+  const tocLinks = computed(() => page.value?.body?.toc?.links ?? []);
+  const { items: headerMenu, copy, copied } = useDocsHeaderLinks();
 
-  const headline = ref(findPageHeadline(navigation?.value, page.value?.path));
-  const breadcrumbs = computed(() =>
-    findPageBreadcrumbs(navigation?.value, page.value?.path || ""),
-  );
-
-  useSeo({
-    title,
-    description,
-    type: "article",
-    modifiedAt: (page.value as unknown as Record<string, unknown>).modifiedAt as string | undefined,
-    breadcrumbs,
-  });
+  // Remount instead of hydrating markup rendered for a previous route
+  const asideKey = ref(route.path);
+  const isAsideHydrated = ref(false);
   watch(
-    () => navigation?.value,
-    () => {
-      headline.value = findPageHeadline(navigation?.value, page.value?.path) || headline.value;
+    () => route.path,
+    (path) => {
+      if (!isAsideHydrated.value) {
+        asideKey.value = path;
+      }
     },
   );
-
-  defineOgImage("Docs", {
-    headline: headline.value,
-    title: title?.slice(0, 60),
-    description: formatOgDescription(title, description),
-  });
 
   const repoUrl = `https://github.com/${appConfig.repository}`;
   const editLink = computed(
     () => `${repoUrl}/edit/main/website/content/${page.value?.stem}.${page.value?.extension}`,
   );
+
+  const theme: ThemeProps = {
+    props: {
+      dropdownMenu: {
+        size: "sm",
+        content: { align: "end", side: "bottom", sideOffset: 8 },
+      },
+    },
+    ui: {
+      container: {
+        base: "max-w-8xl",
+      },
+      pageHeader: {
+        wrapper: "flex-row items-center flex-wrap justify-between",
+      },
+    },
+  };
 </script>
 
 <template>
-  <UPageBody>
-    <ContentRenderer v-if="page" :value="page" />
+  <UTheme v-bind="theme">
+    <UContainer>
+      <UPage>
+        <template #left>
+          <UPageAside>
+            <LazyUContentNavigation
+              :key="asideKey"
+              hydrate-on-media-query="(min-width: 64rem)"
+              @hydrated="isAsideHydrated = true"
+              highlight
+              collapsible
+              variant="pill"
+              :navigation="navigation" />
+          </UPageAside>
+        </template>
 
-    <USeparator>
-      <div class="text-muted flex items-center gap-2 text-sm">
-        <UButton
-          variant="link"
-          color="neutral"
-          :to="editLink"
-          target="_blank"
-          icon="i-lucide-pen"
-          :ui="{ leadingIcon: 'size-4' }">
-          Edit this page
-        </UButton>
-        <span>or</span>
-        <UButton
-          variant="link"
-          color="neutral"
-          :to="`${repoUrl}/issues/new/choose`"
-          target="_blank"
-          icon="i-lucide-alert-circle"
-          :ui="{ leadingIcon: 'size-4' }">
-          Report an issue
-        </UButton>
-      </div>
-    </USeparator>
+        <UPageHeader
+          v-if="page"
+          :title="page.title"
+          :description="page.description"
+          :headline="headline">
+          <template #links>
+            <UButton v-for="(link, index) in page.links" :key="index" size="sm" v-bind="link" />
 
-    <UContentSurround :surround="surround" />
-  </UPageBody>
+            <UFieldGroup size="sm">
+              <UButton
+                label="Copy page"
+                :icon="copied ? 'i-lucide-check' : 'i-lucide-copy'"
+                color="neutral"
+                variant="soft"
+                :ui="{
+                  leadingIcon: 'text-neutral size-3.5',
+                }"
+                @click="copy" />
+
+              <UDropdownMenu :items="headerMenu">
+                <UButton
+                  icon="i-lucide-chevron-down"
+                  color="neutral"
+                  variant="soft"
+                  class="border-muted border-l" />
+              </UDropdownMenu>
+            </UFieldGroup>
+          </template>
+        </UPageHeader>
+        <UPageBody>
+          <ContentRenderer v-if="page" :value="page" />
+
+          <USeparator>
+            <div class="text-muted flex items-center gap-2 text-sm">
+              <UTheme
+                :ui="{ button: { leadingIcon: 'size-4' } }"
+                :props="{ button: { variant: 'link', color: 'neutral', target: '_blank' } }">
+                <UButton label="Edit this page" :to="editLink" icon="i-lucide-pen" />
+                <span>or</span>
+                <UButton
+                  label="Report an issue"
+                  :to="`${repoUrl}/issues/new/choose`"
+                  icon="i-lucide-alert-circle" />
+              </UTheme>
+            </div>
+          </USeparator>
+
+          <UContentSurround :surround="surround" />
+        </UPageBody>
+
+        <template #right>
+          <UContentToc
+            v-if="tocLinks.length"
+            title="On this page"
+            highlight
+            highlight-variant="circuit"
+            :links="tocLinks" />
+        </template>
+      </UPage>
+    </UContainer>
+  </UTheme>
 </template>
