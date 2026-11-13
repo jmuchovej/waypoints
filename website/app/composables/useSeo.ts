@@ -10,7 +10,7 @@ import type { AppConfig } from "nuxt/schema";
 import { joinURL, withoutTrailingSlash } from "ufo";
 import type { MaybeRefOrGetter } from "vue";
 
-import type { BreadcrumbItem } from "~/utils/navigation";
+import type { BreadcrumbItem } from "~/composables/useNavigation";
 
 export interface UseSeoOptions {
   /**
