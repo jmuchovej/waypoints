@@ -10,6 +10,9 @@
 
   imports = [ ./nix/devenv ];
 
+  cachix.pull = [ "waypoints" ];
+  cachix.push = "waypoints";
+
   waypoints.mise = {
     # `MISE_ENV` targets **units of work** rather than actors. a contributor without `nix`
     # names the lanes they work in (since there's no `development` union).
@@ -233,7 +236,15 @@
         envs = [ "devtools" ];
       };
       mbx = {
-        package = inputs.mbx.packages.${pkgs.stdenv.hostPlatform.system}.mbx;
+        # nixpkgs' cargo hook forces the *-sys crates onto system libraries; mbx's flake supplies none.
+        package = inputs.mbx.packages.${pkgs.stdenv.hostPlatform.system}.mbx.overrideAttrs (prev: {
+          nativeBuildInputs = prev.nativeBuildInputs ++ [ pkgs.pkg-config ];
+          buildInputs = (prev.buildInputs or [ ]) ++ [
+            pkgs.aws-lc
+            pkgs.openssl
+            pkgs.zstd
+          ];
+        });
         spec = "github:jdx/mr-boxington";
         envs = [ "devtools" ];
       };
