@@ -63,7 +63,7 @@
 #block(width: 100%, radius: 1em, fill: tw.slate-800, grid(
   columns: (1fr, auto),
   align: horizon,
-  block(height: 5em, image("../../../public/logos/wordmark-dark-md.svg")),
+  block(height: 5em, image("../../../public/wordmark/md-dark.svg")),
   grid.cell(
     inset: (right: 1em, rest: 0em),
     smallcaps(strong(delta: 200, text(fill: tw.slate-100, size: 1em)[EMERGENCY KIT])),
@@ -102,7 +102,7 @@ If you're ever logged out of your account, you'll need this recovery phrase to l
       #set text(size: 0.625em)
       Scan this code from the Waypoints app to get setup quickly and easily!
     ])),
-    grid.cell(rowspan: n-rows - 1, x: n-cols, align: horizon + start, image("demo-qr.svg", width: qr-width)),
+    grid.cell(rowspan: n-rows - 1, x: n-cols, align: horizon + start, image("qrcode.svg", width: qr-width)),
     ..kit.words.map(raw),
   )
 })
