@@ -153,7 +153,18 @@
     ] }
     specta-serde                 = "0.0.12"
     specta-typescript            = "0.0.12"
-    tauri                        = { version = "2.11.5", features = [ "unstable" ] }
+    tauri                        = { version = "2.11.5", features = [
+      "common-controls-v6",
+      "compression",
+      "config-toml",
+      "dbus",
+      "dynamic-acl",
+      "specta",
+      "tracing",
+      "unstable",
+      "wry",
+      "x11",
+    ] }
     tauri-build                  = { version = "2.6.3", features = [ "config-toml" ] }
     tauri-plugin-barcode-scanner = "2"
     tauri-plugin-deep-link       = "2"
