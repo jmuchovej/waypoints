@@ -1,0 +1,75 @@
+#!/usr/bin/env nu
+
+let ndk_home = $env.ANDROID_NDK_ROOT
+let scratch = mktemp -d
+
+def gradle --wrapped [...gradle_args]: nothing -> nothing {
+  ^gradle --write-verification-metadata sha256 ...$gradle_args
+}
+
+def query-metadata [xpath: string]: nothing -> list<string> {
+  $env.TAURI_ANDROID_PROJECT_PATH | path join "gradle" "verification-metadata.xml" | open | to xml | query xml $xpath --output-string-value | get string_value
+}
+
+try {
+  mkdir ($scratch | path join "bin")
+
+  let properties = {
+    storeFile: ($scratch | path join "scratch.jks")
+    keyAlias: "scratch"
+    password: "scratch-only"
+  }
+
+  (
+    ^keytool -genkeypair \
+      -keystore ($properties.storeFile) \
+      alias ($properties.keyAlias) \
+      -storepass ($properties.password) \
+      -keypass ($properties.password) -keyalg RSA -keysize 2048 \
+      -validity 1 -dname CN=scratch -noprompt
+  )
+
+  let keystore_init = $scratch | path join ".env"
+
+  let keystore_path = $scratch | path join "keystore.properties"
+
+  $properties | save $keystore_init
+
+  mv $keystore_init $keystore_path
+
+  let android_target = "-linux-android"
+
+  let targets = open ($env.PROJECT_ROOT | path join "rust-toolchain.toml") | get toolchain.targets | where $it =~ $android_target | str replace $android_target ""
+
+  with-env {
+    TAURI_APP_PATH: $env.TAURI_APP_PATH,
+    TAURI_ANDROID_PROJECT_PATH: $env.TAURI_ANDROID_PROJECT_PATH,
+    ANDROID_KEYSTORE_PATH: $keystore_path,
+    WAYPOINTS_FLAVOR: "stable",
+    WAYPOINTS_BUILD: 1
+  } {
+    cd $env.TAURI_APP_PATH
+    cargo tauri build --features stable --config res/configs/flavors/stable.toml ...$targets
+  }
+
+  let metadata = $env.TAURI_ANDROID_PROJECT_PATH | path join "gradle" "verification-metadata.xml" | open | to xml
+
+  let metadata_xpath = "/verification-metadata"
+
+  let config_xpath = $"($metadata_xpath)/configuration"
+
+  let verify = {
+    metadata: (query-metadata $"($config_xpath)/verify-metadata" | into bool | first)
+    signatures: (query-metadata $"($config_xpath)/verify-signatures" | into bool | first)
+  }
+
+  if not $verify.metadata {
+    error make {msg: "<verify-metadata> isn't `true`!"}
+  }
+
+  if $verify.signatures {
+    error make {msg: "<verify-signatures> isn't `false`!"}
+  }
+} finally {
+  rm -rpf $scratch
+}

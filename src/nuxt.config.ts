@@ -127,7 +127,7 @@ export default defineNuxtConfig({
   },
 
   devServer: {
-    host: isMobile ? "0.0.0.0" : undefined,
+    host: host || "0",
     port: devPort,
   },
 
