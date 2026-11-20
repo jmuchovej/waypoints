@@ -96,7 +96,8 @@
       case "ArrowUp":
         e.preventDefault();
         e.stopPropagation();
-        selectedIndex.value = (selectedIndex.value - 1 + items.length) % items.length;
+        selectedIndex.value =
+          (selectedIndex.value - 1 + items.length) % items.length;
         break;
       case "Enter":
         e.preventDefault();
@@ -125,7 +126,9 @@
         left: `${overlay.activeMenu.value.position.x}px`,
         top: `${overlay.activeMenu.value.position.y}px`,
       }">
-      <div v-if="filteredItems.length === 0" class="text-dimmed px-3 py-2 text-sm italic">
+      <div
+        v-if="filteredItems.length === 0"
+        class="text-dimmed px-3 py-2 text-sm italic">
         No results
       </div>
       <template v-for="group in groupedItems" :key="group.category">

@@ -55,7 +55,10 @@
   const compoundDepth = computed(() => props.block.depth);
   provide("compound-parent-depth", compoundDepth);
 
-  /** All descendants of this compound block — rendered flat with depth-based indentation. */
+  /**
+   * All descendants of this compound block — rendered flat with depth-based
+   * indentation.
+   */
   const childBlocks = computed(() => {
     if (!orchestrator) return [];
     const allBlocks = orchestrator.blocks.value;
@@ -95,7 +98,9 @@
     </UPopover>
     <div class="body">
       <Block v-for="child in childBlocks" :key="child.id" :block="child" />
-      <p v-if="childBlocks.length === 0" class="text-dimmed text-sm italic">Empty callout</p>
+      <p v-if="childBlocks.length === 0" class="text-dimmed text-sm italic"
+        >Empty callout</p
+      >
     </div>
   </div>
 </template>

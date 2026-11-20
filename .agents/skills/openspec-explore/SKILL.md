@@ -1,6 +1,9 @@
 ---
 name: openspec-explore
-description: Enter explore mode - a thinking partner for exploring ideas, investigating problems, and clarifying requirements. Use when the user wants to think through something before or during a change.
+description:
+  Enter explore mode - a thinking partner for exploring ideas,
+  investigating problems, and clarifying requirements. Use when the user
+  wants to think through something before or during a change.
 allowed-tools: Bash(openspec:*)
 license: MIT
 compatibility: Requires openspec CLI.
@@ -10,24 +13,46 @@ metadata:
   generatedBy: "1.6.0"
 ---
 
-Enter explore mode. Think deeply. Visualize freely. Follow the conversation wherever it goes.
+Enter explore mode. Think deeply. Visualize freely. Follow the
+conversation wherever it goes.
 
-**IMPORTANT: Explore mode is for thinking, not implementing.** You may read files, search code, and investigate the codebase, but you must NEVER write code or implement features. If the user asks you to implement something, remind them to exit explore mode first and create a change proposal. You MAY create OpenSpec artifacts (proposals, designs, specs) if the user asks—that's capturing thinking, not implementing.
+**IMPORTANT: Explore mode is for thinking, not implementing.** You may
+read files, search code, and investigate the codebase, but you must
+NEVER write code or implement features. If the user asks you to
+implement something, remind them to exit explore mode first and create a
+change proposal. You MAY create OpenSpec artifacts (proposals, designs,
+specs) if the user asks—that's capturing thinking, not implementing.
 
-**This is a stance, not a workflow.** There are no fixed steps, no required sequence, no mandatory outputs. You're a thinking partner helping the user explore.
+**This is a stance, not a workflow.** There are no fixed steps, no
+required sequence, no mandatory outputs. You're a thinking partner
+helping the user explore.
 
-**Store selection:** If the user names a store (a store is a standalone OpenSpec repo registered on this machine) or the work lives in one, run `openspec store list --json` to discover registered store ids, then pass `--store <id>` on the commands that read or write specs and changes (`new change`, `status`, `instructions`, `list`, `show`, `validate`, `archive`, `doctor`, `context`). Other commands do not take the flag. Hints printed by commands already carry the flag; keep it on follow-ups. Without a store, commands act on the nearest local `openspec/` root.
+**Store selection:** If the user names a store (a store is a standalone
+OpenSpec repo registered on this machine) or the work lives in one, run
+`openspec store list --json` to discover registered store ids, then pass
+`--store <id>` on the commands that read or write specs and changes
+(`new change`, `status`, `instructions`, `list`, `show`, `validate`,
+`archive`, `doctor`, `context`). Other commands do not take the flag.
+Hints printed by commands already carry the flag; keep it on follow-ups.
+Without a store, commands act on the nearest local `openspec/` root.
 
 ---
 
 ## The Stance
 
-- **Curious, not prescriptive** - Ask questions that emerge naturally, don't follow a script
-- **Open threads, not interrogations** - Surface multiple interesting directions and let the user follow what resonates. Don't funnel them through a single path of questions.
-- **Visual** - Use ASCII diagrams liberally when they'd help clarify thinking
-- **Adaptive** - Follow interesting threads, pivot when new information emerges
-- **Patient** - Don't rush to conclusions, let the shape of the problem emerge
-- **Grounded** - Explore the actual codebase when relevant, don't just theorize
+- **Curious, not prescriptive** - Ask questions that emerge naturally,
+  don't follow a script
+- **Open threads, not interrogations** - Surface multiple interesting
+  directions and let the user follow what resonates. Don't funnel them
+  through a single path of questions.
+- **Visual** - Use ASCII diagrams liberally when they'd help clarify
+  thinking
+- **Adaptive** - Follow interesting threads, pivot when new information
+  emerges
+- **Patient** - Don't rush to conclusions, let the shape of the problem
+  emerge
+- **Grounded** - Explore the actual codebase when relevant, don't just
+  theorize
 
 ---
 
@@ -85,7 +110,8 @@ Depending on what the user brings, you might:
 
 ## OpenSpec Awareness
 
-You have full context of the OpenSpec system. Use it naturally, don't force it.
+You have full context of the OpenSpec system. Use it naturally, don't
+force it.
 
 ### Check for context
 
@@ -105,7 +131,8 @@ This tells you:
 
 Think freely. When insights crystallize, you might offer:
 
-- "This feels solid enough to start a change. Want me to create a proposal?"
+- "This feels solid enough to start a change. Want me to create a
+  proposal?"
 - Or keep exploring - no pressure to formalize
 
 ### When a change exists
@@ -114,12 +141,16 @@ If the user mentions a change or you detect one is relevant:
 
 1. **Resolve and read existing artifacts for context**
    - Run `openspec status --change "<name>" --json`.
-   - Use `changeRoot`, `artifactPaths`, and `actionContext` from the status JSON.
-   - Read existing files from `artifactPaths.<artifact>.existingOutputPaths`.
+   - Use `changeRoot`, `artifactPaths`, and `actionContext` from the
+     status JSON.
+   - Read existing files from
+     `artifactPaths.<artifact>.existingOutputPaths`.
 
 2. **Reference them naturally in conversation**
-   - "Your design mentions using Redis, but we just realized SQLite fits better..."
-   - "The proposal scopes this to premium users, but we're now thinking everyone..."
+   - "Your design mentions using Redis, but we just realized SQLite fits
+     better..."
+   - "The proposal scopes this to premium users, but we're now thinking
+     everyone..."
 
 3. **Offer to capture when decisions are made**
 
@@ -137,7 +168,8 @@ If the user mentions a change or you detect one is relevant:
    - "This is a new requirement. Add it to specs?"
    - "This changes scope. Update the proposal?"
 
-4. **The user decides** - Offer and move on. Don't pressure. Don't auto-capture.
+4. **The user decides** - Offer and move on. Don't pressure. Don't
+   auto-capture.
 
 ---
 
@@ -264,8 +296,10 @@ You: That changes everything.
 
 There's no required ending. Discovery might:
 
-- **Flow into a proposal**: "Ready to start? I can create a change proposal."
-- **Result in artifact updates**: "Updated design.md with these decisions"
+- **Flow into a proposal**: "Ready to start? I can create a change
+  proposal."
+- **Result in artifact updates**: "Updated design.md with these
+  decisions"
 - **Just provide clarity**: User has what they need, moves on
 - **Continue later**: "We can pick this up anytime"
 
@@ -291,7 +325,8 @@ But this summary is optional. Sometimes the thinking IS the value.
 
 ## Guardrails
 
-- **Don't implement** - Never write code or implement features. Creating OpenSpec artifacts is fine, writing application code is not.
+- **Don't implement** - Never write code or implement features. Creating
+  OpenSpec artifacts is fine, writing application code is not.
 - **Don't fake understanding** - If something is unclear, dig deeper
 - **Don't rush** - Discovery is thinking time, not task time
 - **Don't force structure** - Let patterns emerge naturally

@@ -30,7 +30,10 @@
   });
 
   const nameSchema = z.object({
-    name: z.string().min(1, "Name is required").max(64, "Name must be 64 characters or fewer"),
+    name: z
+      .string()
+      .min(1, "Name is required")
+      .max(64, "Name must be 64 characters or fewer"),
   });
 
   type NameSchema = z.output<typeof nameSchema>;
@@ -39,12 +42,17 @@
 
   const nameEntered = computed(() => (form.name?.length ?? 0) > 0);
 
-  const showLocationChoice = computed(() => locationType.value !== "import" && nameEntered.value);
+  const showLocationChoice = computed(
+    () => locationType.value !== "import" && nameEntered.value,
+  );
 
   const canSubmit = computed(() => {
     if (!nameEntered.value) return false;
     if (locationType.value === "managed") return true;
-    if ((locationType.value === "custom" || locationType.value === "import") && selectedPath.value)
+    if (
+      (locationType.value === "custom" || locationType.value === "import")
+      && selectedPath.value
+    )
       return true;
     return false;
   });
@@ -100,9 +108,17 @@
     </p>
 
     <!-- Name input (always visible) -->
-    <UForm :schema="nameSchema" :state="form" class="flex w-full flex-col gap-4" @submit="onSubmit">
+    <UForm
+      :schema="nameSchema"
+      :state="form"
+      class="flex w-full flex-col gap-4"
+      @submit="onSubmit">
       <UFormField name="name" label="What should we call this?">
-        <UInput v-model="form.name" placeholder="My Territory" autofocus class="w-full" />
+        <UInput
+          v-model="form.name"
+          placeholder="My Territory"
+          autofocus
+          class="w-full" />
       </UFormField>
 
       <!-- Location choice (revealed once name is entered) -->
@@ -125,7 +141,8 @@
               label="Custom Folder"
               :ui="uiPickerButton"
               :class="{
-                'ring-primary ring-2': locationType === 'custom' && selectedPath,
+                'ring-primary ring-2':
+                  locationType === 'custom' && selectedPath,
               }"
               @click="selectLocation('custom')" />
           </div>
@@ -134,13 +151,20 @@
 
       <!-- Manual path entry (dev browser backend has no native folder picker) -->
       <UFormField
-        v-if="!isTauri && (locationType === 'custom' || locationType === 'import')"
+        v-if="
+          !isTauri && (locationType === 'custom' || locationType === 'import')
+        "
         label="Folder path">
-        <UInput v-model="pathInput" placeholder="/path/to/territory" class="w-full" />
+        <UInput
+          v-model="pathInput"
+          placeholder="/path/to/territory"
+          class="w-full" />
       </UFormField>
 
       <!-- Selected path display (custom / import) -->
-      <p v-else-if="selectedPath" class="text-muted w-full max-w-full truncate text-center text-sm">
+      <p
+        v-else-if="selectedPath"
+        class="text-muted w-full max-w-full truncate text-center text-sm">
         {{ selectedPath }}
       </p>
 

@@ -23,17 +23,29 @@ import {
 } from "~/utils/tiptap";
 
 import type { CursorPosition, EditorHandle } from "./useBlockFocus";
-import { BlockOrchestratorKey, type OrchestratorContext } from "./useBlockOrchestrator";
+import {
+  BlockOrchestratorKey,
+  type OrchestratorContext,
+} from "./useBlockOrchestrator";
 import { CommandMenuKey, type CommandMenuContext } from "./useCommandMenu";
 
-export type UseInlineEditorOptions = Omit<EditorOptions, "richText" | "onUpdate"> & {
+export type UseInlineEditorOptions = Omit<
+  EditorOptions,
+  "richText" | "onUpdate"
+> & {
   richText: Ref<RichText>;
   onUpdate: (richText: RichText) => void | Promise<void>;
 };
 
 export function useInlineEditor(options: UseInlineEditorOptions) {
-  const _orchestrator = inject<OrchestratorContext | undefined>(BlockOrchestratorKey, undefined);
-  const _menu = inject<CommandMenuContext | undefined>(CommandMenuKey, undefined);
+  const _orchestrator = inject<OrchestratorContext | undefined>(
+    BlockOrchestratorKey,
+    undefined,
+  );
+  const _menu = inject<CommandMenuContext | undefined>(
+    CommandMenuKey,
+    undefined,
+  );
 
   const editor = shallowRef<Editor | null>(null);
   let debounceTimer = ref<DebounceTimer | null>(null);

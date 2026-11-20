@@ -4,41 +4,16 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 
 [package]
-  name                    = "transload"
-  version                 = "0.1.1"
-  edition.workspace       = true
-  description             = "The Bundle format: Waypoints' legible, lossless export and ingest"
-  documentation.workspace = true
-  readme.workspace        = true
-  homepage.workspace      = true
-  repository.workspace    = true
-  license.workspace       = true
-  publish.workspace       = true
-
-[dependencies]
-  bedrock = { workspace = true, features = [ "engine" ], optional = true }
-  domain  = { workspace = true, features = [ "syntax" ] }
-
-  chrono.workspace     = true
-  chumsky.workspace    = true
-  derive_more          = { workspace = true, features = [ "display" ] }
-  indexmap.workspace   = true
-  indoc.workspace      = true
-  jsonschema           = { workspace = true, optional = true }
-  schemars             = { workspace = true, optional = true }
-  serde.workspace      = true
-  serde_json.workspace = true
-  thiserror.workspace  = true
-  toml                 = { workspace = true, optional = true }
-  uuid.workspace       = true
-  wasmi                = { workspace = true, optional = true }
-
-[dev-dependencies]
-  domain             = { workspace = true, features = [ "fixtures" ] }
-  rand.workspace     = true
-  tempfile.workspace = true
-  tokio              = { workspace = true, features = [ "macros", "rt-multi-thread" ] }
-  trybuild.workspace = true
+  name          = "transload"
+  version       = "0.1.1"
+  edition       = { workspace = true }
+  description   = "The Bundle format: Waypoints' legible, lossless export and ingest"
+  documentation = { workspace = true }
+  readme        = { workspace = true }
+  homepage      = { workspace = true }
+  repository    = { workspace = true }
+  license       = { workspace = true }
+  publish       = { workspace = true }
 
 [features]
   default = [ "store" ]
@@ -58,6 +33,31 @@
   nightly     = [ "bedrock?/nightly", "domain/nightly" ]
   preview     = [ "bedrock?/preview", "domain/preview" ]
   stable      = [ "bedrock?/stable", "domain/stable" ]
+
+[dependencies]
+  bedrock = { workspace = true, features = [ "engine" ], optional = true }
+  domain  = { workspace = true, features = [ "syntax" ] }
+
+  chrono      = { workspace = true }
+  chumsky     = { workspace = true }
+  derive_more = { workspace = true, features = [ "display" ] }
+  indexmap    = { workspace = true }
+  indoc       = { workspace = true }
+  jsonschema  = { workspace = true, optional = true }
+  schemars    = { workspace = true, optional = true }
+  serde       = { workspace = true }
+  serde_json  = { workspace = true }
+  thiserror   = { workspace = true }
+  toml        = { workspace = true, optional = true }
+  uuid        = { workspace = true }
+  wasmi       = { workspace = true, optional = true }
+
+[dev-dependencies]
+  domain   = { workspace = true, features = [ "fixtures" ] }
+  rand     = { workspace = true }
+  tempfile = { workspace = true }
+  tokio    = { workspace = true, features = [ "macros", "rt-multi-thread" ] }
+  trybuild = { workspace = true }
 
 [lints]
   workspace = true

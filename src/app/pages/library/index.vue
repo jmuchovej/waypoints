@@ -7,7 +7,11 @@
   // Route-level, and carrying the query and hash, so a posed link to /library
   // arrives posed even when it is the link that launched the app.
   definePageMeta({
-    redirect: (to) => ({ path: "/library/recents", query: to.query, hash: to.hash }),
+    redirect: (to) => ({
+      path: "/library/recents",
+      query: to.query,
+      hash: to.hash,
+    }),
   });
 </script>
 

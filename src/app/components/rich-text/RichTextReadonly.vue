@@ -33,7 +33,10 @@
       {{ richText.plain_text || richText.segments.map((s) => s.text).join("") }}
     </template>
     <template v-else>
-      <RichTextSegment v-for="(seg, i) in richText.segments" :key="i" :segment="seg" />
+      <RichTextSegment
+        v-for="(seg, i) in richText.segments"
+        :key="i"
+        :segment="seg" />
     </template>
   </span>
 </template>

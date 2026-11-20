@@ -13,6 +13,19 @@
   publish.workspace       = true
   default-run             = "xtask"
 
+[features]
+  default   = [ "local-dev" ]
+  # The tasks a person runs at a workstation and CI never does: the browser
+  # dev server and the icon renderer. `cargo ci-task` builds without them.
+  local-dev = [
+    "dep:axum",
+    "dep:icns",
+    "dep:ico",
+    "dep:image",
+    "dep:tower-http",
+    "dep:tracing-subscriber"
+  ]
+
 [[bin]]
   name = "xtask"
 
@@ -100,19 +113,6 @@
 
 [dev-dependencies]
   tempfile.workspace = true
-
-[features]
-  default   = [ "local-dev" ]
-  # The tasks a person runs at a workstation and CI never does: the browser
-  # dev server and the icon renderer. `cargo ci-task` builds without them.
-  local-dev = [
-    "dep:axum",
-    "dep:icns",
-    "dep:ico",
-    "dep:image",
-    "dep:tower-http",
-    "dep:tracing-subscriber"
-  ]
 
 [lints]
   workspace = true

@@ -43,7 +43,9 @@ function isAlpha(key: string): boolean {
 }
 
 export const useEditorKeybind = createSharedComposable(() => {
-  const macOS = computed(() => typeof navigator !== "undefined" && /Mac/.test(navigator.userAgent));
+  const macOS = computed(
+    () => typeof navigator !== "undefined" && /Mac/.test(navigator.userAgent),
+  );
 
   function parseKeyCombo(combo: string): ParsedKeyCombo {
     // Preserve literal '+' key
@@ -96,10 +98,10 @@ export const useEditorKeybind = createSharedComposable(() => {
     // Shift: always check for alphabetic keys, shift-explicit keys, or when other modifiers are present
     const keyLower = parsed.key.toLowerCase();
     if (
-      isAlpha(keyLower) ||
-      SHIFT_EXPLICIT_KEYS.has(keyLower) ||
-      parsed.metaKey ||
-      parsed.ctrlKey
+      isAlpha(keyLower)
+      || SHIFT_EXPLICIT_KEYS.has(keyLower)
+      || parsed.metaKey
+      || parsed.ctrlKey
     ) {
       if (e.shiftKey !== parsed.shiftKey) return false;
     }

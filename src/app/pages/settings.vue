@@ -62,7 +62,8 @@
   <AppHeader :tabs="tabs" :title="title" />
 
   <div class="flex-1 overflow-auto">
-    <div class="mx-auto flex w-full flex-col gap-4 px-4 py-12 sm:gap-6 lg:max-w-2xl lg:gap-12">
+    <div
+      class="mx-auto flex w-full flex-col gap-4 px-4 py-12 sm:gap-6 lg:max-w-2xl lg:gap-12">
       <NuxtPage />
     </div>
   </div>

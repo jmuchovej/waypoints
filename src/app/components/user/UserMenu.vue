@@ -34,7 +34,16 @@
     "pink",
     "rose",
   ];
-  const neutrals = ["slate", "gray", "zinc", "stone", "taupe", "mauve", "mist", "olive"];
+  const neutrals = [
+    "slate",
+    "gray",
+    "zinc",
+    "stone",
+    "taupe",
+    "mauve",
+    "mist",
+    "olive",
+  ];
 
   const user = ref({
     name: "John Muchovej",

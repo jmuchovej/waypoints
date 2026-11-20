@@ -12,7 +12,10 @@
 </script>
 
 <template>
-  <span data-inline="spoiler" :class="{ 'spoiler--revealed': revealed }" @click.stop="toggle"
+  <span
+    data-inline="spoiler"
+    :class="{ 'spoiler--revealed': revealed }"
+    @click.stop="toggle"
     ><slot
   /></span>
 </template>

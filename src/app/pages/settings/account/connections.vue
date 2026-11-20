@@ -43,7 +43,8 @@
         {
           name: "product_updates",
           label: "Product updates",
-          description: "Receive a monthly email with all new features and updates.",
+          description:
+            "Receive a monthly email with all new features and updates.",
         },
         {
           name: "important_updates",
@@ -71,7 +72,9 @@
         variant="naked"
         class="mb-4" />
 
-      <UPageCard variant="subtle" :ui="{ container: 'divide-y divide-default' }">
+      <UPageCard
+        variant="subtle"
+        :ui="{ container: 'divide-y divide-default' }">
         <UFormField
           v-for="field in section.fields"
           :key="field.name"

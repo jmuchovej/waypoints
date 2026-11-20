@@ -55,7 +55,9 @@ targets:
           - UIInterfaceOrientationLandscapeRight
         CFBundleShortVersionString: 1.5.1
         CFBundleVersion: "1.5.1"
-        NSCameraUsageDescription: Waypoints uses the camera to scan setup codes when pairing a new device.
+        NSCameraUsageDescription:
+          Waypoints uses the camera to scan setup codes when pairing a new
+          device.
     entitlements:
       path: Waypoints_iOS/Waypoints_iOS.entitlements
     scheme:

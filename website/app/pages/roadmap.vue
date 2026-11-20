@@ -4,7 +4,9 @@
 -->
 
 <script setup lang="ts">
-  const { data: roadmap } = await useAsyncData("roadmap", () => queryCollection("roadmap").first());
+  const { data: roadmap } = await useAsyncData("roadmap", () =>
+    queryCollection("roadmap").first(),
+  );
 
   type RoadmapItem = { title: string; description: string; status: string };
 
@@ -78,7 +80,9 @@
         <UContainer class="max-w-5xl py-12">
           <div v-if="grouped.done.length" class="mx-auto">
             <div class="mb-4 flex items-center justify-between">
-              <h2 class="text-highlighted text-lg font-semibold">Recently completed</h2>
+              <h2 class="text-highlighted text-lg font-semibold"
+                >Recently completed</h2
+              >
               <span class="text-muted text-sm">{{ grouped.done.length }}</span>
             </div>
             <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
@@ -101,7 +105,9 @@
                 <h2 class="text-highlighted text-lg font-semibold">
                   {{ col.label }}
                 </h2>
-                <span class="text-muted text-sm">{{ grouped[col.key]?.length ?? 0 }}</span>
+                <span class="text-muted text-sm">{{
+                  grouped[col.key]?.length ?? 0
+                }}</span>
               </div>
               <div class="space-y-3">
                 <UPageCard

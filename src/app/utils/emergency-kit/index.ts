@@ -7,12 +7,11 @@ import { loadTypst } from "../typst";
 import kitSource from "./emergency-kit.typ?raw";
 
 /**
- * The Waypoints Emergency Kit — see `emergency-kit.typ` for the document
- * itself (designable/previewable standalone). This module compiles it with
- * the same typst.ts WASM compiler the editor already ships: real values go
- * in through `sys.inputs`, and the real QR (SVG from the Rust engine, via
- * IPC) is shadow-mapped
- * over the design-time `demo-qr.svg`. Fully offline.
+ * The Waypoints Emergency Kit — see `emergency-kit.typ` for the document itself
+ * (designable/previewable standalone). This module compiles it with the same
+ * typst.ts WASM compiler the editor already ships: real values go in through
+ * `sys.inputs`, and the real QR (SVG from the Rust engine, via IPC) is
+ * shadow-mapped over the design-time `demo-qr.svg`. Fully offline.
  */
 export interface EmergencyKitInput {
   mnemonic: string;
@@ -28,7 +27,9 @@ const MAIN_PATH = "/app/utils/emergency-kit/main.typ";
 const QR_PATH = "/app/utils/emergency-kit/qrcode.svg";
 const LOGO_PATH = "/public/wordmark/md-dark.svg";
 
-export async function buildEmergencyKit(input: EmergencyKitInput): Promise<Uint8Array> {
+export async function buildEmergencyKit(
+  input: EmergencyKitInput,
+): Promise<Uint8Array> {
   const phrase = input.mnemonic.trim();
   const created = new Date().toLocaleDateString(undefined, {
     year: "numeric",

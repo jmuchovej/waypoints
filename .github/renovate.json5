@@ -98,13 +98,25 @@
     },
     {
       description: "Tauri JS and Rust must move together — a version skew surfaces as a runtime IPC failure, not a build error. Spans two managers, so it must outrank both the npm and cargo non-major groups.",
-      matchPackageNames: ["@tauri-apps/**", "tauri", "tauri-build", "tauri-plugin-**", "wry"],
+      matchPackageNames: [
+        "@tauri-apps/**",
+        "tauri",
+        "tauri-build",
+        "tauri-plugin-**",
+        "wry",
+      ],
       groupName: "tauri",
     },
     {
       description: "iroh 1.0.x pins ed25519-dalek exactly; upgrade the curve25519 family as one unit.",
       matchManagers: ["cargo"],
-      matchPackageNames: ["iroh", "ed25519-dalek", "x-wing", "rand", "rand_core"],
+      matchPackageNames: [
+        "iroh",
+        "ed25519-dalek",
+        "x-wing",
+        "rand",
+        "rand_core",
+      ],
       groupName: "iroh + curve25519",
     },
     {

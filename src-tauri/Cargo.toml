@@ -4,15 +4,26 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 
 [package]
-  name                  = "Waypoints"
-  version               = "0.2.0-nightly"
-  edition.workspace     = true
-  description.workspace = true
-  readme.workspace      = true
-  homepage.workspace    = true
-  repository            = "https://dev.waypoints.so/lib"
-  license.workspace     = true
-  publish.workspace     = true
+  name        = "Waypoints"
+  version     = "0.2.0-nightly"
+  edition     = { workspace = true }
+  description = { workspace = true }
+  readme      = { workspace = true }
+  homepage    = { workspace = true }
+  repository  = "https://dev.waypoints.so/lib"
+  license     = { workspace = true }
+  publish     = { workspace = true }
+
+[features]
+  default     = [ "desktop" ]
+  desktop     = [ "tauri/tray-icon" ]
+  # The flavors reach every group crate by forwarding along the dependency
+  # graph. Exactly one shipped flavor per build; `build.rs` checks it agrees
+  # with the version's channel.
+  development = [ "cartograph/development", "domain/development", "store/development" ]
+  nightly     = [ "cartograph/nightly", "domain/nightly", "store/nightly" ]
+  preview     = [ "cartograph/preview", "domain/preview", "store/preview" ]
+  stable      = [ "cartograph/stable", "domain/stable", "store/stable" ]
 
 [lib]
   crate-type = [ "cdylib", "rlib", "staticlib" ]
@@ -35,62 +46,51 @@
   required-features = [ "stable" ]
 
 [dependencies]
-  cartograph.workspace = true
-  domain.workspace     = true
-  store.workspace      = true
+  cartograph = { workspace = true }
+  domain     = { workspace = true }
+  store      = { workspace = true }
 
-  async-trait.workspace        = true
-  chrono.workspace             = true
-  resvg.workspace              = true
-  rustls                       = { workspace = true, default-features = false, features = [
+  async-trait        = { workspace = true }
+  chrono             = { workspace = true }
+  resvg              = { workspace = true }
+  rustls             = { workspace = true, default-features = false, features = [
     "ring"
   ] }
-  serde.workspace              = true
-  serde_json.workspace         = true
-  thiserror.workspace          = true
-  tokio.workspace              = true
-  tracing.workspace            = true
-  tracing-subscriber.workspace = true
-  uuid.workspace               = true
+  serde              = { workspace = true }
+  serde_json         = { workspace = true }
+  thiserror          = { workspace = true }
+  tokio              = { workspace = true }
+  tracing            = { workspace = true }
+  tracing-subscriber = { workspace = true }
+  uuid               = { workspace = true }
 
-  tauri                               = { workspace = true, features = [ "image-png" ] }
-  tauri-plugin-deep-link.workspace    = true
-  tauri-plugin-dialog.workspace       = true
-  tauri-plugin-fs.workspace           = true
-  tauri-plugin-notification.workspace = true
-  tauri-plugin-os.workspace           = true
-  tauri-plugin-shell.workspace        = true
-  tauri-plugin-store.workspace        = true
-  tauri-plugin-updater.workspace      = true
-  wry.workspace                       = true
+  tauri                     = { workspace = true, features = [ "image-png" ] }
+  tauri-plugin-deep-link    = { workspace = true }
+  tauri-plugin-dialog       = { workspace = true }
+  tauri-plugin-fs           = { workspace = true }
+  tauri-plugin-notification = { workspace = true }
+  tauri-plugin-os           = { workspace = true }
+  tauri-plugin-shell        = { workspace = true }
+  tauri-plugin-store        = { workspace = true }
+  tauri-plugin-updater      = { workspace = true }
+  wry                       = { workspace = true }
 
 [dev-dependencies]
   tokio = { workspace = true, features = [ "macros", "rt" ] }
 
 [build-dependencies]
-  chrono                = { workspace = true, features = [ "alloc" ] }
-  tauri-build.workspace = true
-  toml.workspace        = true
+  chrono      = { workspace = true, features = [ "alloc" ] }
+  tauri-build = { workspace = true }
+  toml        = { workspace = true }
 
 [target.'cfg(any(target_os = "android", target_os = "ios"))'.dependencies]
-  tauri-plugin-barcode-scanner.workspace = true
+  tauri-plugin-barcode-scanner = { workspace = true }
 
 [target.'cfg(not(any(target_os = "android", target_os = "ios")))'.dependencies]
-  tauri-plugin-single-instance.workspace = true
+  tauri-plugin-single-instance = { workspace = true }
 
 [target.'cfg(target_os = "macos")'.dependencies]
-  objc2-app-kit.workspace = true
-
-[features]
-  default     = [ "desktop" ]
-  desktop     = [ "tauri/tray-icon" ]
-  # The flavors reach every group crate by forwarding along the dependency
-  # graph. Exactly one shipped flavor per build; `build.rs` checks it agrees
-  # with the version's channel.
-  development = [ "cartograph/development", "domain/development", "store/development" ]
-  nightly     = [ "cartograph/nightly", "domain/nightly", "store/nightly" ]
-  preview     = [ "cartograph/preview", "domain/preview", "store/preview" ]
-  stable      = [ "cartograph/stable", "domain/stable", "store/stable" ]
+  objc2-app-kit = { workspace = true }
 
 [lints]
   workspace = true

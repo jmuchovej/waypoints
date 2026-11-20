@@ -164,7 +164,9 @@ jobs:
       - name: Run Cargo Test
         if: matrix.test != 'false'
         # TODO: run llvm-cov only for single build since other builds are not sent to codecov anyway
-        run: cargo llvm-cov --workspace ${{ matrix.features }} --lcov --target ${{ matrix.target }} --output-path lcov.info
+        run:
+          cargo llvm-cov --workspace ${{ matrix.features }} --lcov --target ${{
+          matrix.target }} --output-path lcov.info
 
       - name: Upload Coverage to Codecov
         if: matrix.build == 'darwin-arm64'
@@ -229,9 +231,19 @@ jobs:
   # TODO: move to separate file to separate responsibilities
   release:
     name: Release
-    needs: [setup_build_matrix, test, draft_release, check_if_build, test_cf, test_wasm]
+    needs:
+      [
+        setup_build_matrix,
+        test,
+        draft_release,
+        check_if_build,
+        test_cf,
+        test_wasm,
+      ]
     # TODO: put a condition to separate job that other will depend on to remove duplication?
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && (needs.check_if_build.outputs.check_if_build == 'true')
+    if:
+      github.event_name == 'push' && github.ref == 'refs/heads/main' &&
+      (needs.check_if_build.outputs.check_if_build == 'true')
     runs-on: ${{ matrix.os || 'ubuntu-latest' }}
     strategy:
       fail-fast: false
@@ -266,20 +278,29 @@ jobs:
           args: ${{matrix.features}} --release --target ${{ matrix.target }}
 
       - name: Install Node.js
-        if: (startsWith(github.event.head_commit.message, 'feat') || startsWith(github.event.head_commit.message, 'fix')) && (github.event_name == 'push' && github.ref == 'refs/heads/main')
+        if:
+          (startsWith(github.event.head_commit.message, 'feat') ||
+          startsWith(github.event.head_commit.message, 'fix')) &&
+          (github.event_name == 'push' && github.ref == 'refs/heads/main')
         uses: actions/setup-node@v4
         with:
           node-version: 20.11.0
           registry-url: https://registry.npmjs.org
 
       - name: Install dependencies
-        if: (startsWith(github.event.head_commit.message, 'feat') || startsWith(github.event.head_commit.message, 'fix')) && (github.event_name == 'push' && github.ref == 'refs/heads/main')
+        if:
+          (startsWith(github.event.head_commit.message, 'feat') ||
+          startsWith(github.event.head_commit.message, 'fix')) &&
+          (github.event_name == 'push' && github.ref == 'refs/heads/main')
         run: |
           cd npm
           npm install
 
       - name: Run generate.js script
-        if: (startsWith(github.event.head_commit.message, 'feat') || startsWith(github.event.head_commit.message, 'fix')) && (github.event_name == 'push' && github.ref == 'refs/heads/main')
+        if:
+          (startsWith(github.event.head_commit.message, 'feat') ||
+          startsWith(github.event.head_commit.message, 'fix')) &&
+          (github.event_name == 'push' && github.ref == 'refs/heads/main')
         run: |
           cd npm
           npm run gen -- --target ${{matrix.target}} --version ${{ env.APP_VERSION }} --build ${{matrix.build}} --ext ${{ matrix.ext || '' }} --libc ${{ matrix.libc }}
@@ -287,7 +308,10 @@ jobs:
         run: echo "//registry.npmjs.org/:_authToken=$NODE_AUTH_TOKEN" > ~/.npmrc
 
       - name: NPM Publish
-        if: (startsWith(github.event.head_commit.message, 'feat') || startsWith(github.event.head_commit.message, 'fix')) && (github.event_name == 'push' && github.ref == 'refs/heads/main')
+        if:
+          (startsWith(github.event.head_commit.message, 'feat') ||
+          startsWith(github.event.head_commit.message, 'fix')) &&
+          (github.event_name == 'push' && github.ref == 'refs/heads/main')
         uses: JS-DevTools/npm-publish@main
         with:
           token: ${{ secrets.NPM_TOKEN }}
@@ -305,12 +329,16 @@ jobs:
         uses: xresloader/upload-to-github-release@v1
         with:
           release_id: ${{ needs.draft_release.outputs.create_release_id }}
-          file: target/${{ matrix.target }}/release/tailcall-${{ matrix.target }}${{ matrix.ext }}
+          file:
+            target/${{ matrix.target }}/release/tailcall-${{ matrix.target }}${{
+            matrix.ext }}
           overwrite: true
   release_lambda:
     name: Release (AWS Lambda)
     needs: [test, draft_release, check_if_build, test_cf]
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && (needs.check_if_build.outputs.check_if_build == 'true')
+    if:
+      github.event_name == 'push' && github.ref == 'refs/heads/main' &&
+      (needs.check_if_build.outputs.check_if_build == 'true')
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -338,7 +366,9 @@ jobs:
         env:
           APP_VERSION: ${{ needs.draft_release.outputs.create_release_name }}
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
-        run: cargo lambda build -p tailcall-aws-lambda --release --target x86_64-unknown-linux-musl
+        run:
+          cargo lambda build -p tailcall-aws-lambda --release --target
+          x86_64-unknown-linux-musl
 
       - name: Rename Binary with Target Name
         run: |
@@ -353,7 +383,10 @@ jobs:
           overwrite: true
   semantic_release:
     name: Semantic Release
-    if: (startsWith(github.event.head_commit.message, 'feat') || startsWith(github.event.head_commit.message, 'fix')) && (github.event_name == 'push' && github.ref == 'refs/heads/main')
+    if:
+      (startsWith(github.event.head_commit.message, 'feat') ||
+      startsWith(github.event.head_commit.message, 'fix')) && (github.event_name
+      == 'push' && github.ref == 'refs/heads/main')
     needs: [draft_release, release, release_lambda]
     runs-on: ubuntu-latest
     permissions:
@@ -374,7 +407,10 @@ jobs:
   publish_npm_root:
     name: Publish NPM main package
     needs: [draft_release, release]
-    if: (startsWith(github.event.head_commit.message, 'feat') || startsWith(github.event.head_commit.message, 'fix')) && (github.event_name == 'push' && github.ref == 'refs/heads/main')
+    if:
+      (startsWith(github.event.head_commit.message, 'feat') ||
+      startsWith(github.event.head_commit.message, 'fix')) && (github.event_name
+      == 'push' && github.ref == 'refs/heads/main')
     runs-on: ubuntu-latest
     steps:
       - name: Checkout Current Branch (Fast)
@@ -389,7 +425,9 @@ jobs:
         with:
           target: wasm32-unknown-unknown
       - name: Setup .npmrc file to publish to npm
-        run: echo "//registry.npmjs.org/:_authToken=${{ secrets.NPM_TOKEN }}" > ~/.npmrc
+        run:
+          echo "//registry.npmjs.org/:_authToken=${{ secrets.NPM_TOKEN }}" >
+          ~/.npmrc
       - name: Install dependencies
         run: |
           cd npm
@@ -419,7 +457,10 @@ jobs:
       IMAGE_NAME: ${{ github.repository }}/tc-server
       APP_VERSION: ${{ needs.draft_release.outputs.create_release_name }} # Ensure APP_VERSION is set correctly
     needs: [draft_release, release]
-    if: (startsWith(github.event.head_commit.message, 'feat') || startsWith(github.event.head_commit.message, 'fix')) && (github.event_name == 'push' && github.ref == 'refs/heads/main')
+    if:
+      (startsWith(github.event.head_commit.message, 'feat') ||
+      startsWith(github.event.head_commit.message, 'fix')) && (github.event_name
+      == 'push' && github.ref == 'refs/heads/main')
     runs-on: ubuntu-latest
     # Sets the permissions granted to the `GITHUB_TOKEN` for the actions in this job.
     permissions:
@@ -459,7 +500,10 @@ jobs:
   homebrew-release:
     name: Homebrew Release
     needs: [draft_release, release, semantic_release]
-    if: (startsWith(github.event.head_commit.message, 'feat') || startsWith(github.event.head_commit.message, 'fix')) && (github.event_name == 'push' && github.ref == 'refs/heads/main')
+    if:
+      (startsWith(github.event.head_commit.message, 'feat') ||
+      startsWith(github.event.head_commit.message, 'fix')) && (github.event_name
+      == 'push' && github.ref == 'refs/heads/main')
     permissions:
       contents: write
       pull-requests: write
@@ -472,4 +516,6 @@ jobs:
           token: ${{ secrets.HOMEBREW_ACCESS }}
 
       - name: Update Homebrew Formula
-        run: ./update-formula.sh ${{needs.draft_release.outputs.create_release_name }}
+        run:
+          ./update-formula.sh ${{needs.draft_release.outputs.create_release_name
+          }}

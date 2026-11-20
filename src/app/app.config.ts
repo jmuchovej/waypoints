@@ -51,22 +51,26 @@ export default defineAppConfig({
     },
     header: {
       slots: {
-        content: "pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]",
+        content:
+          "pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]",
       },
     },
     modal: {
       slots: {
-        content: "pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]",
+        content:
+          "pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]",
       },
     },
     slideover: {
       slots: {
-        content: "pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]",
+        content:
+          "pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]",
       },
     },
     drawer: {
       slots: {
-        content: "pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]",
+        content:
+          "pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]",
       },
     },
   },

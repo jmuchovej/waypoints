@@ -93,9 +93,7 @@ describe("useKbd (macOS)", () => {
     it("checks shift explicitly for alpha keys", () => {
       const parsed = kbd.parseKeyCombo("⌘ + k");
       // Shift not in combo → event with shift should fail
-      expect(kbd.matchKeyCombo(keyEvent("k", { metaKey: true, shiftKey: true }), parsed)).toBe(
-        false,
-      );
+      expect(kbd.matchKeyCombo(keyEvent("k", { metaKey: true, shiftKey: true }), parsed)).toBe(false);
     });
 
     it("checks shift explicitly for arrow keys", () => {

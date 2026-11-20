@@ -55,7 +55,11 @@
 </script>
 
 <template>
-  <UForm id="settings" :schema="profileSchema" :state="profile" @submit="onSubmit">
+  <UForm
+    id="settings"
+    :schema="profileSchema"
+    :state="profile"
+    @submit="onSubmit">
     <UPageCard
       title="Profile"
       description="This information will be displayed publicly."

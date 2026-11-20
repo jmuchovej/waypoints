@@ -51,11 +51,23 @@ const SYSTEM_FIRST = [macos ios android]
 # cargo Xcode runs for iOS sees only what the Tauri CLI forwards to it — an
 # allowlist that includes CARGO_* and not that name.
 const FORWARDED = [
-  CARGO_HOME CARGO_TARGET_DIR RUSTUP_HOME RUSTUP_TOOLCHAIN
-  SECRETSPEC_PROVIDER OP_SERVICE_ACCOUNT_TOKEN SOPS_AGE_KEY_FILE SOPS_AGE_KEY
-  GITHUB_SHA GITHUB_REF_NAME WAYPOINTS_BUILD_CODE WAYPOINTS_VERSION
+  CARGO_HOME
+  CARGO_TARGET_DIR
+  RUSTUP_HOME
+  RUSTUP_TOOLCHAIN
+  SECRETSPEC_PROVIDER
+  OP_SERVICE_ACCOUNT_TOKEN
+  SOPS_AGE_KEY_FILE
+  SOPS_AGE_KEY
+  GITHUB_SHA
+  GITHUB_REF_NAME
+  WAYPOINTS_BUILD_CODE
+  WAYPOINTS_VERSION
   CARGO_BUILD_RUSTC_WRAPPER
-  XDG_CONFIG_HOME XDG_DATA_HOME XDG_CACHE_HOME PNPM_HOME
+  XDG_CONFIG_HOME
+  XDG_DATA_HOME
+  XDG_CACHE_HOME
+  PNPM_HOME
 ]
 
 # The app version for a mobile build, as a `--config` fragment. Tauri writes
@@ -71,14 +83,29 @@ const FORWARDED = [
 # the name from the same variable.
 def version-config [target: string]: nothing -> list<string> {
   let version = $env.WAYPOINTS_VERSION? | default ""
+
   if ($version | is-empty) { return [] }
-  let version = if $target == ios { $version | str replace -r "[-+].*$" "" } else { $version }
-  ["--config" ({ version: $version } | to json --raw)]
+
+  let version = if $target == ios {
+    $version | str replace -r "[-+].*$" ""
+  } else {
+    $version
+  }
+
+  [
+    "--config" ({version: $version} | to json --raw)
+  ]
 }
+
 const FORWARDED_PREFIXES = ["MISE_" "TAURI_"]
 
-def configs-root []: nothing -> path { $env.TAURI_APP_PATH | path join "res" "configs" }
-def flavor-config [flavor: string]: nothing -> path { configs-root | path join "flavors" $"($flavor).toml" }
+def configs-root []: nothing -> string {
+  $env.TAURI_APP_PATH | path join "res" "configs"
+}
+
+def flavor-config [flavor: string]: nothing -> string {
+  configs-root | path join "flavors" $"($flavor).toml"
+}
 
 # The flavor's executable (src-tauri/Cargo.toml): stable ships as `waypoints`,
 # every other flavor as `waypoints-<flavor>`.
@@ -102,14 +129,18 @@ def resolve-target [target: string]: nothing -> string {
       macos => "macos"
       linux => "linux"
       windows => "windows"
-      $other => { error make { msg: $"No desktop target for ($other)" } }
+      $other => { error make {msg: $"No desktop target for ($other)"} }
     }
   } else {
     $target
   }
+
   if $resolved not-in $TARGETS {
-    error make { msg: $"Unknown target ($target); expected desktop or one of ($TARGETS | str join ', ')" }
+    error make {
+      msg: $"Unknown target ($target); expected desktop or one of ($TARGETS | str join ', ')"
+    }
   }
+
   $resolved
 }
 
@@ -121,17 +152,21 @@ def normalize-flavor [flavor: string]: nothing -> string {
     alpha | nightly => "nightly"
     beta | pre | preview => "preview"
     release | prod | production | stable => "stable"
-    $other => { error make { msg: $"Unknown flavor ($other); expected development, nightly, preview, or stable \(or an alias: dev, alpha, beta, pre, prod, release)" } }
+    $other => {
+      error make {
+        msg: $"Unknown flavor ($other); expected development, nightly, preview, or stable \(or an alias: dev, alpha, beta, pre, prod, release)"
+      }
+    }
   }
 }
 
 def forwarded []: nothing -> record {
   $env
-    | items { |key, value| { key: $key, value: $value } }
-    | where (
-        ($it.key in $FORWARDED) or ($FORWARDED_PREFIXES | any { |prefix| $it.key | str starts-with $prefix })
+  | items {|key, value| { key: $key, value: $value } }
+  | where (
+        ($it.key in $FORWARDED) or ($FORWARDED_PREFIXES | any {|prefix| $it.key | str starts-with $prefix })
       ) and (($it.value | describe) == string) and ($it.value | is-not-empty)
-    | reduce --fold {} { |it, acc| $acc | merge { $"($it.key)": $it.value } }
+  | reduce --fold {} {|it, acc| $acc | merge { $"($it.key)": $it.value } }
 }
 
 # When a compiler wrapper is in effect, the C and C++ compilers go through it
@@ -149,13 +184,16 @@ def forwarded []: nothing -> record {
 # hands every build script.
 def wrap-c-compilers [target: string, vars: record]: nothing -> record {
   let wrapper = $vars | get -o CARGO_BUILD_RUSTC_WRAPPER | default ""
+
   if ($wrapper | is-empty) { return $vars }
+
   let wrapped = $vars
-    | items { |key, value|
+  | items { |key, value|
         let value = if ($key =~ '^(CC|CXX)(_|$)') { $"($wrapper) ($value)" } else { $value }
         { key: $key, value: $value }
       }
-    | reduce --fold {} { |it, acc| $acc | merge { $"($it.key)": $it.value } }
+  | reduce --fold {} {|it, acc| $acc | merge { $"($it.key)": $it.value } }
+
   if ($target in [macos linux]) and ("CC" not-in ($wrapped | columns)) {
     $wrapped | merge { CC: $"($wrapper) cc", CXX: $"($wrapper) c++" }
   } else {
@@ -171,44 +209,70 @@ def wrap-c-compilers [target: string, vars: record]: nothing -> record {
 # the resolved SOURCE — for the few the manifest keeps per flavor but the
 # build reads under one name.
 def run-build [
-  target: string,
-  flavor: string,
-  extra: record,
-  path_prefix: list<string>,
-  args: list<string>,
-  --derived: record = {},
+  target: string
+  flavor: string
+  extra: record
+  path_prefix: list<string>
+  args: list<string>
+  --derived: record = {}
 ] {
   let vars = wrap-c-compilers $target (
     (forwarded) | merge $extra | merge { WAYPOINTS_FLAVOR: $flavor, WAYPOINTS_BUILD: "1" }
   )
+
   # `cargo-tauri`, not `cargo tauri`: mbx's cargo shim probes `cargo metadata`
   # with the CLI's arguments, and cargo cannot parse Tauri's inline JSON
   # `--config` as its own. Rust still compiles through the shim, because the
   # Xcode and Gradle build steps call back through `cargo tauri`.
   let build = [
-    cargo-tauri ...(tauri-subcommand $target) build
-    --features $flavor
-    --config (flavor-config $flavor)
+    cargo-tauri
+    ...(tauri-subcommand $target)
+    build
+    --features
+    $flavor
+    --config
+    (flavor-config $flavor)
     ...$args
   ]
+
   # Secrets exist only inside the `secretspec run` child, so a derived
   # variable is exported by a shell there, which then execs the build.
   let wrapped = if ($derived | is-empty) {
     $build
   } else {
     let exports = $derived
-      | items { |name, source| "export " + $name + "=\"$" + $source + "\"" }
-      | str join "; "
-    [sh -c ($exports + "; exec \"$@\"") sh ...$build]
+    | items {|name, source| "export " + $name + "=\"$" + $source + "\"" }
+    | str join "; "
+
+    [
+      sh
+      -c
+      ($exports + "; exec \"$@\"")
+      sh
+      ...$build
+    ]
   }
-  let command = [secretspec run --profile release --scope $target -- ...$wrapped]
+
+  let command = [
+    secretspec
+    run
+    --profile
+    release
+    --scope
+    $target
+    --
+    ...$wrapped
+  ]
 
   if $target in $SCRUBBED {
     let system = if $target in $SYSTEM_FIRST { $SYSTEM_PATH } else { [] }
+
     let path = [...$system ...$path_prefix ...$env.PATH] | str join (char esep)
+
     let pairs = $vars
-      | merge { HOME: $env.HOME, USER: $env.USER, PATH: $path }
-      | items { |key, value| $"($key)=($value)" }
+    | merge { HOME: $env.HOME, USER: $env.USER, PATH: $path }
+    | items {|key, value| $"($key)=($value)" }
+
     ^env -i ...$pairs ...$command
   } else {
     with-env $vars { run-external ...$command }
@@ -216,30 +280,57 @@ def run-build [
 }
 
 def build-ios [flavor: string, rest: list<string>] {
+
   # Inside a devenv both SDKROOT and DEVELOPER_DIR point to a Nix apple-sdk,
   # which cc-rs rejects for iOS targets. The probe runs clean so xcode-select
   # answers with the system-wide setting.
   let probe = ^env -i PATH=/usr/bin:/bin xcode-select -p | complete
-  let developer_dir = if $probe.exit_code == 0 { $probe.stdout | str trim } else { "" }
+
+  let developer_dir = if $probe.exit_code == 0 {
+    $probe.stdout | str trim
+  } else {
+    ""
+  }
+
   if ($developer_dir | is-empty) {
-    error make { msg: "No Xcode found. Install it, then: `sudo xcode-select --switch /Applications/Xcode.app`" }
+    error make {
+      msg: "No Xcode found. Install it, then: `sudo xcode-select --switch /Applications/Xcode.app`"
+    }
   }
+
   if ($developer_dir | str starts-with "/nix/store/") {
-    error make { msg: $"xcode-select resolves to the Nix store \(($developer_dir)); iOS needs a real Xcode." }
+    error make {
+      msg: $"xcode-select resolves to the Nix store \(($developer_dir)); iOS needs a real Xcode."
+    }
   }
+
   if not ($developer_dir | path exists) {
-    error make { msg: $"No Xcode at ($developer_dir)" }
+    error make {msg: $"No Xcode at ($developer_dir)"}
   }
 
   let ios_root = $env.TAURI_IOS_PROJECT_PATH
-  do { cd $ios_root; ^xcodegen generate }
+
+  do {
+    cd $ios_root
+
+    ^xcodegen generate
+  }
+
   rm -rpf ($ios_root | path join build)
 
   # Built as a record and serialized rather than written as a JSON literal:
   # `to json --raw` is what keeps the quoting out of the string.
   let build_number = $env.WAYPOINTS_BUILD_CODE? | default ""
+
   let version_config = if ($build_number | is-empty) { [] } else {
-    ["--config" ({ bundle: { iOS: { bundleVersion: $build_number } } } | to json --raw)]
+    [
+      "--config"
+      ({
+        bundle: {
+          iOS: {bundleVersion: $build_number}
+        }
+      } | to json --raw)
+    ]
   }
 
   # App Store profiles are per bundle identifier, so the manifest keeps one per
@@ -252,7 +343,10 @@ def build-ios [flavor: string, rest: list<string>] {
   # name takes over here; the flavor label reaches the home screen through
   # CFBundleDisplayName, merged in from the flavor's `bundle.iOS.infoPlist`.
   let base_name = open ($env.TAURI_APP_PATH | path join Tauri.toml) | get productName
-  let executable_config = ["--config" ({ productName: $base_name } | to json --raw)]
+
+  let executable_config = [
+    "--config" ({productName: $base_name} | to json --raw)
+  ]
 
   run-build ios $flavor {
     DEVELOPER_DIR: $developer_dir
@@ -264,29 +358,52 @@ def build-ios [flavor: string, rest: list<string>] {
     # Xcode's toolchain ahead of the ambient PATH, so `swift-build` and friends
     # resolve to Apple's rather than the Nix wrapper, which does not provide them.
     ($developer_dir | path join Toolchains XcodeDefault.xctoolchain usr bin)
-  ] [...(version-config ios) ...$executable_config ...$version_config ...$rest] --derived { IOS_MOBILE_PROVISION: $profile_source }
+  ] [
+    ...(version-config ios)
+    ...$executable_config
+    ...$version_config
+    ...$rest
+  ] --derived {IOS_MOBILE_PROVISION: $profile_source}
 }
 
 def build-android [flavor: string, rest: list<string>] {
+
   # Fail loudly rather than half-configure: locally these come from the
   # android devenv profile, in CI from setup-android/setup-java.
   let android_home = $env.ANDROID_HOME? | default ""
+
   if ($android_home | is-empty) {
-    error make { msg: "ANDROID_HOME unset — enter the android devenv profile, or run under setup-android in CI" }
+    error make {
+      msg: "ANDROID_HOME unset — enter the android devenv profile, or run under setup-android in CI"
+    }
   }
+
   let java_home = $env.JAVA_HOME? | default ""
-  if ($java_home | is-empty) { error make { msg: "JAVA_HOME unset — Gradle needs a JDK" } }
+
+  if ($java_home | is-empty) { error make {msg: "JAVA_HOME unset — Gradle needs a JDK"} }
 
   mut ndk_home = $env.NDK_HOME? | default ($env.ANDROID_NDK_HOME? | default "")
+
   if ($ndk_home | is-empty) {
     let installed = $android_home | path join ndk
+
     if not ($installed | path exists) {
-      error make { msg: $"No Android NDK found: ($installed) does not exist. Set NDK_HOME or install one." }
+      error make {
+        msg: $"No Android NDK found: ($installed) does not exist. Set NDK_HOME or install one."
+      }
     }
-    $ndk_home = (ls $installed | where type == dir | get name | sort --natural | last)
+
+    $ndk_home = (
+      ls $installed
+      | where type == dir
+      | get name
+      | sort --natural
+      | last
+    )
   }
+
   if not ($ndk_home | path exists) {
-    error make { msg: $"No Android NDK at ($ndk_home). Set `NDK_HOME` or install one." }
+    error make {msg: $"No Android NDK at ($ndk_home). Set `NDK_HOME` or install one."}
   }
 
   # The NDK names its cross-compilers' directory after the build host; the
@@ -298,39 +415,51 @@ def build-android [flavor: string, rest: list<string>] {
     "aarch64-macos": "darwin-x86_64"
     "x86_64-macos": "darwin-x86_64"
   }
+
   # NOTE: `$nu.os-info.name` gives the OS; `sys host`'s gives the distribution
   let platform = $"($nu.os-info.arch)-($nu.os-info.name)"
+
   let host = $hosts | get -o $platform
+
   if $host == null {
-    error make { msg: $"No Android NDK host toolchain for ($platform); supported: ($hosts | columns | str join ', ')" }
+    error make {
+      msg: $"No Android NDK host toolchain for ($platform); supported: ($hosts | columns | str join ', ')"
+    }
   }
+
   let ndk_bin = $ndk_home | path join toolchains llvm prebuilt $host bin
-  if not ($ndk_bin | path exists) { error make { msg: $"No NDK toolchain at ($ndk_bin)" } }
+
+  if not ($ndk_bin | path exists) { error make {msg: $"No NDK toolchain at ($ndk_bin)"} }
 
   let tauri_config = $env.TAURI_APP_PATH | path join Tauri.toml
+
   let api = open $tauri_config | get -o bundle.android.minSdkVersion
+
   if $api == null {
-    error make { msg: $"minSdkVersion is not declared in ($tauri_config)" }
+    error make {msg: $"minSdkVersion is not declared in ($tauri_config)"}
   }
 
   # Align targets handed to `tauri` with targets supported by `rust-toolchain.toml`.
   let rust_toolchain = $env.PROJECT_ROOT | path join rust-toolchain.toml
+
   let triples = open $rust_toolchain | get toolchain.targets | where $it =~ '-linux-android'
+
   if ($triples | is-empty) {
-    error make { msg: $"No Android targets declared in ($rust_toolchain)" }
+    error make {msg: $"No Android targets declared in ($rust_toolchain)"}
   }
 
   # `--target` only needs the leading component of the platform triple.
   let target_flags = $triples
-    | each { |t| ["--target", ($t | str replace --regex '-linux-android.*' '')] }
-    | flatten
+  | each {|t| ["--target", ($t | str replace --regex '-linux-android.*' '')] }
+  | flatten
 
   # cc-rs keys off the snake-cased triple, cargo off the upper-cased one. The NDK
   # names armv7's driver `armv7a-...`. Derived so that it matches `rust-toolchain.toml`
   # The versioned `--target` is restated in CFLAGS because cc-rs reads the API
   # level off the compiler's name, which a compiler wrapper (mbx) hides; without
   # it cc-rs passes an unversioned triple that the NDK's headers reject.
-  let compilers = $triples | each { |triple|
+  let compilers = $triples
+  | each { |triple|
       let versioned = $"($triple | str replace 'armv7-' 'armv7a-')($api)"
       let clang = $"($ndk_bin)/($versioned)-clang"
       let snake = $triple | str replace --all '-' '_'
@@ -343,10 +472,12 @@ def build-android [flavor: string, rest: list<string>] {
         $"CARGO_TARGET_($snake | str uppercase)_LINKER": $clang
       }
     }
-    | reduce --fold {} { |it, acc| $acc | merge $it }
+  | reduce --fold {} {|it, acc| $acc | merge $it }
 
-  let base_identifier = { identifier: (open ($env.TAURI_APP_PATH | path join Tauri.toml) | get identifier) }
-    | to json --raw
+  let base_identifier = {
+    identifier: (open ($env.TAURI_APP_PATH | path join Tauri.toml) | get identifier)
+  }
+  | to json --raw
 
   run-build android $flavor ({
     ANDROID_HOME: $android_home
@@ -357,33 +488,38 @@ def build-android [flavor: string, rest: list<string>] {
   } | merge $compilers) [] [
     ...(version-config android)
     # After the flavor, because `--config` merges in order and this must win.
-    --config $base_identifier
+    --config
+    $base_identifier
     ...$target_flags
     ...$rest
   ]
 }
 
 # Dev server for `target`, with the development profile's values; no scrub.
-def "main dev" [
-  target: string,
-  --flavor (-f): string = "development",
-  ...rest: string,
-]: nothing -> nothing {
+def "main dev" [target: string, --flavor(-f): string = "development", ...rest: string]: nothing -> nothing {
   let target = resolve-target $target
+
   let flavor = normalize-flavor $flavor
+
   # `cargo run` does not narrow by `required-features`, so a desktop dev names
   # the flavor's executable among the runner args (those after the first `--`).
-  let rest = if ($target in [ios android]) {
+  let rest = if $target in [ios android] {
     $rest
   } else {
-    let bin = [--bin (bin-name $flavor)]
+    let bin = [
+      --bin
+      (bin-name $flavor)
+    ]
+
     let split = $rest | enumerate | where item == "--" | get -o 0.index
+
     if $split == null {
       $rest ++ ["--"] ++ $bin
     } else {
       ($rest | take ($split + 1)) ++ $bin ++ ($rest | skip ($split + 1))
     }
   }
+
   with-env { WAYPOINTS_FLAVOR: $flavor } {
     (^secretspec run --profile development --scope $target --
       cargo tauri ...(tauri-subcommand $target) dev
@@ -394,17 +530,16 @@ def "main dev" [
 }
 
 # Release build for `target`, signed with the release scope's secrets.
-def "main build" [
-  target: string,
-  --flavor (-f): string = "stable",
-  ...rest: string,
-]: nothing -> nothing {
+def "main build" [target: string, --flavor(-f): string = "stable", ...rest: string]: nothing -> nothing {
   # A release build names its platform; `desktop` is the dev server's alias.
   if $target == desktop {
-    error make { msg: $"desktop is not a build target; name one of ($TARGETS | str join ', ')" }
+    error make {msg: $"desktop is not a build target; name one of ($TARGETS | str join ', ')"}
   }
+
   let target = resolve-target $target
+
   let flavor = normalize-flavor $flavor
+
   match $target {
     ios => (build-ios $flavor $rest)
     android => (build-android $flavor $rest)

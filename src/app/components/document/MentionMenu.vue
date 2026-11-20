@@ -6,7 +6,12 @@
 <script setup lang="ts">
   import type { Chart, ChartID, LandmarkMark } from "@waypoints/domain";
 
-  import { ipc, iconName, CommandMenuKey, type CommandMenuContext } from "#imports";
+  import {
+    ipc,
+    iconName,
+    CommandMenuKey,
+    type CommandMenuContext,
+  } from "#imports";
 
   const FALLBACK_ICON = "i-lucide-file-text";
 
@@ -91,7 +96,8 @@
       case "ArrowUp":
         e.preventDefault();
         e.stopPropagation();
-        selectedIndex.value = (selectedIndex.value - 1 + items.length) % items.length;
+        selectedIndex.value =
+          (selectedIndex.value - 1 + items.length) % items.length;
         break;
       case "Enter":
       case "Tab":
@@ -115,13 +121,17 @@
 <template>
   <Teleport to="body">
     <div
-      v-if="overlay?.isOpen.value && overlay.activeMenu.value?.kind === 'mention'"
+      v-if="
+        overlay?.isOpen.value && overlay.activeMenu.value?.kind === 'mention'
+      "
       class="bg-elevated border-default fixed z-50 max-h-60 w-64 overflow-y-auto rounded-lg border py-1 shadow-lg"
       :style="{
         left: `${overlay.activeMenu.value.position.x}px`,
         top: `${overlay.activeMenu.value.position.y}px`,
       }">
-      <div v-if="filteredItems.length === 0" class="text-dimmed px-3 py-2 text-sm italic">
+      <div
+        v-if="filteredItems.length === 0"
+        class="text-dimmed px-3 py-2 text-sm italic">
         No landmarks found
       </div>
       <button

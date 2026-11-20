@@ -19,9 +19,15 @@ interface LandmarkListOptions {
 }
 
 export function list(): Promise<Mark[]>;
-export function list(kind: "landmark", options?: LandmarkListOptions): Promise<LandmarkMark[]>;
+export function list(
+  kind: "landmark",
+  options?: LandmarkListOptions,
+): Promise<LandmarkMark[]>;
 export function list(kind: "content"): Promise<ContentMark[]>;
-export function list(kind?: MarkKind, options?: LandmarkListOptions): Promise<Mark[]> {
+export function list(
+  kind?: MarkKind,
+  options?: LandmarkListOptions,
+): Promise<Mark[]> {
   return invoke<Mark[]>("mark_list", {
     prefix: kind ?? null,
     allowedTypes: options?.allowedTypes ?? null,
@@ -35,7 +41,13 @@ export async function create(
   createdAt: string,
   afterId: string | null,
 ): Promise<void> {
-  return invoke<void>("mark_create", { id, parentId, content, createdAt, afterId });
+  return invoke<void>("mark_create", {
+    id,
+    parentId,
+    content,
+    createdAt,
+    afterId,
+  });
 }
 
 export async function update(id: string, content: Content): Promise<void> {

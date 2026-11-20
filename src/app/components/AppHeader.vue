@@ -42,7 +42,9 @@
         color="neutral"
         @click="open = !open" />
 
-      <RichTextReadonly :rich-text="title" class="truncate text-lg font-semibold" />
+      <RichTextReadonly
+        :rich-text="title"
+        class="truncate text-lg font-semibold" />
     </template>
 
     <template #right>
@@ -60,7 +62,11 @@
       <USeparator class="hidden lg:flex" />
 
       <UContainer class="hidden items-center justify-between lg:flex">
-        <UNavigationMenu :items="tabs" highlight variant="pill" class="-mx-2.5 -mb-px" />
+        <UNavigationMenu
+          :items="tabs"
+          highlight
+          variant="pill"
+          class="-mx-2.5 -mb-px" />
       </UContainer>
     </template>
   </UHeader>

@@ -24,17 +24,28 @@ def main [
   --check # report drift instead of refreshing it; no network, writes nothing
 ] {
   let root = $env.PROJECT_ROOT? | default (pwd)
-  let envs = (environments $root | str join ",")
+
+  let envs = environments $root | str join ","
 
   if $check {
-    let result = (with-env {MISE_ENV: $envs} { do { mise lock --dry-run --json } | complete })
+    let result = (
+      with-env {MISE_ENV: $envs} { do { mise lock --dry-run --json } | complete }
+    )
+
     mut problems = []
 
     # mise warns and still exits 0, so its output is the signal rather than
     # its exit code.
-    let drift = ($result.stdout | str trim)
+    let drift = $result.stdout | str trim
+
     if $drift != "[]" and ($drift | is-not-empty) {
-      let names = ($drift | from json | get name | str join ", ")
+      let names = (
+        $drift
+        | from json
+        | get name
+        | str join ", "
+      )
+
       $problems = ($problems | append $"lockfile stale for ($names)")
     }
 
@@ -47,18 +58,23 @@ def main [
     if ($problems | is-empty) { return }
 
     print -e "mise.lock disagrees with the config fragments:"
+
     for problem in $problems { print -e $"  ($problem)" }
+
     print -e ""
+
     print -e "Run `just mise-lock` to refresh it."
+
     exit 1
   }
 
   # GH_TOKEN arrives from secretspec via `just mise-lock`; mise reads
   # GITHUB_TOKEN. Unauthenticated, sixty requests an hour does not cover this
   # tool set and mise reports success after writing a short lockfile.
-  let token = ($env.GITHUB_TOKEN? | default ($env.GH_TOKEN? | default ""))
+  let token = $env.GITHUB_TOKEN? | default ($env.GH_TOKEN? | default "")
 
   mise trust
+
   with-env { GITHUB_TOKEN: $token, MISE_ENV: $envs } {
     mise lock
   }

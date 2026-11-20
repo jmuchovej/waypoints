@@ -32,7 +32,10 @@ export async function projectLandmark(
   landmarkId: MarkID,
   maxDepth: number | null,
 ): Promise<RenderNode[]> {
-  return invoke<RenderNode[]>("editor_project_landmark", { landmarkId, maxDepth });
+  return invoke<RenderNode[]>("editor_project_landmark", {
+    landmarkId,
+    maxDepth,
+  });
 }
 
 export async function updateMark(
@@ -40,10 +43,17 @@ export async function updateMark(
   content: Content,
   landmarkId: MarkID,
 ): Promise<MutationResult> {
-  return invoke<MutationResult>("editor_update_mark", { id, content, landmarkId });
+  return invoke<MutationResult>("editor_update_mark", {
+    id,
+    content,
+    landmarkId,
+  });
 }
 
-export async function deleteMark(id: MarkID, landmarkId: MarkID): Promise<MutationResult> {
+export async function deleteMark(
+  id: MarkID,
+  landmarkId: MarkID,
+): Promise<MutationResult> {
   return invoke<MutationResult>("editor_delete_mark", { id, landmarkId });
 }
 
@@ -53,7 +63,12 @@ export async function moveMarks(
   afterId: MarkID | null,
   landmarkId: MarkID,
 ): Promise<MutationResult> {
-  return invoke<MutationResult>("editor_move_marks", { parentId, childIds, afterId, landmarkId });
+  return invoke<MutationResult>("editor_move_marks", {
+    parentId,
+    childIds,
+    afterId,
+    landmarkId,
+  });
 }
 
 export async function updateTitle(id: MarkID, title: RichText): Promise<void> {
@@ -90,7 +105,12 @@ export async function createAfter(
   data: MarkData,
   landmarkId: MarkID,
 ): Promise<CreateResult> {
-  return invoke<CreateResult>("editor_create_mark_after", { afterId, parentId, data, landmarkId });
+  return invoke<CreateResult>("editor_create_mark_after", {
+    afterId,
+    parentId,
+    data,
+    landmarkId,
+  });
 }
 
 export async function updateText(
@@ -98,7 +118,11 @@ export async function updateText(
   richText: RichText,
   landmarkId: MarkID,
 ): Promise<MutationResult> {
-  return invoke<MutationResult>("editor_update_mark_text", { markId, richText, landmarkId });
+  return invoke<MutationResult>("editor_update_mark_text", {
+    markId,
+    richText,
+    landmarkId,
+  });
 }
 
 export async function split(
@@ -106,7 +130,11 @@ export async function split(
   offset: number,
   landmarkId: MarkID,
 ): Promise<SplitResult> {
-  return invoke<SplitResult>("editor_split_mark", { markId, offset, landmarkId });
+  return invoke<SplitResult>("editor_split_mark", {
+    markId,
+    offset,
+    landmarkId,
+  });
 }
 
 export async function merge(
@@ -114,10 +142,17 @@ export async function merge(
   sourceId: MarkID,
   landmarkId: MarkID,
 ): Promise<MutationResult> {
-  return invoke<MutationResult>("editor_merge_marks", { targetId, sourceId, landmarkId });
+  return invoke<MutationResult>("editor_merge_marks", {
+    targetId,
+    sourceId,
+    landmarkId,
+  });
 }
 
-export async function deleteMarks(markIds: MarkID[], landmarkId: MarkID): Promise<MutationResult> {
+export async function deleteMarks(
+  markIds: MarkID[],
+  landmarkId: MarkID,
+): Promise<MutationResult> {
   return invoke<MutationResult>("editor_delete_marks", { markIds, landmarkId });
 }
 

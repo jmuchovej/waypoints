@@ -41,14 +41,14 @@ verification-metadata:
       #!/usr/bin/env bash
       exec "$(command -v gradle)" --write-verification-metadata sha256 "$@"
     EOF
-    
+
     chmod +x "$scratch/bin/gradle"
     export PATH="$scratch/bin:$PATH"
 
     keytool -genkeypair -keystore "$scratch/scratch.jks" -alias scratch \
         -storepass scratch-only -keypass scratch-only -keyalg RSA -keysize 2048 \
         -validity 1 -dname CN=scratch -noprompt >/dev/null 2>&1
-        
+
     cat <<- EOF > $scratch/keystore.properties
       storeFile="$scratch/scratch.jks"
       keyAlias=scratch

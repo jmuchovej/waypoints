@@ -7,11 +7,17 @@
   import type { RichText, MarkID } from "@waypoints/domain";
 
   export interface RichTextEditorProps {
-    /** When provided, enables focus-to-edit via the orchestrator. Omit for static-only rendering. */
+    /**
+     * When provided, enables focus-to-edit via the orchestrator. Omit for
+     * static-only rendering.
+     */
     blockId?: MarkID;
     richText: RichText;
     placeholder?: string;
-    /** When provided without blockId, the editor is always active (standalone mode). */
+    /**
+     * When provided without blockId, the editor is always active (standalone
+     * mode).
+     */
     onUpdate?: (rt: RichText) => void;
     /** Mark names to exclude from the toolbar (e.g. ["bold"]) */
     exclude?: string[];
@@ -28,7 +34,11 @@
 <script setup lang="ts">
   import { emojis } from "@tiptap/extension-emoji";
 
-  import { UEditorToolbar, UEditorEmojiMenu, LazyRichTextReadonly } from "#components";
+  import {
+    UEditorToolbar,
+    UEditorEmojiMenu,
+    LazyRichTextReadonly,
+  } from "#components";
   import {
     useInlineEditor,
     BlockOrchestratorKey,
@@ -43,7 +53,10 @@
     emit("click", e);
   }
 
-  const orchestrator = inject<OrchestratorContext | undefined>(BlockOrchestratorKey, undefined);
+  const orchestrator = inject<OrchestratorContext | undefined>(
+    BlockOrchestratorKey,
+    undefined,
+  );
   const focus = orchestrator?.focus;
 
   const isGroupActive = inject<Ref<boolean>>("group-active", ref(false));
@@ -76,7 +89,9 @@
     blockID: props.blockId,
     placeholder: props.placeholder,
     onUpdate: onEditorUpdate,
-    onKeyDown: props.onKeyDown ? (_view, event) => props.onKeyDown!(event) : undefined,
+    onKeyDown: props.onKeyDown
+      ? (_view, event) => props.onKeyDown!(event)
+      : undefined,
   });
 
   function mountEditor() {
@@ -111,7 +126,9 @@
   const toolbarItems = computed(() => {
     if (!props.exclude?.length) return [inlineToolbarItems];
     return [
-      inlineToolbarItems.filter((item) => !("mark" in item && props.exclude!.includes(item.mark))),
+      inlineToolbarItems.filter(
+        (item) => !("mark" in item && props.exclude!.includes(item.mark)),
+      ),
     ];
   });
 
@@ -130,7 +147,8 @@
     const ctx = document.createElement("canvas").getContext("2d");
     const targetEl = e.target as HTMLElement;
     const chPx = ctx
-      ? ((ctx.font = getComputedStyle(targetEl).font), ctx.measureText("0").width)
+      ? ((ctx.font = getComputedStyle(targetEl).font),
+        ctx.measureText("0").width)
       : 8;
 
     let endX = startX;
@@ -167,7 +185,10 @@
 <template>
   <span class="rich-text" @click="onClick" @mousedown="onMousedown">
     <span v-if="editing" ref="editorEl" />
-    <LazyRichTextReadonly v-else :rich-text="richText" :placeholder="placeholder" />
+    <LazyRichTextReadonly
+      v-else
+      :rich-text="richText"
+      :placeholder="placeholder" />
     <div v-if="editorRef" class="contents">
       <UEditorToolbar
         :editor="editorRef"

@@ -14,14 +14,22 @@
 
   const expression = computed(() => {
     if (typeof props.data === "string") return props.data;
-    if (props.data && typeof props.data === "object" && "expression" in props.data) {
+    if (
+      props.data
+      && typeof props.data === "object"
+      && "expression" in props.data
+    ) {
       return (props.data as Record<string, unknown>).expression as string;
     }
     return undefined;
   });
 
   const engine = computed<MathEngine>(() => {
-    if (props.data && typeof props.data === "object" && "engine" in props.data) {
+    if (
+      props.data
+      && typeof props.data === "object"
+      && "engine" in props.data
+    ) {
       const e = (props.data as Record<string, unknown>).engine;
       if (e === "typst") return "typst";
       if (e === "latex" || e === "katex") return "katex";
@@ -47,7 +55,11 @@
 
 <template>
   <span data-inline="math" :title="expression" class="math-inline">
-    <span v-if="renderedHtml" class="math-visual" aria-hidden="true" v-html="renderedHtml" />
+    <span
+      v-if="renderedHtml"
+      class="math-visual"
+      aria-hidden="true"
+      v-html="renderedHtml" />
     <span class="math-text" :class="{ 'math-text--rendered': !!renderedHtml }">
       <slot />
     </span>
