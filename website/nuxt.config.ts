@@ -28,7 +28,7 @@ export default defineNuxtConfig({
   ssr: true,
 
   $development: {
-    debug: true,
+    // debug: true,
     devtools: {
       enabled: true,
       vueDevTools: true,
@@ -91,10 +91,10 @@ export default defineNuxtConfig({
   ],
 
   site: {
+    enabled: true,
     name: NAME,
     trailingSlash: true,
     defaultLocale: "en",
-    debug: true,
   },
 
   colorMode: {
