@@ -1,14 +1,13 @@
 // SPDX-FileCopyrightText: 2026 John Muchovej
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import { readManifest } from "#server/utils/store";
 import {
   DOWNLOADABLE_TARGETS,
   isChannel,
   targetSlug,
   versionedUrl,
 } from "#shared/utils/releases";
-
-import { readManifest } from "../../../../../../../../utils/store";
 
 /**
  * A mutable pointer in front of the immutable, fully-versioned URL — never

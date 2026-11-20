@@ -11,7 +11,7 @@ Outpost Fabric — the network layer for Outpost.
   documentation = "https://docs.waypoints.so/outpost/fabric"
   readme        = { workspace = true }
   homepage      = { workspace = true }
-  repository    = "https://github.com/waypoints-hq/waypoints/tree/main/crates/outpost-fabric"
+  repository    = "https://dev.waypoints.so/outpost-fabric"
   license       = { workspace = true }
   publish       = { workspace = true }
 

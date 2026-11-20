@@ -11,7 +11,7 @@ Outpost Hold — the storage interface for Outpost records.
   documentation = "https://docs.waypoints.so/outpost/hold"
   readme        = { workspace = true }
   homepage      = { workspace = true }
-  repository    = "https://github.com/waypoints-hq/waypoints/tree/main/crates/outpost-hold"
+  repository    = "https://dev.waypoints.so/outpost/hold"
   license       = { workspace = true }
   publish       = { workspace = true }
 

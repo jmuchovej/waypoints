@@ -86,7 +86,7 @@ android {
     getByName("debug") {
       // ! NB: until `cargo-mobile2` supports flavors, this is necessary to launch the debug app
       //noinspection GradlePath
-      applicationIdSuffix = ".nightly.debug"
+      applicationIdSuffix = ".debug"
       manifestPlaceholders["usesCleartextTraffic"] = "true"
       isDebuggable = true
       isJniDebuggable = true

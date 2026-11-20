@@ -2,35 +2,58 @@
 # SPDX-FileCopyrightText: 2026 John Muchovej
 # SPDX-License-Identifier: AGPL-3.0-or-later
 
-# Refresh `.config/mise/mise.lock`, or with `--check` report whether it still
-# agrees with the config fragments. Hand-invoked — see tooling/devenv/AGENTS.md for why no
-# devenv task writes the lockfile on shell entry.
-#
-# `mise lock` refreshes the platforms the lockfile already carries and will not
-# add one. Widening takes `mise lock --platform <list>`.
-
-# Every environment fragment on disk. `mise:prune-environments` has already
-# removed any whose environment no longer has members, so what is there is
-# what is current. All of them load at once: the lockfile covers the union.
+# every environment fragment on disk. `mise:prune-environments` already removes environments without any members.
+# this means any `tools.*.toml` on-disk is what's current.
+# the lockfile covers the union of `MISE_ENV` so we want to queue them all at once.
 def environments [root: string]: nothing -> list<string> {
-  glob ($root | path join ".config" "mise" "conf.d" "tools.*.toml")
+  glob ($root | path join "mise/conf.d/tools*.toml")
   | path parse
   | get stem
   | str replace --regex '^tools\.?' ""
   | sort
 }
 
+def lock [envs: string, --check: bool] {
+
+  # GH_TOKEN arrives from secretspec via `just mise-lock`; mise reads
+  # GITHUB_TOKEN. Unauthenticated, sixty requests an hour does not cover this
+  # tool set and mise reports success after writing a short lockfile.
+  let token = $env.GITHUB_TOKEN? | default ($env.GH_TOKEN? | default "")
+
+  with-env {
+    GITHUB_TOKEN: $token,
+    MISE_ENV: $envs,
+    SECRETSPEC_REASON: "check that the mise lockfile matches the configs",
+  } {
+    if ($check) {
+      ^devenv shell mise lock --dry-run --json
+    } else {
+      ^devenv shell mise lock
+    }
+  }
+}
+
+# refreshes `.config/mise/mise.lock` or reports whether it still agrees with config fragments.
+# this should **only** be hand-invoked because it otherwise creates race-conditions within `devenv`.
+#
+# since `mise lock` won't expand platforms for dependencies already in the lockfile, it's necessary to call with `mise lock --platform <list>`.
 def main [
-  --check # report drift instead of refreshing it; no network, writes nothing
+  --check: bool # report drift instead of refreshing it; no network, writes nothing
 ] {
-  let root = $env.PROJECT_ROOT? | default (pwd)
+  let root = $env.PROJECT_CONFIG_ROOT
 
   let envs = environments $root | str join ","
 
+  let token = $env.GITHUB_TOKEN? | default ($env.GH_TOKEN? | default "")
+
   if $check {
-    let result = (
-      with-env {MISE_ENV: $envs} { do { mise lock --dry-run --json } | complete }
-    )
+    let result = (with-env {
+      GITHUB_TOKEN: $token,
+      MISE_ENV: $envs,
+      SECRETSPEC_REASON: "check that the mise lockfile matches the configs",
+    } { do {
+      ^devenv shell mise lock --dry-run --json
+    } | complete })
 
     mut problems = []
 
@@ -40,11 +63,11 @@ def main [
 
     if $drift != "[]" and ($drift | is-not-empty) {
       let names = (
-        $drift
-        | from json
-        | get name
-        | str join ", "
-      )
+                $drift
+                | from json
+                | get name
+                | str join ", "
+            )
 
       $problems = ($problems | append $"lockfile stale for ($names)")
     }
@@ -68,14 +91,19 @@ def main [
     exit 1
   }
 
-  # GH_TOKEN arrives from secretspec via `just mise-lock`; mise reads
-  # GITHUB_TOKEN. Unauthenticated, sixty requests an hour does not cover this
-  # tool set and mise reports success after writing a short lockfile.
-  let token = $env.GITHUB_TOKEN? | default ($env.GH_TOKEN? | default "")
+  if (^mise trust --show
+    | split column ":" dir trust
+    | update trust {|row| ($row.trust | str trim) == "trusted" }
+    | any {|row| $row.trust == false}
+  ) {
+    ^mise trust --all
+  }
 
-  mise trust
-
-  with-env { GITHUB_TOKEN: $token, MISE_ENV: $envs } {
-    mise lock
+  with-env {
+    GITHUB_TOKEN: $token,
+    MISE_ENV: $envs
+    SECRETSPEC_REASON: $"resolve the mise lockfile against the configs using ($envs)",
+  } {
+    ^devenv shell mise lock
   }
 }

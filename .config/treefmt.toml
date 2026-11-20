@@ -63,7 +63,7 @@ verbose                 = 1
 [formatter.oxfmt]
   command  = "oxfmt"
   options  = [ "--config", ".config/oxfmt.config.ts" ]
-  excludes = [ "website/*.md" ]
+  excludes = [ "website/*.md", ".github/workflows/*.yaml" ]
   includes = [
     "*.{css,scss}",
     "*.graphql",
@@ -81,6 +81,9 @@ verbose                 = 1
   command  = "oxipng"
   options  = [ "--opt", "2" ]
   includes = [ "*.png" ]
+  excludes = [
+    "src-tauri/*/*.png",
+  ]
 
 [formatter.rubocop]
   command  = "rubocop"

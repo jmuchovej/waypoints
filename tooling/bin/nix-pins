@@ -125,11 +125,11 @@ def refresh [root: string, pin: record, dry_run: bool] {
     print -e $"($pin.name): no hash mismatch for ($pin.drv) in the build output. Last lines:"
 
     print -e (
-      $result.stderr
-      | lines
-      | last 20
-      | str join "\n"
-    )
+            $result.stderr
+            | lines
+            | last 20
+            | str join "\n"
+        )
 
     exit 1
   }
@@ -154,6 +154,7 @@ def refresh [root: string, pin: record, dry_run: bool] {
   print $"($pin.name): ($current) -> ($found)"
 }
 
+# Refreshes the hashes nix cannot derive from the tree, after a lockfile change.
 def main [
   name?: string # refresh only this pin; default is every one
   --dry-run # report what each hash would become, writing nothing

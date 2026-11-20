@@ -52,7 +52,7 @@ verification-metadata:
     cat <<- EOF > $scratch/keystore.properties
       storeFile="$scratch/scratch.jks"
       keyAlias=scratch
-      password=scratch-only'
+      password=scratch-only
     EOF
     export ANDROID_KEYSTORE_PATH="$scratch/keystore.properties"
 

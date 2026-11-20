@@ -1,10 +1,9 @@
 // SPDX-FileCopyrightText: 2026 John Muchovej
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import { readObject, sendR2Object } from "#server/utils/store";
+import { updaterPayloadKey } from "#server/utils/updater";
 import { isChannel, TAURI_UPDATER_TARGETS } from "#shared/utils/releases";
-
-import { readObject, sendR2Object } from "../../../../../../utils/store";
-import { updaterPayloadKey } from "../../../../../../utils/updater";
 
 /**
  * Streams the updater payload for one of Tauri's own target spellings

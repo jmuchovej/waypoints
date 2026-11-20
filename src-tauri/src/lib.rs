@@ -92,14 +92,6 @@ pub fn run(cap: SelfUpdatePolicy) {
 
     let builder = TauriBuilder::default();
 
-    // Single-instance must be registered before every other plugin so a
-    // second launch (e.g. from a waypoints:// link) forwards to the running
-    // app; its deep-link feature re-emits forwarded URLs as deep-link
-    // events. The forwarded argv is used for nothing else: the launch policy
-    // was recorded once, below, and stays.
-    #[cfg(desktop)]
-    let builder = builder.plugin(tauri_plugin_single_instance::init(|_app, _argv, _cwd| {}));
-
     // Mobile scans with the platform's native scanner (see the scan seam in
     // app/utils/scan.ts); desktop keeps the webview camera path.
     #[cfg(mobile)]

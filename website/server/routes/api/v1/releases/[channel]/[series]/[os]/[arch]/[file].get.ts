@@ -1,14 +1,13 @@
 // SPDX-FileCopyrightText: 2026 John Muchovej
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import { readObject, sendR2Object } from "#server/utils/store";
 import {
   channelOf,
   isChannel,
   seriesOf,
   versionFromKey,
 } from "#shared/utils/releases";
-
-import { readObject, sendR2Object } from "../../../../../../../../utils/store";
 
 /**
  * Streams one fully-versioned artifact straight from the store — this route's

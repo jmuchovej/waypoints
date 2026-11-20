@@ -177,12 +177,12 @@ def "main metadata" [flavor: string = "stable", locale: string = "en-US"]: nothi
   } | complete)
 
   let notes = (
-    if $cliff.exit_code == 0 {
-      $cliff.stdout | str trim
-    } else {
-      ""
-    }
-  )
+        if $cliff.exit_code == 0 {
+            $cliff.stdout | str trim
+        } else {
+            ""
+        }
+    )
 
   if ($notes | is-empty) {
     # Never write an empty file: supply would upload blank notes, whereas
