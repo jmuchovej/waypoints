@@ -1,8 +1,10 @@
 import com.android.build.api.dsl.ApplicationExtension
+import com.android.build.gradle.AppExtension
 import org.gradle.api.DefaultTask
 import org.gradle.api.Plugin
 import org.gradle.api.Project
 import org.gradle.kotlin.dsl.configure
+import org.gradle.kotlin.dsl.getByType
 
 const val TASK_GROUP = "rust"
 
@@ -28,66 +30,91 @@ open class RustPlugin : Plugin<Project> {
                 ?: listOf("aarch64", "armv7", "i686", "x86_64")
 
         extensions.configure<ApplicationExtension> {
-          flavorDimensions.add("abi")
+          if (!flavorDimensions.contains("abi")) {
+            flavorDimensions.add("abi")
+          }
           productFlavors {
-            create("universal") {
+            val universalFlavor = findByName("universal") ?: create("universal")
+            universalFlavor.apply {
               dimension = "abi"
               ndk { abiFilters += abiList }
             }
-            defaultArchList.forEachIndexed { index, arch ->
-              create(arch) {
+            abiList.forEachIndexed { index, arch ->
+              val archFlavor = findByName(arch) ?: create(arch)
+              archFlavor.apply {
                 dimension = "abi"
-                ndk { abiFilters.add(defaultAbiList[index]) }
+                ndk { abiFilters.add(abiList[index]) }
               }
             }
           }
         }
 
         afterEvaluate {
-          for (profile in listOf("debug", "release")) {
-            val profileCapitalized = profile.replaceFirstChar { it.uppercase() }
-            val buildTask =
+          val appExtension = extensions.getByType(AppExtension::class.java)
+          appExtension.applicationVariants.all {
+            val variant = this
+            val buildType = variant.buildType.name
+            val isRelease = buildType == "release"
+
+            val channelFlavor = variant.productFlavors.find { it.dimension == "channel" }?.name
+            val abiFlavor =
+                variant.productFlavors.find { it.dimension == "abi" }?.name ?: "universal"
+            val flavorForEnv =
+                channelFlavor
+                    ?: System.getenv("WAYPOINTS_FLAVOR")
+                    ?: if (isRelease) "stable" else "development"
+
+            val variantSuffix =
+                variant.name.replace(abiFlavor, "", ignoreCase = true).replaceFirstChar {
+                  it.uppercase()
+                }
+
+            val universalBuildTask =
                 tasks
-                    .maybeCreate("rustBuildUniversal$profileCapitalized", DefaultTask::class.java)
+                    .maybeCreate(
+                        "rustBuildUniversal$variantSuffix",
+                        DefaultTask::class.java,
+                    )
                     .apply {
                       group = TASK_GROUP
-                      description = "Build dynamic library in $profile mode for all targets"
+                      description =
+                          "Build dynamic library in $buildType mode for variant ${variant.name}"
                     }
-
-            val universalTaskName = "mergeUniversal${profileCapitalized}JniLibFolders"
-            tasks.matching { 
-              it.name.equals(universalTaskName, ignoreCase = true) || 
-              it.name.equals("mergeUniversal${profileCapitalized}NativeLibs", ignoreCase = true) 
-            }.configureEach {
-              dependsOn(buildTask)
-            }
 
             for (targetPair in targetsList.withIndex()) {
               val targetName = targetPair.value
               val targetArch = archList[targetPair.index]
               val targetArchCapitalized = targetArch.replaceFirstChar { it.uppercase() }
+
               val targetBuildTask =
                   project.tasks
                       .maybeCreate(
-                          "rustBuild$targetArchCapitalized$profileCapitalized",
+                          "rustBuild$targetArchCapitalized$variantSuffix",
                           BuildTask::class.java,
                       )
                       .apply {
                         group = TASK_GROUP
-                        description = "Build dynamic library in $profile mode for $targetArch"
+                        description =
+                            "Build dynamic library in $buildType mode for $targetArch (${variant.name})"
                         rootDirRel = config.rootDirRel
                         target = targetName
-                        release = profile == "release"
+                        release = isRelease
+                        this.channelFlavor = flavorForEnv
                       }
 
-              buildTask.dependsOn(targetBuildTask)
+              universalBuildTask.dependsOn(targetBuildTask)
 
-              val archTaskName = "merge$targetArchCapitalized${profileCapitalized}JniLibFolders"
-              tasks.matching { 
-                it.name.equals(archTaskName, ignoreCase = true) || 
-                it.name.equals("merge$targetArchCapitalized${profileCapitalized}NativeLibs", ignoreCase = true) 
-              }.configureEach {
-                dependsOn(targetBuildTask)
+              if (abiFlavor == targetArch || abiFlavor == "universal") {
+                tasks
+                    .matching { task ->
+                      val name = task.name
+                      (name.startsWith("merge") &&
+                          (name.endsWith("JniLibFolders") || name.endsWith("NativeLibs"))) &&
+                          name.contains(variant.name, ignoreCase = true)
+                    }
+                    .configureEach {
+                      dependsOn(targetBuildTask)
+                    }
               }
             }
           }
