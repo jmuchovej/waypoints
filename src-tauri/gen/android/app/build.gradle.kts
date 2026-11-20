@@ -20,6 +20,7 @@ val waypointsFlavor = System.getenv("WAYPOINTS_FLAVOR") ?: "stable"
 val waypointsBuild = System.getenv("WAYPOINTS_BUILD") == "1"
 
 android {
+  //noinspection GradleDependency
   compileSdk = libs.versions.compileSdk.get().toInt()
   ndkVersion = libs.versions.ndk.get()
   buildToolsVersion = libs.versions.buildTools.get()
@@ -39,6 +40,7 @@ android {
               ""
             }
     minSdk = libs.versions.minSdk.get().toInt()
+    //noinspection OldTargetApi
     targetSdk = libs.versions.targetSdk.get().toInt()
     versionCode =
         (System.getenv("WAYPOINTS_BUILD_CODE")?.takeIf { it.isNotBlank() }

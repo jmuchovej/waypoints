@@ -55,13 +55,20 @@ abstract class BuildTask : DefaultTask() {
     val rootDirRel = rootDirRel ?: throw GradleException("rootDirRel cannot be null")
     val target = target ?: throw GradleException("target cannot be null")
     val release = release ?: throw GradleException("release cannot be null")
-    val args = listOf("tauri", "android", "android-studio-script")
+    val profile = if (release) "release" else "development"
+    val tauriArgs = listOf("tauri", "android", "android-studio-script")
+
+    val (execCmd, execArgs) = if (System.getenv("ANDROID_KEYSTORE_PATH") == null) {
+      Pair("secretspec", listOf("run", "--profile", profile, "--scope", "android", "--", executable) + tauriArgs)
+    } else {
+      Pair(executable, tauriArgs)
+    }
 
     execOperations
         .exec {
           workingDir(File(projectLayout.projectDirectory.asFile, rootDirRel))
-          executable(executable)
-          args(args)
+          executable(execCmd)
+          args(execArgs)
           if (logger.isEnabled(LogLevel.DEBUG)) {
             args("-vv")
           } else if (logger.isEnabled(LogLevel.INFO)) {
