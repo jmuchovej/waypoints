@@ -4,6 +4,8 @@
   import { Document, RichTextEditor, DocumentReadingsTable } from "#components";
   import { ipc, listen } from "#imports";
 
+  definePageMeta({ layout: "app" });
+
   const log = createLogger("marks:[markID]");
 
   const route = useRoute();

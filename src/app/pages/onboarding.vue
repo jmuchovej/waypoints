@@ -3,7 +3,7 @@
 
   const logger = createLogger("Onboarding");
 
-  definePageMeta({ layout: "onboarding" });
+  definePageMeta({ layout: "default" });
 
   type Step = "loading" | "identity" | "territory";
 
