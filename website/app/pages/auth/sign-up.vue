@@ -7,66 +7,66 @@
   import type { FormSubmitEvent, AuthFormField } from "@nuxt/ui";
   import { z } from "zod";
 
-    const signInSocial = useSignIn("social");
-    const signUpEmail = useSignUp("email");
+  const signInSocial = useSignIn("social");
+  const signUpEmail = useSignUp("email");
 
-    const route = useRoute();
+  const route = useRoute();
 
-    const loading = computed(
-      () => signUpEmail.status.value === "pending" || signInSocial.status.value === "pending",
-    );
-    const error = computed(
-      () => signUpEmail.error.value?.message ?? signInSocial.error.value?.message ?? "",
-    );
+  const loading = computed(
+    () => signUpEmail.status.value === "pending" || signInSocial.status.value === "pending",
+  );
+  const error = computed(
+    () => signUpEmail.error.value?.message ?? signInSocial.error.value?.message ?? "",
+  );
 
-    const fields: AuthFormField[] = [
-      {
-        name: "name",
-        type: "text" as const,
-        label: "Name",
-        placeholder: "Your name",
-        required: true,
-      },
-      {
-        name: "email",
-        type: "email" as const,
-        label: "Email",
-        placeholder: "you@example.com",
-        required: true,
-      },
-      {
-        name: "password",
-        type: "password" as const,
-        label: "Password",
-        placeholder: "••••••••",
-        required: true,
-      },
-    ];
+  const fields: AuthFormField[] = [
+    {
+      name: "name",
+      type: "text" as const,
+      label: "Name",
+      placeholder: "Your name",
+      required: true,
+    },
+    {
+      name: "email",
+      type: "email" as const,
+      label: "Email",
+      placeholder: "you@example.com",
+      required: true,
+    },
+    {
+      name: "password",
+      type: "password" as const,
+      label: "Password",
+      placeholder: "••••••••",
+      required: true,
+    },
+  ];
 
-    const providers = [
-      {
-        label: "GitHub",
-        icon: "i-simple-icons-github",
-        onClick: () => signInSocial.execute({ provider: "github" }),
-      },
-    ];
+  const providers = [
+    {
+      label: "GitHub",
+      icon: "i-simple-icons-github",
+      onClick: () => signInSocial.execute({ provider: "github" }),
+    },
+  ];
 
-    const schema = z.object({
-      name: z.name("Please provide a name to call you."),
-      email: z.email("Invalid email"),
-      password: z.string("Password is required").min(8, "Must be at least 8 characters")),
-    });
-    type Schema = z.infer<typeof schema>;
+  const schema = z.object({
+    name: z.string("Please provide a name to call you."),
+    email: z.email("Invalid email"),
+    password: z.string("Password is required").min(8, "Must be at least 8 characters"),
+  });
+  type Schema = z.infer<typeof schema>;
 
-    async function onSubmit(payload: FormSubmitEvent<Schema>) {
-      const { name = "", email = "", password = "" } = payload.data;
-      await signUpEmail.execute({ name, email, password });
-    }
+  async function onSubmit(payload: FormSubmitEvent<Schema>) {
+    const { name = "", email = "", password = "" } = payload.data;
+    await signUpEmail.execute({ name, email, password });
+  }
 
-    useHead({
-      title: "Sign up for Waypoints",
-      titleTemplate: "%s",
-    });
+  useHead({
+    title: "Sign up for Waypoints",
+    titleTemplate: "%s",
+  });
 </script>
 
 <template>
