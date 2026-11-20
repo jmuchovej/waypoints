@@ -131,7 +131,11 @@
     tower-http         = { version = "0.7.0", features = [ "fs", "trace" ] }
     tracing            = "0.1.44"
     tracing-subscriber = { version = "0.3.23", features = [ "env-filter" ] }
-    trybuild           = "1"
+    # Pinned below 1.0.123, which copies the workspace `[profile]` into its
+    # generated manifest through `serde_json::Value`. With `arbitrary_precision`
+    # on, every integer there (`codegen-units = 1`) comes back out as a one-key
+    # table that cargo refuses. Lift when upstream serializes numbers again.
+    trybuild           = "=1.0.122"
     typed-builder      = "0.23.2"
     # `serde` only. Minting (`v4`) is enabled by the crates that mint, off
     # wasm32 — a plugin build never gets it, and `js` (a JavaScript host for

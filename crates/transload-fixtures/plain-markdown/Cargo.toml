@@ -6,6 +6,7 @@
   version     = "0.1.0"
   edition     = { workspace = true }
   description = "The fixture importer plugin: a directory of plain markdown, one Landmark per file"
+  readme      = "README.md"
   homepage    = { workspace = true }
   license     = { workspace = true }
   publish     = false
@@ -16,15 +17,14 @@
   crate-type = [ "cdylib", "rlib" ]
 
 [dependencies]
-  # The plugin side only: no store, no harness. A path dependency rather than
-  # the workspace entry, whose default features a member cannot turn off.
+  domain    = { workspace = true }
+  # only the plugin SDK. added as a path dependency to disable `default-features`.
   transload = {
     path             = "../../transload",
     default-features = false,
     features         = [ "sdk" ]
   }
 
-  domain     = { workspace = true }
   schemars   = { workspace = true }
   serde      = { workspace = true }
   serde_json = { workspace = true }

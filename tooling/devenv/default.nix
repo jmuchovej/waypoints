@@ -1,26 +1,13 @@
 # SPDX-FileCopyrightText: 2026 John Muchovej
 # SPDX-License-Identifier: AGPL-3.0-or-later
 
-# Owns `.env` — the one file describing this repo's environment — and the two
+# owns `.env` — it describes the repo's environment and configures the two
 # substituters that read it.
 #
-# `.env` is shared with mise, which loads it via `[env._.file]` and expands it
-# at *runtime*, where `PROJECT_ROOT` is already set from `{{ config_root }}`.
-# devenv's own `dotenv.substitution` expands at *eval* time instead, and its
-# scope is the ambient process environment plus the file's own earlier lines —
-# `config.env.PROJECT_ROOT` does not exist yet, because devenv derives `env`
-# *from* the dotenv file. So the two want opposite things from the same line:
-# mise needs `.env` to carry no `PROJECT_ROOT` (its own is correct, and a line
-# in the file shadows it), while devenv's eval-time pass has nothing to expand
-# against unless the file anchors itself.
-#
-# `${PROJECT_ROOT:-...}` cannot bridge them: mise does not implement default
-# expansion, and drops the whole reference silently.
-#
-# So devenv's substitution is turned off and done here instead, against
-# `config.devenv.root` — a value nix knows and the file therefore need not
-# carry. `.env` keeps no anchor line, and each side supplies the root from
-# something it actually knows.
+# we apply our own substitution rules because `devenv` expands at _eval_ time
+# (instead of at runtime like `mise`) **and** because `mise` silently drops
+# default expansions, so definitions like `${PROJECT_ROOT:-{{ config_root }}}`
+# can't bridge the behavior.
 {
   lib,
   config,
@@ -45,7 +32,7 @@ let
   # devenv shell, from values nix knows without expanding anything early.
   literals = config.dotenv.resolved;
 
-  # Replace every `${NAME}` for which `known` has a value. Names it does not
+  # replace every `${NAME}` for which `known` has a value. names it does not
   # cover are left alone for a later pass.
   substitute =
     known: value:
@@ -54,19 +41,11 @@ let
       lib.replaceStrings [ "\${${name}}" ] [ v ] acc
     ) value known;
 
-  # `.env` chains — PROJECT_ROOT → PROJECT_CONFIG_PATH → TREEFMT_CONFIG — and an
-  # attrset has no order, so one pass cannot resolve a reference to an entry
-  # that has not been substituted yet. Re-substituting from the literals each
-  # round converges.
-  #
-  # The bound is passes, not layers, and the two are not proportional:
-  # `substitute` folds over names alphabetically, so a round collapses a whole
-  # chain when each name sorts after what it references, and advances one step
-  # when it does not. Measured against this file, one pass leaves
-  # TAURI_ANDROID_PROJECT_PATH and TAURI_IOS_PROJECT_PATH unresolved (they sort
-  # before TAURI_APP_PATH) and two passes suffice; three leaves a single pass of
-  # slack. Raise it only in response to the assertion below — never pre-emptively,
-  # or an accidental cycle becomes a silent truncation instead of an error.
+  # suppose `.env` chains PROJECT_ROOT → PROJECT_CONFIG_PATH → TREEFMT_CONFIG.
+  # since an attrset is unordered, we can't resolve them all in one pass, so we
+  # apply up to `${depth}` passes. `${depth}` isn't strictly proportional to the
+  # number of substitutions needed, since `substitute` folds over references
+  # alphabetically.
   resolve =
     depth: acc:
     if depth == 0 then
@@ -74,16 +53,10 @@ let
     else
       resolve (depth - 1) (mapAttrs (_: substitute (anchors // acc)) literals);
 
+  # three passes covers every chain `.env` has had; the assertion says when to raise it.
   resolved = resolve 3 literals;
 
-  # Fail closed. An unresolved `${...}` means `.env` referenced a name nothing
-  # defines — silently exporting the literal would put a `${` into a path and
-  # surface as a baffling file-not-found much later.
-  unresolved = filter (name: lib.hasInfix "\${" resolved.${name}) (attrNames resolved);
-
-  # The same two directories `.config/mise.toml` adds through
-  # `_.path`: the repo-local commands (`xtauri`, `mise-lock`, …) and the debug
-  # build output, so a freshly built `xtask` is callable by name.
+  # the same directories that `.config/mise.toml` adds through `_.path`.
   path-prefix = [ "${config.devenv.root}/tooling/bin" ];
 in
 {
@@ -98,21 +71,31 @@ in
     substitution = false;
   };
 
-  # A plain definition, so it takes precedence over the `mkDefault` the dotenv
-  # module applies to the unexpanded values.
-  env = resolved;
+  # a plain definition so it overrides the `mkDefault` `dotenv` applies.
+  # anchors are exported too.
+  env = resolved // anchors;
 
   enterShell = ''
     export PATH="${concatStringsSep ":" path-prefix}:$PATH"
   '';
 
   assertions = [
-    {
-      assertion = unresolved == [ ];
-      message =
-        "${config.dotenv.filename} references undefined variables in: "
-        + concatStringsSep ", " unresolved
-        + ". Define them earlier in the file, or add an anchor in tooling/devenv/default.nix.";
-    }
+    (
+      let
+        # check if there are any unresolved `${...}` remaining so that we can
+        # announce it rather than have it surface mysteriously, later.
+        unresolved = filter (name: lib.hasInfix "\${" resolved.${name}) (attrNames resolved);
+      in
+      {
+        assertion = unresolved == [ ];
+        message = (
+          "${config.dotenv.filename} references undefined variables in:"
+          + " ${concatStringsSep ", " unresolved}. This can be fixed by:\n"
+          + " 1. Defining them earlier in `${config.dotenv.filename}`.\n"
+          + " 2. Adding an anchor here (`tooling/devenv/default.nix`).\n"
+          + " 3. Raising the number of passes `resolve <N> literals` uses."
+        );
+      }
+    )
   ];
 }

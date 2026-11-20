@@ -413,7 +413,6 @@ and `library-minting` give them their meaning, and `protected-branches`
 and `library-minting` add their own `[enforce]` keys.
 
 ```toml
-#:tombi toml-version = "v1.1.0"
 #:schema ./schemas/release-groups.schema.json
 
 # Every workspace crate outside tooling/ is named: as a member or an internal.

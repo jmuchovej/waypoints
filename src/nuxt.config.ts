@@ -90,7 +90,6 @@ export default defineNuxtConfig({
 
   modules: [
     "@nuxt/ui",
-    "@nuxt/hints",
     "@nuxt/image",
     "@pinia/nuxt",
     "@vueuse/nuxt",

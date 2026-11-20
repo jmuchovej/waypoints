@@ -5,18 +5,14 @@
   name          = "bedrock-derive"
   version       = "0.1.1"
   edition       = { workspace = true }
-  description   = """
-Bedrock's `#[derive(...)]` macros.
-"""
-  documentation = "https://docs.waypoints.so/bedrock"
+  description   = "Bedrock's `#[derive(...)]` macros."
+  documentation = "https://go.waypoints.so/docs/bedrock-derive"
   readme        = "README.md"
   homepage      = { workspace = true }
-  repository    = "https://dev.waypoints.so/bedrock-derive"
+  repository    = "https://go.waypoints.so/repos/bedrock-derive"
   license       = { workspace = true }
   publish       = { workspace = true }
 
-# The app's flavors, so a gate can reach this crate. Exactly one shipped
-# flavor per build.
 [features]
   development = []
   nightly     = []

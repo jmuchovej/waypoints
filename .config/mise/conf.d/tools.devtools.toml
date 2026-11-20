@@ -4,7 +4,7 @@
 "aqua:google/keep-sorted" = "0.10.0"
 "aqua:jdx/hk" = "2.13.0"
 "aqua:lycheeverse/lychee" = "0.24.2"
-"aqua:nushell/nufmt" = "0.1.6-unstable-2026-11-13"
+"aqua:nushell/nufmt" = "0.1.6"
 "aqua:oxipng/oxipng" = "10.2.1"
 "aqua:tombi-toml/tombi" = "1.11.3"
 "aqua:zizmorcore/zizmor" = "1.32.0"

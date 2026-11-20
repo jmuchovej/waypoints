@@ -1,4 +1,3 @@
-#:tombi toml-version = "v1.1.0"
 # SPDX-FileCopyrightText: 2025 John Muchovej
 # SPDX-License-Identifier: AGPL-3.0-or-later
 
@@ -10,7 +9,8 @@
   _.path       = [ "{{ config_root }}/tooling/bin" ]
 
 [settings]
-  experimental = true
+  experimental        = true
+  aqua.baked_registry = false
 
   idiomatic_version_file_enable_tools = [
     "rust"                                 # load from `rust-toolchain`

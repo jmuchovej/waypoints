@@ -1,4 +1,3 @@
-# Must use TOML v1.0.0 because of nix's `builtins.fromTOML`
 #:tombi toml-version = "v1.0.0"
 # SPDX-FileCopyrightText: 2026 John Muchovej
 # SPDX-License-Identifier: AGPL-3.0-or-later
@@ -8,27 +7,24 @@
   version       = "0.1.1"
   edition       = { workspace = true }
   description   = "The Bundle format: Waypoints' legible, lossless export and ingest"
-  documentation = { workspace = true }
-  readme        = { workspace = true }
+  documentation = "https://go.waypoints.so/docs/transload"
+  readme        = "README.md"
   homepage      = { workspace = true }
-  repository    = { workspace = true }
+  repository    = "https://go.waypoints.so/repos/transload"
   license       = { workspace = true }
   publish       = { workspace = true }
 
 [features]
   default = [ "store" ]
-  # The conformance harness: native and module backends. Never in a plugin.
+  # the conformance harness: native and module backends. never for plugins.
   harness = [ "dep:jsonschema", "dep:wasmi", "sdk" ]
-  # The plugin side: the `Importer` trait, the `importer!` macro, the TOML
-  # manifest loader, and the options-schema generator. What a plugin links.
+  # the plugin SDK: the `Importer` trait, the `importer!` macro, the TOML
+  # manifest loader, and the options-schema generator.
   sdk     = [ "dep:schemars", "dep:toml" ]
-  # Export and ingest, which open a store, and reading validation, which needs
-  # the schema validator. Off, the crate is the Bundle grammar alone — what a
-  # grammar-only consumer (a WebAssembly module) links.
+  # export and ingest, which open a store, and reading validation, which needs
+  # the schema validator. when off, `transload` is strictly the Bundle grammar.
   store   = [ "dep:bedrock", "dep:jsonschema" ]
 
-  # The app's flavors, forwarded to every workspace dependency that declares
-  # them. Exactly one shipped flavor per build.
   development = [ "bedrock?/development", "domain/development" ]
   nightly     = [ "bedrock?/nightly", "domain/nightly" ]
   preview     = [ "bedrock?/preview", "domain/preview" ]

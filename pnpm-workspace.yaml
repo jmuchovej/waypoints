@@ -32,22 +32,17 @@ publicHoistPattern:
 
 catalogs:
   app:
-    consola: "^3.4.2"
-    eslint: "^10.2.1"
+    # keep-sorted start
     "@fontsource-variable/dm-sans": "^5.2.8"
-    happy-dom: "^20.9.0"
     "@iconify-json/lucide": "^1.2.102"
     "@iconify-json/ph": "^1.2.2"
     "@iconify-json/simple-icons": "^1.2.79"
     "@iconify-json/tabler": "^1.2.33"
     "@iconify-json/vscode-icons": "^1.2.46"
     "@internationalized/date": "^3.12.1"
-    katex: "^0.16.45"
     "@myriaddreamin/typst-ts-renderer": "^0.7.0-rc2"
     "@myriaddreamin/typst-ts-web-compiler": "^0.7.0-rc2"
     "@myriaddreamin/typst.ts": "^0.7.0-rc2"
-    nuxt: "^4.4.2"
-    nuxt-mcp-dev: "^0.3.2"
     "@nuxt/content": "^3.13.0"
     "@nuxt/eslint": "^1.15.2"
     "@nuxt/fonts": "^0.14.0"
@@ -57,52 +52,48 @@ catalogs:
     "@nuxt/kit": "^4.4.2"
     "@nuxt/test-utils": "^4.0.3"
     "@nuxt/ui": "^4.6.1"
+    "@nuxtjs/color-mode": "^4.0.1"
     "@nuxtjs/i18n": "^10.3.0"
     "@nuxtjs/mdc": "^0.21.1"
-    "@nuxtjs/color-mode": "^4.0.1"
     "@pinia/nuxt": "^0.11.3"
+    "@types/node": "^25.9.5"
+    "@vue/devtools-api": "^8.1.1"
+    "@vue/test-utils": "^2.4.6"
+    "@vueuse/core": "^14.2.1"
+    "@vueuse/nuxt": "^14.2.1"
+    consola: "^3.4.2"
+    eslint: "^10.2.1"
+    happy-dom: "^20.9.0"
+    katex: "^0.16.45"
+    nuxt-mcp-dev: "^0.3.2"
+    nuxt: "^4.4.2"
     qr-scanner: "^1.4.2"
     rollup-license-plugin: "^3.2.1"
     scule: "^1.3.0"
     shiki: "^4.0.2"
     tailwindcss: "^4.2.2"
-    "@types/node": "^25.9.5"
     typescript: "^6.0.3"
     uuid: "^13.0.0"
     vitest: "^4.1.4"
-    vue: "^3.5.32"
     vue-router: "^5.0.4"
     vue-tsc: "^3.2.7"
-    "@vue/devtools-api": "^8.1.1"
-    "@vue/test-utils": "^2.4.6"
-    "@vueuse/core": "^14.2.1"
-    "@vueuse/nuxt": "^14.2.1"
+    vue: "^3.5.32"
     zod: "^4.4.3"
+    # keep-sorted end
 
   website:
-    "beautiful-mermaid": "^1.1.3"
-    better-auth: "^1.2.0"
+    # keep-sorted start
     "@better-auth/passkey": "^1.2.0"
-    better-sqlite3: "^12.9.0"
     "@cloudflare/workers-types": "^5.20261019.1"
-    "comark": "^0.6.2"
     "@comark/nuxt": "^0.6.2"
     "@comark/vue": "^0.6.2"
-    docus: "5.12.3"
-    drizzle-kit: "^0.31.0"
-    drizzle-orm: "^0.44.0"
     "@fontsource-variable/albert-sans": "^5.3.0"
     "@fontsource/monaspace-argon": "^5.3.0"
     "@fontsource/monaspace-krypton": "^5.3.0"
     "@fontsource/monaspace-neon": "^5.3.0"
-    h3: "^1.15.11"
     "@iconify-json/lucide": "^1.2.102"
     "@iconify-json/simple-icons": "^1.2.79"
     "@libsql/client": "^0.15.0"
-    nuxt: "^4.3.2"
-    nuxt-link-checker: "^5.1.3"
-    nuxt-schema-org: ^6.2.9
-    nuxt-site-config: ^4.2.3
     "@nuxt/a11y": "^1.0.0-alpha.1"
     "@nuxt/content": "^3.13.0"
     "@nuxt/fonts": "^0.14.0"
@@ -121,34 +112,50 @@ catalogs:
     "@nuxtjs/seo": "^5.1.3"
     "@nuxtjs/sitemap": ^8.3.4
     "@nuxtjs/turnstile": "^1.1.2"
-    nuxtseo-layer-devtools: ^5.3.12
     "@pinia/nuxt": "^0.11.3"
-    scule: "^1.3.0"
-    tailwindcss: "^4.2.2"
     "@takumi-rs/core": "^1.1.2"
     "@types/node": "^25.9.5"
-    typescript: "^6.0.3"
-    ufo: "^1.6.4"
-    valibot: "^1.3.1"
     "@valibot/to-json-schema": "^1.6.0"
-    vitest: "^4.1.4"
-    vue: "^3.5.32"
-    vue-router: "^5.0.4"
-    vue-tsc: "^3.2.7"
     "@vue/devtools-core": ^8.2.1
     "@vue/devtools-kit": ^8.2.1
     "@vueuse/core": "^14.2.1"
     "@vueuse/nuxt": "^14.2.1"
+    "beautiful-mermaid": "^1.1.3"
+    "comark": "^0.6.2"
+    better-auth: "^1.2.0"
+    better-sqlite3: "^12.9.0"
+    docus: "5.12.3"
+    drizzle-kit: "^0.31.0"
+    drizzle-orm: "^0.44.0"
+    h3: "^1.15.11"
+    nuxt-link-checker: "^5.1.3"
+    nuxt-schema-org: ^6.2.9
+    nuxt-site-config: ^4.2.3
+    nuxt: "^4.3.2"
+    nuxtseo-layer-devtools: ^5.3.12
+    scule: "^1.3.0"
+    tailwindcss: "^4.2.2"
+    typescript: "^6.0.3"
+    ufo: "^1.6.4"
+    valibot: "^1.3.1"
+    vitest: "^4.1.4"
+    vue-router: "^5.0.4"
+    vue-tsc: "^3.2.7"
+    vue: "^3.5.32"
     zod: "^4.4.3"
+    # keep-sorted end
 
   storybook:
+    # keep-sorted start
     "@nuxtjs/storybook": "^10.0.3"
     "@storybook/addon-a11y": "^10.6.8"
     "@storybook/addon-docs": "^10.6.8"
     eslint-plugin-storybook: "^10.6.8"
     storybook: "^10.6.8"
+    # keep-sorted end
 
   tauri:
+    # keep-sorted start
     "@tauri-apps/api": "^2.10.1"
     "@tauri-apps/plugin-barcode-scanner": "^2.4.5"
     "@tauri-apps/plugin-deep-link": "^2.4.9"
@@ -158,9 +165,10 @@ catalogs:
     "@tauri-apps/plugin-os": "^2.3.2"
     "@tauri-apps/plugin-shell": "^2.3.5"
     "@tauri-apps/plugin-store": "^2.4.2"
-    "@tauri-apps/plugin-global-shortcut": "^2.4.1"
+    # keep-sorted end
 
   tiptap:
+    # keep-sorted start
     "@tiptap/core": "^3.30.1"
     "@tiptap/extension-blockquote": "^3.30.1"
     "@tiptap/extension-bold": "^3.30.1"
@@ -184,18 +192,10 @@ catalogs:
     "@tiptap/extensions": "^3.30.1"
     "@tiptap/pm": "^3.30.1"
     "@tiptap/vue-3": "^3.30.1"
+    # keep-sorted end
 
 minimumReleaseAgeExclude:
   - "@cloudflare/workers-types@5.20261019.1"
-
-onlyBuiltDependencies:
-  - "@parcel/watcher"
-  - "@tailwindcss/oxide"
-  - better-sqlite3
-  - esbuild
-  - sharp
-  - unrs-resolver
-  - vue-demi
 
 patchedDependencies:
   # Five independent fixes; recheck all of them on each docus bump:

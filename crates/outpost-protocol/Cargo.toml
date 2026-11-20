@@ -5,18 +5,14 @@
   name          = "outpost-protocol"
   version       = "0.2.0"
   edition       = { workspace = true }
-  description   = """
-Outpost Protocol — the sync protocol for Outpost.
-"""
-  documentation = "https://docs.waypoints.so/outpost/protocol"
-  readme        = { workspace = true }
+  description   = "The sync protocol for Outpost."
+  documentation = "https://go.waypoints.so/docs/outpost-protocol"
+  readme        = "README.md"
   homepage      = { workspace = true }
-  repository    = "https://github.com/waypoints-hq/waypoints/tree/main/crates/outpost-protocol"
+  repository    = "https://go.waypoints.so/repos/outpost-protocol"
   license       = { workspace = true }
   publish       = { workspace = true }
 
-# The app's flavors, so a gate can reach this crate. Exactly one shipped
-# flavor per build.
 [features]
   development = []
   nightly     = []
