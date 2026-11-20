@@ -1,6 +1,8 @@
 <script setup lang="ts">
   import type { RichText, Chart, ChartID, LandmarkMark } from "@waypoints/domain";
 
+  definePageMeta({ layout: "app" });
+
   import { RichTextEditor } from "#components";
   import { navigateTo } from "#imports";
   import { iconName, ipc } from "#imports";

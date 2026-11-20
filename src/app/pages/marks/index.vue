@@ -5,6 +5,8 @@
   import { RichTextEditor } from "#components";
   import { navigateTo, ipc, iconName } from "#imports";
 
+  definePageMeta({ layout: "app" });
+
   const log = createLogger("marks");
 
   const landmarks = ref<LandmarkMark[]>([]);

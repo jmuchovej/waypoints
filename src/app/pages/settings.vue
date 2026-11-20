@@ -2,6 +2,8 @@
   import type { NavigationMenuItem } from "@nuxt/ui";
   import { toRichText } from "@waypoints/domain";
 
+  definePageMeta({ layout: "app" });
+
   const tabs: NavigationMenuItem[][] = [
     [
       {

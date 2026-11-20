@@ -1,4 +1,6 @@
 <script setup lang="ts">
+  definePageMeta({ layout: "app" });
+
   // TODO: implement pinned landmarks — requires a "pinned" flag or
   // a dedicated pin list stored in the territory registry / settings.
   useHead({
