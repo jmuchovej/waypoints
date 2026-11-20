@@ -28,7 +28,6 @@
   useSeoMeta({
     titleTemplate: config.seo.titleTemplate,
     ogSiteName: "Waypoints",
-    twitterCard: "summary_large_image",
   });
 </script>
 
