@@ -81,10 +81,7 @@ let
   # The same two directories `.config/mise.toml` adds through
   # `_.path`: the repo-local commands (`xtauri`, `mise-lock`, …) and the debug
   # build output, so a freshly built `xtask` is callable by name.
-  path-prefix = [
-    "${config.devenv.root}/tooling/bin"
-    "${resolved.CARGO_TARGET_DIR}/debug"
-  ];
+  path-prefix = [ "${config.devenv.root}/tooling/bin" ];
 in
 {
   imports = [
