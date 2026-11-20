@@ -52,8 +52,8 @@ verbose                 = 1
 
 [formatter.oxfmt]
   command  = "oxfmt"
-  options  = [ "-c", ".config/oxfmtrc.jsonc" ]
-  excludes = [ "website/*.md" ]
+  options  = [ "--config", ".config/oxfmt.config.ts" ]
+  excludes = [ "website/*.md", ".github/actions/*/*.yaml", ".github/workflows/*.yaml" ]
   includes = [
     "*.{css,scss}",
     "*.graphql",
