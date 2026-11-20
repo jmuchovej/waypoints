@@ -1,3 +1,5 @@
+import com.android.build.api.dsl.ApplicationExtension
+import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 import java.io.File
 import java.io.FileInputStream
 import java.util.Properties
@@ -16,8 +18,17 @@ val tauriProperties =
       }
     }
 
-val waypointsFlavor = System.getenv("WAYPOINTS_FLAVOR") ?: "stable"
-val waypointsBuild = System.getenv("WAYPOINTS_BUILD") == "1"
+val keystoreProperties = 
+  Properties().apply {
+    val keystorePath = System.getenv("ANDROID_KEYSTORE_PATH")
+    if (keystorePath != null) {
+      val propFile = File(keystorePath)
+      require(propFile.exists()) {
+        "ANDROID_KEYSTORE_PATH points at $keystorePath, which does not exist."
+      }
+      propFile.inputStream().use { load(it) }
+    }
+  }
 
 android {
   //noinspection GradleDependency
@@ -27,21 +38,12 @@ android {
   namespace = "so.waypoints"
   defaultConfig {
     manifestPlaceholders["usesCleartextTraffic"] = "false"
-    applicationId =
-        "so.waypoints" +
-            if (waypointsBuild) {
-              when (waypointsFlavor) {
-                "development" -> ".dev"
-                "preview" -> ".preview"
-                "nightly" -> ".nightly"
-                else -> ""
-              }
-            } else {
-              ""
-            }
+    applicationId = "so.waypoints"
+    
     minSdk = libs.versions.minSdk.get().toInt()
     //noinspection OldTargetApi
     targetSdk = libs.versions.targetSdk.get().toInt()
+    
     versionCode =
         (System.getenv("WAYPOINTS_BUILD_CODE")?.takeIf { it.isNotBlank() }
                 ?: tauriProperties.getProperty("tauri.android.versionCode", "1"))
@@ -57,53 +59,42 @@ android {
               val build = version.substringAfter('+', "")
               if (build.isEmpty()) release else "$release ($build)"
             } ?: tauriProperties.getProperty("tauri.android.versionName", "1.0")
-
-    resValue(
-        "string",
-        "app_name",
-        when (waypointsFlavor) {
-          "development" -> "Waypoints Development Edition"
-          "preview" -> "Waypoints Preview"
-          "nightly" -> "Waypoints Nightly"
-          else -> "Waypoints"
-        },
-    )
-    resValue(
-        "string",
-        "main_activity_title",
-        when (waypointsFlavor) {
-          "development" -> "Waypoints Development Edition"
-          "preview" -> "Waypoints Preview"
-          "nightly" -> "Waypoints Nightly"
-          else -> "Waypoints"
-        },
-    )
   }
 
-  signingConfigs {
-    create("release") {
-      val keystorePath =
-          requireNotNull(System.getenv("ANDROID_KEYSTORE_PATH")) {
-            "ANDROID_KEYSTORE_PATH is unset — run the build through " +
-                "`just tauri::build android`, which wraps it in `secretspec run`."
-          }
-      val keystorePropertiesFile = File(keystorePath)
-      require(keystorePropertiesFile.exists()) {
-        "ANDROID_KEYSTORE_PATH points at $keystorePath, which does not exist."
+  extensions.configure<ApplicationExtension> {
+    flavorDimensions.add("channel")
+    productFlavors {
+      create("development") {
+        dimension = "channel"
+        applicationIdSuffix = ".dev"
       }
+      create("preview") {
+        dimension = "channel"
+        applicationIdSuffix = ".preview"
+      }
+      create("nightly") {
+        dimension = "channel"
+        applicationIdSuffix = ".nightly"
+      }
+      create("stable") {
+        dimension = "channel"
+      }
+    }
+  }
 
-      val keystoreProperties = Properties()
-      keystoreProperties.load(FileInputStream(keystorePropertiesFile))
-      keyAlias = keystoreProperties["keyAlias"] as String
-      keyPassword = keystoreProperties["password"] as String
-      storeFile = file(keystoreProperties["storeFile"] as String)
-      storePassword = keystoreProperties["password"] as String
+  if (!keystoreProperties.isEmpty) {
+    signingConfigs {
+      create("release") {
+        keyAlias = keystoreProperties["keyAlias"] as String
+        keyPassword = keystoreProperties["password"] as String
+        storeFile = file(keystoreProperties["storeFile"] as String)
+        storePassword = keystoreProperties["password"] as String
+      }
     }
   }
 
   buildTypes {
     getByName("debug") {
-      applicationIdSuffix = ".debug"
       manifestPlaceholders["usesCleartextTraffic"] = "true"
       isDebuggable = true
       isJniDebuggable = true
@@ -117,32 +108,23 @@ android {
     }
     getByName("release") {
       isMinifyEnabled = true
+      isShrinkResources = true
       proguardFiles(
           *fileTree(".") { include("**/*.pro") }
               .plus(getDefaultProguardFile("proguard-android-optimize.txt"))
               .toList()
               .toTypedArray()
       )
-      signingConfig = signingConfigs.getByName("release")
-    }
-  }
-  sourceSets {
-    // The launcher icon is per flavor — `src/<flavor>/res` holds its adaptive
-    // icon and layers — and the Waypoints flavor is not a Gradle product
-    // flavor (those are Tauri's ABI ones), so nothing would include that
-    // directory unless it is named here. It rides on the build types rather
-    // than `main`: the flavor directories also carry copies of `main`'s
-    // values, and a build type's resources override `main`'s while a second
-    // directory on `main` itself would collide with them.
-    for (type in listOf("debug", "release")) {
-      getByName(type) { res.srcDir("src/$waypointsFlavor/res") }
+      signingConfigs.findByName("release")?.let {
+        signingConfig = it
+      }
     }
   }
   compileOptions {
     sourceCompatibility = JavaVersion.VERSION_17
     targetCompatibility = JavaVersion.VERSION_17
   }
-  kotlin { compilerOptions { jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17) } }
+  kotlin { compilerOptions { jvmTarget.set(JvmTarget.JVM_17) } }
   buildFeatures { buildConfig = true }
 }
 

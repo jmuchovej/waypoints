@@ -3,7 +3,6 @@ import org.gradle.api.DefaultTask
 import org.gradle.api.Plugin
 import org.gradle.api.Project
 import org.gradle.kotlin.dsl.configure
-import org.gradle.kotlin.dsl.get
 
 const val TASK_GROUP = "rust"
 
@@ -29,7 +28,7 @@ open class RustPlugin : Plugin<Project> {
                 ?: listOf("aarch64", "armv7", "i686", "x86_64")
 
         extensions.configure<ApplicationExtension> {
-          @Suppress("UnstableApiUsage") flavorDimensions.add("abi")
+          flavorDimensions.add("abi")
           productFlavors {
             create("universal") {
               dimension = "abi"
@@ -55,7 +54,13 @@ open class RustPlugin : Plugin<Project> {
                       description = "Build dynamic library in $profile mode for all targets"
                     }
 
-            tasks["mergeUniversal${profileCapitalized}JniLibFolders"].dependsOn(buildTask)
+            val universalTaskName = "mergeUniversal${profileCapitalized}JniLibFolders"
+            tasks.matching { 
+              it.name.equals(universalTaskName, ignoreCase = true) || 
+              it.name.equals("mergeUniversal${profileCapitalized}NativeLibs", ignoreCase = true) 
+            }.configureEach {
+              dependsOn(buildTask)
+            }
 
             for (targetPair in targetsList.withIndex()) {
               val targetName = targetPair.value
@@ -76,9 +81,14 @@ open class RustPlugin : Plugin<Project> {
                       }
 
               buildTask.dependsOn(targetBuildTask)
-              tasks["merge$targetArchCapitalized${profileCapitalized}JniLibFolders"].dependsOn(
-                  targetBuildTask
-              )
+
+              val archTaskName = "merge$targetArchCapitalized${profileCapitalized}JniLibFolders"
+              tasks.matching { 
+                it.name.equals(archTaskName, ignoreCase = true) || 
+                it.name.equals("merge$targetArchCapitalized${profileCapitalized}NativeLibs", ignoreCase = true) 
+              }.configureEach {
+                dependsOn(targetBuildTask)
+              }
             }
           }
         }
