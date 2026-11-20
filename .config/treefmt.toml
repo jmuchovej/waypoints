@@ -52,7 +52,7 @@ verbose                 = 1
 
 [formatter.oxfmt]
   command  = "oxfmt"
-  options  = [ "-c", ".config/oxfmtrc.jsonc" ]
+  options  = [ "--config", ".config/oxfmt.config.ts" ]
   excludes = [ "website/*.md" ]
   includes = [
     "*.{css,scss}",

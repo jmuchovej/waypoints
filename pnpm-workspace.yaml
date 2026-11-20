@@ -210,3 +210,7 @@ patchedDependencies:
   # silently fell back to '/'. Rewritten against the adapter. Drop on any bump
   # that fixes it upstream.
   nuxtseo-layer-devtools@5.3.12: tooling/patches/nuxtseo-layer-devtools@5.3.12.patch
+
+catalog:
+  oxfmt: ^0.79.0
+  oxlint: ^1.94.0

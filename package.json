@@ -1,6 +1,10 @@
 {
   "$schema": "https://www.schemastore.org/package.json",
   "private": true,
+  "devDependencies": {
+    "oxfmt": "catalog:",
+    "oxlint": "catalog:"
+  },
   "devEngines": {
     "packageManager": {
       "name": "pnpm",
