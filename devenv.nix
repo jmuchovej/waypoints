@@ -230,6 +230,11 @@
         package = pkgs.nushell;
         spec = "aqua:nushell/nushell";
       };
+      nufmt = {
+        package = pkgs.nufmt;
+        spec = "aqua:nushell/nufmt";
+        envs = [ "devtools" ];
+      };
       cargo-deny = {
         package = pkgs.cargo-deny;
         spec = "aqua:EmbarkStudios/cargo-deny";
