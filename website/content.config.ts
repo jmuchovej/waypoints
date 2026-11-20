@@ -8,8 +8,8 @@ import { join } from "pathe";
 import { z } from "zod";
 
 import type { PageCollections } from "./app/types";
-import { DistributionSchema } from "./app/utils/releases";
 import { ChannelSchema, ReleaseSchema } from "./shared/types";
+import { DistributionSchema } from "./shared/utils/releases";
 
 const { options } = useNuxt();
 const cwd = join(options.rootDir, "content");

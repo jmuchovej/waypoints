@@ -3,6 +3,8 @@
 
 import type { NavigationMenuItem } from "@nuxt/ui";
 
+import type { Channel, CurrentRelease } from "#shared/utils/releases";
+
 interface UnghRelease {
   id: number;
   tag: string;
@@ -23,8 +25,6 @@ export interface Release {
   prerelease: boolean;
   markdown: string;
 }
-
-import type { Channel, CurrentRelease } from "#shared/utils/releases";
 
 export function useReleases(channel: MaybeRef<Channel>) {
   const appConfig = useAppConfig();

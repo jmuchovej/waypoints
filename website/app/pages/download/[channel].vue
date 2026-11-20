@@ -6,10 +6,9 @@
 <script setup lang="ts">
   import { upperFirst } from "scule";
 
-  import { type Channel, isChannel } from "#shared/utils/releases";
+  import { DISTRIBUTIONS, type Channel, isChannel } from "#shared/utils/releases";
   import { useChannels } from "~/composables/useChannels";
   import { useReleases } from "~/composables/useReleases";
-  import { DISTRIBUTIONS } from "~/utils/releases";
 
   const route = useRoute();
   const channel = computed(() => route.params.channel as Channel);
