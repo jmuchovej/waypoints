@@ -3,6 +3,12 @@
 productName = "Waypoints Development Edition"
 identifier  = "so.waypoints.dev"
 
+[build.beforeBuildCommand]
+  script = "just app::generate development"
+
+[build.beforeDevCommand]
+  script = "just app::dev development"
+
 [plugins.updater]
   endpoints = []
 

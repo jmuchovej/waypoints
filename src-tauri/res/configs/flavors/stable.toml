@@ -3,6 +3,12 @@
 productName = "Waypoints"
 identifier  = "so.waypoints"
 
+[build.beforeBuildCommand]
+  script = "just app::generate stable"
+
+[build.beforeDevCommand]
+  script = "just app::dev stable"
+
 [plugins.updater]
   endpoints = [ "https://waypoints.so/api/v1/update/stable.json" ]
 
