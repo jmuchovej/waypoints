@@ -7,7 +7,11 @@
   import { usePage, usePageSurround } from "~/composables/usePage";
   import type { SitePage } from "~/types";
 
-  const { page } = await usePage("site", { type: "article", ogImage: "Pages.takumi" });
+  const route = useRoute();
+  const { page } = await usePage("site", {
+    type: route.path === "/" ? "website" : "article",
+    ogImage: "Pages.takumi",
+  });
   const { data: surround } = await usePageSurround("site");
 
   const theme = {
