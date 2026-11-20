@@ -22,7 +22,11 @@ const tauriModules = [
     prefix: "WebviewWindow",
     importPath: "@tauri-apps/api/webviewWindow",
   },
-  { module: tauriShell, prefix: "Shell", importPath: "@tauri-apps/plugin-shell" },
+  {
+    module: tauriShell,
+    prefix: "Shell",
+    importPath: "@tauri-apps/plugin-shell",
+  },
   { module: tauriOs, prefix: "Os", importPath: "@tauri-apps/plugin-os" },
   {
     module: tauriNotification,
@@ -30,8 +34,16 @@ const tauriModules = [
     importPath: "@tauri-apps/plugin-notification",
   },
   { module: tauriFs, prefix: "Fs", importPath: "@tauri-apps/plugin-fs" },
-  { module: tauriDialog, prefix: "Dialog", importPath: "@tauri-apps/plugin-dialog" },
-  { module: tauriStore, prefix: "Store", importPath: "@tauri-apps/plugin-store" },
+  {
+    module: tauriDialog,
+    prefix: "Dialog",
+    importPath: "@tauri-apps/plugin-dialog",
+  },
+  {
+    module: tauriStore,
+    prefix: "Store",
+    importPath: "@tauri-apps/plugin-store",
+  },
 ];
 
 export interface ModuleOptions {

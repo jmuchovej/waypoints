@@ -16,10 +16,10 @@
    * renders as a broken link.
    *
    * TODO: Distinguish soft-deleted (trashed) marks from hard-deleted — show
-   *       muted/struck-through styling instead of a broken link.
-   * TODO: Distinguish archived marks — separate visual treatment.
-   * TODO: Consider preventing hard deletion when inbound mention references
-   *       exist, or at least surfacing a warning.
+   * muted/struck-through styling instead of a broken link. TODO: Distinguish
+   * archived marks — separate visual treatment. TODO: Consider preventing hard
+   * deletion when inbound mention references exist, or at least surfacing a
+   * warning.
    */
   type MentionData = { id: string; mark?: Mark };
 

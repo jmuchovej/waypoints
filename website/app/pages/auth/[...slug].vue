@@ -64,7 +64,10 @@
       ? v.object({
           name: v.pipe(v.string(), v.nonEmpty("Name is required")),
           email: v.pipe(v.string(), v.email("Invalid email")),
-          password: v.pipe(v.string(), v.minLength(8, "Must be at least 8 characters")),
+          password: v.pipe(
+            v.string(),
+            v.minLength(8, "Must be at least 8 characters"),
+          ),
         })
       : v.object({
           email: v.pipe(v.string(), v.email("Invalid email")),
@@ -119,11 +122,15 @@
           <p class="text-muted text-center text-sm">
             <template v-if="isSignUp">
               Already have an account?
-              <NuxtLink to="/auth/login" class="text-primary hover:underline">Sign in</NuxtLink>
+              <NuxtLink to="/auth/login" class="text-primary hover:underline"
+                >Sign in</NuxtLink
+              >
             </template>
             <template v-else>
               Don't have an account?
-              <NuxtLink to="/auth/signup" class="text-primary hover:underline">Sign up</NuxtLink>
+              <NuxtLink to="/auth/signup" class="text-primary hover:underline"
+                >Sign up</NuxtLink
+              >
             </template>
           </p>
         </template>

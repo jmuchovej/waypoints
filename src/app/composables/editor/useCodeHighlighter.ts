@@ -1,7 +1,11 @@
 // SPDX-FileCopyrightText: 2026 John Muchovej
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import { createHighlighter, type Highlighter, type BundledLanguage } from "shiki";
+import {
+  createHighlighter,
+  type Highlighter,
+  type BundledLanguage,
+} from "shiki";
 import { ref, watch, type Ref } from "vue";
 
 let highlighterPromise: Promise<Highlighter> | null = null;
@@ -46,7 +50,9 @@ export function useCodeHighlighter(code: Ref<string>, language: Ref<string>) {
         }
       }
 
-      const effectiveLang = highlighter.getLoadedLanguages().includes(lang as BundledLanguage)
+      const effectiveLang = highlighter
+        .getLoadedLanguages()
+        .includes(lang as BundledLanguage)
         ? lang
         : "text";
 
@@ -59,7 +65,10 @@ export function useCodeHighlighter(code: Ref<string>, language: Ref<string>) {
       });
     } catch {
       // Fallback: render as plain text
-      const escaped = raw.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+      const escaped = raw
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;");
       html.value = `<pre><code>${escaped}</code></pre>`;
     } finally {
       loading.value = false;

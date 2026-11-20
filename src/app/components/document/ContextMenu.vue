@@ -22,7 +22,11 @@
     type ContentKind,
   } from "@waypoints/domain";
 
-  import { ipc, BlockOrchestratorKey, type OrchestratorContext } from "#imports";
+  import {
+    ipc,
+    BlockOrchestratorKey,
+    type OrchestratorContext,
+  } from "#imports";
 
   const COLORS: Color[] = [
     "default",
@@ -46,7 +50,9 @@
 
   const orchestrator = inject<OrchestratorContext>(BlockOrchestratorKey);
 
-  const block = computed(() => orchestrator?.blocks.value.find((b) => b.id === props.blockId));
+  const block = computed(() =>
+    orchestrator?.blocks.value.find((b) => b.id === props.blockId),
+  );
 
   const currentType = computed(() => {
     const data = block.value?.data;
@@ -97,7 +103,8 @@
   function convertTo(type: ContentKind) {
     if (!block.value) return;
     const data = block.value.data;
-    const rt = isContent(data) && "rich_text" in data ? data.rich_text : undefined;
+    const rt =
+      isContent(data) && "rich_text" in data ? data.rich_text : undefined;
     const converter = ContentConverters[type];
     if (converter) {
       orchestrator?.onChangeBlockType(props.blockId, converter(rt));
@@ -113,7 +120,9 @@
       const result = await ipc.editor.createAfter(
         props.blockId,
         parentId,
-        contentData(block.value.data.mark === "content" ? block.value.data : undefined),
+        contentData(
+          block.value.data.mark === "content" ? block.value.data : undefined,
+        ),
         orchestrator.landmarkID.value,
       );
       orchestrator.blocks.value = result.blocks;
@@ -203,7 +212,9 @@
       const colorChildren: DropdownMenuItem[] = COLORS.map((c) => ({
         label: colorLabel(c),
         type: "checkbox" as const,
-        checked: currentThemeColor.value === c || (c === "default" && !currentThemeColor.value),
+        checked:
+          currentThemeColor.value === c
+          || (c === "default" && !currentThemeColor.value),
         // `color` carries the domain theme color for the swatch slot (read back as
         // `Color`); it intentionally does not map to Nuxt UI's color union.
         color: c as unknown as DropdownMenuItem["color"],
@@ -239,7 +250,11 @@
 
     <template #item-leading="{ item }">
       <span
-        v-if="item.color && typeof item.color === 'string' && COLORS.includes(item.color as Color)"
+        v-if="
+          item.color
+          && typeof item.color === 'string'
+          && COLORS.includes(item.color as Color)
+        "
         class="size-3 shrink-0 rounded-sm border border-(--theme-border) bg-(--theme-bg)"
         :data-theme="item.color" />
     </template>

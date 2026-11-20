@@ -4,7 +4,13 @@
 -->
 
 <script setup lang="ts">
-  import { ipc, createLogger, isNativeScanPlatform, nativeScan, cancelNativeScan } from "#imports";
+  import {
+    ipc,
+    createLogger,
+    isNativeScanPlatform,
+    nativeScan,
+    cancelNativeScan,
+  } from "#imports";
   import { buildEmergencyKit, saveEmergencyKit } from "~/utils/emergency-kit";
 
   const logger = createLogger("SyncIdentitySetup");
@@ -86,9 +92,11 @@
     await submitSetupCode(phraseInput.value);
   }
 
-  /** One entry point for anything a scan, paste, or link hands us — the
-   * Rust engine classifies and dispatches, so a phrase pasted into the
-   * pairing box (or a pairing code into the recovery box) still works. */
+  /**
+   * One entry point for anything a scan, paste, or link hands us — the Rust
+   * engine classifies and dispatches, so a phrase pasted into the pairing box
+   * (or a pairing code into the recovery box) still works.
+   */
   async function submitSetupCode(input: string) {
     error.value = null;
     busy.value = true;
@@ -161,7 +169,10 @@
   // auto-submit an identity adoption. Watched rather than read once: the
   // handler waits for the first render, so a link that launched the app — or
   // one that arrives while onboarding is already showing — lands after mount.
-  const pendingCode = useState<string | null>("sync-pending-setup-code", () => null);
+  const pendingCode = useState<string | null>(
+    "sync-pending-setup-code",
+    () => null,
+  );
   watch(
     pendingCode,
     async (code) => {
@@ -195,8 +206,9 @@
     <!-- choose -->
     <template v-if="mode === 'choose'">
       <p class="text-muted text-center text-sm">
-        Waypoints syncs through an <span class="text-primary">identity</span> that lives only on
-        your devices — no account, no server-side login.
+        Waypoints syncs through an
+        <span class="text-primary">identity</span> that lives only on your
+        devices — no account, no server-side login.
       </p>
 
       <div class="grid w-full grid-cols-1 gap-4 sm:grid-cols-2">
@@ -229,8 +241,9 @@
     <!-- create: reveal + confirm backup -->
     <template v-else-if="mode === 'create' && mnemonic">
       <p class="text-muted text-center text-sm">
-        This recovery phrase <span class="text-highlighted">is</span> your identity. Write it down
-        and keep it safe — it is the only backup, and it can never be shown to anyone else.
+        This recovery phrase <span class="text-highlighted">is</span> your
+        identity. Write it down and keep it safe — it is the only backup, and it
+        can never be shown to anyone else.
       </p>
 
       <SyncMnemonicWords :phrase="mnemonic" />
@@ -244,7 +257,9 @@
         :loading="kitBusy"
         @click="downloadKit" />
 
-      <UCheckbox v-model="backedUp" label="I've written down my recovery phrase" />
+      <UCheckbox
+        v-model="backedUp"
+        label="I've written down my recovery phrase" />
 
       <UButton
         class="w-full justify-center"
@@ -289,8 +304,9 @@
     <template v-else-if="mode === 'pair'">
       <p class="text-muted text-center text-sm">
         On a device that's already set up, open
-        <span class="text-highlighted">Settings → Sync → Add device</span> and paste the pairing
-        code here. Pairing brings over your identity, your Territory, and your Station.
+        <span class="text-highlighted">Settings → Sync → Add device</span> and
+        paste the pairing code here. Pairing brings over your identity, your
+        Territory, and your Station.
       </p>
 
       <UTextarea
@@ -336,7 +352,11 @@
         <p class="rounded-full bg-black/60 px-4 py-1.5 text-sm text-white">
           Point the camera at a setup code
         </p>
-        <UButton label="Cancel" color="neutral" variant="solid" @click="abortScan" />
+        <UButton
+          label="Cancel"
+          color="neutral"
+          variant="solid"
+          @click="abortScan" />
       </div>
     </Teleport>
   </div>

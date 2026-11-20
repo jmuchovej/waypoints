@@ -20,9 +20,11 @@ export interface ReleaseTarget {
   os: string;
   arch: string;
   extensions: string[];
-  /** Extension → SHA-256 hex of every file the target published, updater
+  /**
+   * Extension → SHA-256 hex of every file the target published, updater
    * payloads and signatures included. Absent from manifests written before
-   * digests were recorded. */
+   * digests were recorded.
+   */
   digests?: Record<string, string>;
 }
 
@@ -37,8 +39,8 @@ export const REQUIRED_TARGETS: ReleaseTarget[] = [
 
 /**
  * The subset with an actual download path. Mobile ships through its own app
- * store and is archived in the bucket without ever being linked here — see
- * the design's "Published formats are the bundler's installers" decision.
+ * store and is archived in the bucket without ever being linked here — see the
+ * design's "Published formats are the bundler's installers" decision.
  */
 export const DOWNLOADABLE_TARGETS = REQUIRED_TARGETS.filter((target) =>
   ["macos", "linux", "windows"].includes(target.os),
@@ -59,15 +61,15 @@ export interface UpdaterTarget {
 }
 
 /**
- * Tauri's own updater target spellings, each mapped to our `{os, arch}` and
- * the payload it installs — mirrors `Platform::updater_extensions`. Linux
- * and Windows sign the installer in place, so the payload is the file
- * already published; macOS's updater cannot consume a `.dmg`, so its payload
- * is the separate `.app.tar.gz`.
+ * Tauri's own updater target spellings, each mapped to our `{os, arch}` and the
+ * payload it installs — mirrors `Platform::updater_extensions`. Linux and
+ * Windows sign the installer in place, so the payload is the file already
+ * published; macOS's updater cannot consume a `.dmg`, so its payload is the
+ * separate `.app.tar.gz`.
  *
  * An app installed from a deb or rpm asks for `{os}-{arch}-{bundle_type}`
- * before the bare `{os}-{arch}`, and refuses a payload of any other format,
- * so each Linux installer has its own entry. The bare `linux-x86_64` is the
+ * before the bare `{os}-{arch}`, and refuses a payload of any other format, so
+ * each Linux installer has its own entry. The bare `linux-x86_64` is the
  * AppImage.
  */
 export const TAURI_UPDATER_TARGETS: Record<string, UpdaterTarget> = {
@@ -77,16 +79,36 @@ export const TAURI_UPDATER_TARGETS: Record<string, UpdaterTarget> = {
     payload: "app.tar.gz",
     signature: "app.tar.gz.sig",
   },
-  "linux-x86_64": { os: "linux", arch: "amd64", payload: "AppImage", signature: "AppImage.sig" },
-  "linux-x86_64-deb": { os: "linux", arch: "amd64", payload: "deb", signature: "deb.sig" },
-  "linux-x86_64-rpm": { os: "linux", arch: "amd64", payload: "rpm", signature: "rpm.sig" },
-  "windows-x86_64": { os: "windows", arch: "amd64", payload: "exe", signature: "exe.sig" },
+  "linux-x86_64": {
+    os: "linux",
+    arch: "amd64",
+    payload: "AppImage",
+    signature: "AppImage.sig",
+  },
+  "linux-x86_64-deb": {
+    os: "linux",
+    arch: "amd64",
+    payload: "deb",
+    signature: "deb.sig",
+  },
+  "linux-x86_64-rpm": {
+    os: "linux",
+    arch: "amd64",
+    payload: "rpm",
+    signature: "rpm.sig",
+  },
+  "windows-x86_64": {
+    os: "windows",
+    arch: "amd64",
+    payload: "exe",
+    signature: "exe.sig",
+  },
 };
 
 /**
- * Classifies a version string into the channel its tag grammar names —
- * mirrors `release_plan::channel_of`. Preview and nightly are both
- * pre-releases, so the suffix has to be matched, most specific first.
+ * Classifies a version string into the channel its tag grammar names — mirrors
+ * `release_plan::channel_of`. Preview and nightly are both pre-releases, so the
+ * suffix has to be matched, most specific first.
  */
 export function channelOf(version: string): Channel {
   if (/-nightly\./.test(version)) return "nightly";
@@ -107,11 +129,10 @@ export function manifestKey(channel: Channel): string {
 
 /**
  * The store key for one artifact, in the same
- * `{channel}/{series}/{os}/{arch}/waypoints-{version}.{ext}` shape the
- * uploader writes. Fails closed on a channel/version mismatch rather than
- * filing — or reading — under the wrong prefix, the same rule the uploader
- * and the download routes both follow; see the design's "Channel leads the
- * key" decision.
+ * `{channel}/{series}/{os}/{arch}/waypoints-{version}.{ext}` shape the uploader
+ * writes. Fails closed on a channel/version mismatch rather than filing — or
+ * reading — under the wrong prefix, the same rule the uploader and the download
+ * routes both follow; see the design's "Channel leads the key" decision.
  */
 export function objectKey(
   channel: Channel,
@@ -122,26 +143,33 @@ export function objectKey(
 ): string {
   const actual = channelOf(version);
   if (actual !== channel) {
-    throw new Error(`version ${version} names channel ${actual}, not ${channel}`);
+    throw new Error(
+      `version ${version} names channel ${actual}, not ${channel}`,
+    );
   }
   return `${channel}/${seriesOf(version)}/${os}/${arch}/waypoints-${version}.${extension}`;
 }
 
-/** Every extension an object key can end in, longest first so a suffix
- * match never stops at a shorter extension nested inside a longer one
- * (`app.tar.gz.sig` before `sig`, `AppImage.sig` before `AppImage`). */
+/**
+ * Every extension an object key can end in, longest first so a suffix match
+ * never stops at a shorter extension nested inside a longer one
+ * (`app.tar.gz.sig` before `sig`, `AppImage.sig` before `AppImage`).
+ */
 const KNOWN_EXTENSIONS = [
   ...new Set([
     ...REQUIRED_TARGETS.flatMap((target) => target.extensions),
-    ...Object.values(TAURI_UPDATER_TARGETS).flatMap((target) => [target.payload, target.signature]),
+    ...Object.values(TAURI_UPDATER_TARGETS).flatMap((target) => [
+      target.payload,
+      target.signature,
+    ]),
   ]),
 ].sort((a, b) => b.length - a.length);
 
 /**
  * Recovers the version named by one object key's filename — the inverse of
- * `objectKey`, used to enumerate what the bucket holds rather than to
- * derive a key the uploader already wrote. `null` for a key this scheme
- * did not produce.
+ * `objectKey`, used to enumerate what the bucket holds rather than to derive a
+ * key the uploader already wrote. `null` for a key this scheme did not
+ * produce.
  */
 export function versionFromKey(key: string): string | null {
   const filename = key.slice(key.lastIndexOf("/") + 1);
@@ -162,8 +190,10 @@ export interface ReleaseManifest {
   targets: ReleaseTarget[];
 }
 
-/** The channel's current version and its display metadata — the light read
- * the download page's heading needs, distinct from a full enumeration. */
+/**
+ * The channel's current version and its display metadata — the light read the
+ * download page's heading needs, distinct from a full enumeration.
+ */
 export interface CurrentRelease {
   tag: string;
   title: string;
@@ -171,17 +201,24 @@ export interface CurrentRelease {
 }
 
 /**
- * The versionless alias URL a download link points at: a mutable pointer
- * in front of the immutable, fully-versioned URL. See the design's `latest`
+ * The versionless alias URL a download link points at: a mutable pointer in
+ * front of the immutable, fully-versioned URL. See the design's `latest`
  * decision — the saved filename never names the alias, only the resolved
  * version it redirects to.
  */
-export function latestUrl(channel: Channel, os: string, arch: string, extension: string): string {
+export function latestUrl(
+  channel: Channel,
+  os: string,
+  arch: string,
+  extension: string,
+): string {
   return `/api/v1/releases/${channel}/latest/${os}/${arch}/waypoints-latest.${extension}`;
 }
 
-/** The fully-versioned URL a `latest` alias redirects to — the store key
- * itself, mounted under the download route's prefix. */
+/**
+ * The fully-versioned URL a `latest` alias redirects to — the store key itself,
+ * mounted under the download route's prefix.
+ */
 export function versionedUrl(
   channel: Channel,
   version: string,
@@ -193,12 +230,11 @@ export function versionedUrl(
 }
 
 /**
- * Orders versions newest-first. Semver precedence in full is more than
- * this needs: numeric major/minor/patch decide almost every real
- * comparison, and the rest (the prerelease) is compared as plain text,
- * which is right for a nightly's fixed-width date and wrong only for cases
- * this project's tag grammar doesn't produce (e.g. `-pre.9` sorting before
- * `-pre.10`).
+ * Orders versions newest-first. Semver precedence in full is more than this
+ * needs: numeric major/minor/patch decide almost every real comparison, and the
+ * rest (the prerelease) is compared as plain text, which is right for a
+ * nightly's fixed-width date and wrong only for cases this project's tag
+ * grammar doesn't produce (e.g. `-pre.9` sorting before `-pre.10`).
  */
 export function compareVersionsDescending(a: string, b: string): number {
   const parse = (version: string) => {

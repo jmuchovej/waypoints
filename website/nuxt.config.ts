@@ -243,7 +243,10 @@ export default defineNuxtConfig({
       type: "Organization",
       name: "Waypoints",
       logo: "/favicon.svg",
-      sameAs: ["https://github.com/waypoints-hq", "https://bsky.app/profile/waypoints.so"],
+      sameAs: [
+        "https://github.com/waypoints-hq",
+        "https://bsky.app/profile/waypoints.so",
+      ],
     },
   },
 });

@@ -16,8 +16,8 @@
   const props = defineProps<TextSegmentProps>();
 
   /**
-   * Build a nested VNode tree: outermost mark wraps the next, etc.
-   * Final leaf is a text node.
+   * Build a nested VNode tree: outermost mark wraps the next, etc. Final leaf
+   * is a text node.
    */
   function renderSegment() {
     const marks = props.segment.marks ?? [];

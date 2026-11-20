@@ -97,7 +97,8 @@
   const statusLabel = computed(() => {
     if (!station.value?.configured) return "Not configured";
     if (!station.value.reachable) return "Unreachable";
-    if (!station.value.servesTerritory) return "Reachable — territory not served";
+    if (!station.value.servesTerritory)
+      return "Reachable — territory not served";
     return `Connected · ${station.value.latencyMs}ms`;
   });
 
@@ -133,10 +134,14 @@
           :loading="pinging"
           aria-label="Ping station"
           @click="ping" />
-        <span v-if="station?.error" class="text-error truncate text-xs">{{ station.error }}</span>
+        <span v-if="station?.error" class="text-error truncate text-xs">{{
+          station.error
+        }}</span>
       </div>
 
-      <p v-if="status?.stationAddr && !editing" class="text-dimmed truncate font-mono text-xs">
+      <p
+        v-if="status?.stationAddr && !editing"
+        class="text-dimmed truncate font-mono text-xs">
         {{ status.stationAddr }}
       </p>
 

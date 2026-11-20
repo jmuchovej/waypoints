@@ -20,7 +20,9 @@
   const props = defineProps<URLReadingProps>();
   const emit = defineEmits<URLReadingEmits>();
 
-  const localValue = ref<string>(props.value?.type === "url" ? props.value.value : "");
+  const localValue = ref<string>(
+    props.value?.type === "url" ? props.value.value : "",
+  );
 
   watch(
     () => props.value,

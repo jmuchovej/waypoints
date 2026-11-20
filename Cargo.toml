@@ -229,6 +229,16 @@
     # TODO: figure out how to _only_ allow this in development!
     unused          = { level = "allow", priority = -1 }
 
+[profile.dev]
+  incremental = true  # Compile your binary in smaller steps.
+
+[profile.release]
+  opt-level     = "s"      # Prioritizes small binary size. Use `3` if you prefer speed.
+  strip         = true     # Ensures debug symbols are removed.
+  lto           = true     # Enables link-time-optimizations.
+  panic         = "abort"  # Higher performance by disabling panic handlers.
+  codegen-units = 1        # Allows LLVM to perform better optimization.
+
 [patch.crates-io]
   # Local fork of specta-macros 2.0.0-rc.25: upstream's derive eagerly parses every
   # list-attribute (incl. foreign ones like derive_more `#[display]` / typed_builder
@@ -241,13 +251,3 @@
   # The patch teaches `variant_repr_already_rewritten` to recognise that shape.
   # Drop once upstream ships a fix.
   specta-serde  = { path = "tooling/patches/specta-serde" }
-
-[profile.dev]
-  incremental = true  # Compile your binary in smaller steps.
-
-[profile.release]
-  opt-level     = "s"      # Prioritizes small binary size. Use `3` if you prefer speed.
-  strip         = true     # Ensures debug symbols are removed.
-  lto           = true     # Enables link-time-optimizations.
-  panic         = "abort"  # Higher performance by disabling panic handlers.
-  codegen-units = 1        # Allows LLVM to perform better optimization.

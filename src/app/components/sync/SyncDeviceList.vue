@@ -81,16 +81,27 @@
 
       <template v-if="devices">
         <div v-if="mine.length" class="divide-default flex flex-col divide-y">
-          <div v-for="device in mine" :key="device.deviceKey" class="flex items-center gap-3 py-3">
+          <div
+            v-for="device in mine"
+            :key="device.deviceKey"
+            class="flex items-center gap-3 py-3">
             <UIcon
-              :name="device.thisDevice ? 'i-lucide-monitor-check' : 'i-lucide-monitor-smartphone'"
+              :name="
+                device.thisDevice
+                  ? 'i-lucide-monitor-check'
+                  : 'i-lucide-monitor-smartphone'
+              "
               class="text-muted size-5 shrink-0" />
             <div class="flex min-w-0 flex-col">
               <span class="text-highlighted truncate font-mono text-sm">
                 {{ shortKey(device.deviceKey) }}
-                <span v-if="device.thisDevice" class="text-primary font-sans">(this device)</span>
+                <span v-if="device.thisDevice" class="text-primary font-sans"
+                  >(this device)</span
+                >
               </span>
-              <span class="text-dimmed text-xs">{{ lastSeenLabel(device) }}</span>
+              <span class="text-dimmed text-xs">{{
+                lastSeenLabel(device)
+              }}</span>
             </div>
             <UBadge
               class="ms-auto shrink-0"
@@ -131,7 +142,9 @@
         </template>
       </template>
 
-      <div v-else-if="loading" class="text-muted flex items-center gap-2 py-2 text-sm">
+      <div
+        v-else-if="loading"
+        class="text-muted flex items-center gap-2 py-2 text-sm">
         <UIcon name="i-lucide-loader-circle" class="size-4 animate-spin" />
         Asking the Station…
       </div>

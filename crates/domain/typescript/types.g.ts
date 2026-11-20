@@ -5,16 +5,16 @@
 export type AccountID = string;
 
 /**
- *  Base-36 encoded identifier newtype. (Currently 4-character limit.)
+ * Base-36 encoded identifier newtype. (Currently 4-character limit.)
  *
- *  This is the core type that [`ChartID`], [`FeatureID`], and [`GlyphID`] wrap.
+ * This is the core type that [`ChartID`], [`FeatureID`], and [`GlyphID`] wrap.
  */
 export type Base36ID = string;
 
 /**
- *  Visual theme for a content block. Applies both ink (foreground) and
- *  surface (background) styling from the selected color. Independent
- *  ink/surface control is handled at the inline mark level.
+ * Visual theme for a content block. Applies both ink (foreground) and surface
+ * (background) styling from the selected color. Independent ink/surface control
+ * is handled at the inline mark level.
  */
 export type BlockTheme = {
   color: Color;
@@ -23,63 +23,64 @@ export type BlockTheme = {
 export type Chart = Chart_Serialize;
 
 /**
- *  Unique identifier for a [`Chart`][C].
+ * Unique identifier for a [`Chart`][C].
  *
- *  [ChartIDs][`ChartID`] are 4-character base-36 identifiers for custom [`Charts`][C],
- *  or special `"builtin.*"` identifiers for built-in chart types.
+ * [ChartIDs][`ChartID`] are 4-character base-36 identifiers for custom
+ * [`Charts`][C], or special `"builtin.*"` identifiers for built-in chart
+ * types.
  *
- *  [C]: super::Chart
+ * [C]: super::Chart
  */
 export type ChartID = string;
 
 export type Chart_Deserialize = {
   /**
-   *  A unique identifier for the [`Chart`]. This is more thoroughly detailed in
-   *  [`ChartID`], but the aim here is to have a compact, unique identifier that allows
-   *  Waypoints to reference [`Charts`][Chart] in a way that's not contingent names
-   *  (which a user could arbitrarily change).
+   * A unique identifier for the [`Chart`]. This is more thoroughly detailed in
+   * [`ChartID`], but the aim here is to have a compact, unique identifier that
+   * allows Waypoints to reference [`Charts`][Chart] in a way that's not
+   * contingent names (which a user could arbitrarily change).
    */
   id: ChartID;
-  /**  A human-readable name for the [`Chart`]. */
+  /** A human-readable name for the [`Chart`]. */
   name: string;
-  /**  A brief description of the [`Chart`]. */
+  /** A brief description of the [`Chart`]. */
   description: string | null;
-  /**  A [`Icon`] that should be associated with the [`Chart`]. */
+  /** A [`Icon`] that should be associated with the [`Chart`]. */
   icon: Icon_Deserialize | null;
   /**
-   *  A mapping of [`FeatureIDs`][`FeatureID`] to [`Feature`] definitions. This describes
-   *  the properties that each [`Chart`] should have.
+   * A mapping of [`FeatureIDs`][`FeatureID`] to [`Feature`] definitions. This
+   * describes the properties that each [`Chart`] should have.
    */
   features: { [key in FeatureID]: Feature_Deserialize };
   /**
-   *  Schema-less extra properties. Keys matching `^[0-9a-z]{4}$` are reserved
-   *  as [`FeatureID`] slots; namespaced (reverse-DNS) keys cannot collide.
+   * Schema-less extra properties. Keys matching `^[0-9a-z]{4}$` are reserved as
+   * [`FeatureID`] slots; namespaced (reverse-DNS) keys cannot collide.
    */
   extra: unknown | null;
 };
 
 export type Chart_Serialize = {
   /**
-   *  A unique identifier for the [`Chart`]. This is more thoroughly detailed in
-   *  [`ChartID`], but the aim here is to have a compact, unique identifier that allows
-   *  Waypoints to reference [`Charts`][Chart] in a way that's not contingent names
-   *  (which a user could arbitrarily change).
+   * A unique identifier for the [`Chart`]. This is more thoroughly detailed in
+   * [`ChartID`], but the aim here is to have a compact, unique identifier that
+   * allows Waypoints to reference [`Charts`][Chart] in a way that's not
+   * contingent names (which a user could arbitrarily change).
    */
   id: ChartID;
-  /**  A human-readable name for the [`Chart`]. */
+  /** A human-readable name for the [`Chart`]. */
   name: string;
-  /**  A brief description of the [`Chart`]. */
+  /** A brief description of the [`Chart`]. */
   description: string | null;
-  /**  A [`Icon`] that should be associated with the [`Chart`]. */
+  /** A [`Icon`] that should be associated with the [`Chart`]. */
   icon: Icon_Serialize | null;
   /**
-   *  A mapping of [`FeatureIDs`][`FeatureID`] to [`Feature`] definitions. This describes
-   *  the properties that each [`Chart`] should have.
+   * A mapping of [`FeatureIDs`][`FeatureID`] to [`Feature`] definitions. This
+   * describes the properties that each [`Chart`] should have.
    */
   features: { [key in FeatureID]: Feature_Serialize };
   /**
-   *  Schema-less extra properties. Keys matching `^[0-9a-z]{4}$` are reserved
-   *  as [`FeatureID`] slots; namespaced (reverse-DNS) keys cannot collide.
+   * Schema-less extra properties. Keys matching `^[0-9a-z]{4}$` are reserved as
+   * [`FeatureID`] slots; namespaced (reverse-DNS) keys cannot collide.
    */
   extra: unknown | null;
 };
@@ -97,18 +98,22 @@ export type Color =
   | "red";
 
 /**
- *  Content blocks - the actual content pieces users work with.
- *  These are "dumb" blocks with minimal built-in properties.
+ * Content blocks - the actual content pieces users work with. These are "dumb"
+ * blocks with minimal built-in properties.
  */
 export type Content = Content_Serialize;
 
 /**
- *  Content blocks - the actual content pieces users work with.
- *  These are "dumb" blocks with minimal built-in properties.
+ * Content blocks - the actual content pieces users work with. These are "dumb"
+ * blocks with minimal built-in properties.
  */
 export type Content_Deserialize =
-  /**  The base paragraph (the most common form of content) */
-  | ({ type: "paragraph"; rich_text: RichText_Deserialize; theme?: BlockTheme | null } & {
+  /** The base paragraph (the most common form of content) */
+  | ({
+      type: "paragraph";
+      rich_text: RichText_Deserialize;
+      theme?: BlockTheme | null;
+    } & {
       cells?: never;
       col_colors?: never;
       col_header?: never;
@@ -125,8 +130,12 @@ export type Content_Deserialize =
       row_header?: never;
       row_size?: never;
     })
-  /**  Level 1 Heading */
-  | ({ type: "heading-1"; rich_text: RichText_Deserialize; theme?: BlockTheme | null } & {
+  /** Level 1 Heading */
+  | ({
+      type: "heading-1";
+      rich_text: RichText_Deserialize;
+      theme?: BlockTheme | null;
+    } & {
       cells?: never;
       col_colors?: never;
       col_header?: never;
@@ -143,8 +152,12 @@ export type Content_Deserialize =
       row_header?: never;
       row_size?: never;
     })
-  /**  Level 2 Heading */
-  | ({ type: "heading-2"; rich_text: RichText_Deserialize; theme?: BlockTheme | null } & {
+  /** Level 2 Heading */
+  | ({
+      type: "heading-2";
+      rich_text: RichText_Deserialize;
+      theme?: BlockTheme | null;
+    } & {
       cells?: never;
       col_colors?: never;
       col_header?: never;
@@ -161,8 +174,12 @@ export type Content_Deserialize =
       row_header?: never;
       row_size?: never;
     })
-  /**  Level 3 Heading */
-  | ({ type: "heading-3"; rich_text: RichText_Deserialize; theme?: BlockTheme | null } & {
+  /** Level 3 Heading */
+  | ({
+      type: "heading-3";
+      rich_text: RichText_Deserialize;
+      theme?: BlockTheme | null;
+    } & {
       cells?: never;
       col_colors?: never;
       col_header?: never;
@@ -179,7 +196,7 @@ export type Content_Deserialize =
       row_header?: never;
       row_size?: never;
     })
-  /**  A quote */
+  /** A quote */
   | ({ type: "blockquote"; theme?: BlockTheme | null } & {
       cells?: never;
       col_colors?: never;
@@ -198,8 +215,12 @@ export type Content_Deserialize =
       row_header?: never;
       row_size?: never;
     })
-  /**  An unordered list item */
-  | ({ type: "list-item"; rich_text: RichText_Deserialize; theme?: BlockTheme | null } & {
+  /** An unordered list item */
+  | ({
+      type: "list-item";
+      rich_text: RichText_Deserialize;
+      theme?: BlockTheme | null;
+    } & {
       cells?: never;
       col_colors?: never;
       col_header?: never;
@@ -216,8 +237,12 @@ export type Content_Deserialize =
       row_header?: never;
       row_size?: never;
     })
-  /**  An ordered list item */
-  | ({ type: "enum-item"; rich_text: RichText_Deserialize; theme?: BlockTheme | null } & {
+  /** An ordered list item */
+  | ({
+      type: "enum-item";
+      rich_text: RichText_Deserialize;
+      theme?: BlockTheme | null;
+    } & {
       cells?: never;
       col_colors?: never;
       col_header?: never;
@@ -234,7 +259,7 @@ export type Content_Deserialize =
       row_header?: never;
       row_size?: never;
     })
-  /**  Callout */
+  /** Callout */
   | ({ type: "callout"; icon: string; theme?: BlockTheme | null } & {
       cells?: never;
       col_colors?: never;
@@ -252,7 +277,7 @@ export type Content_Deserialize =
       row_header?: never;
       row_size?: never;
     })
-  /**  Code block with syntax highlighting */
+  /** Code block with syntax highlighting */
   | ({
       type: "code";
       language: string;
@@ -274,7 +299,7 @@ export type Content_Deserialize =
       row_header?: never;
       row_size?: never;
     })
-  /**  Inline table */
+  /** Inline table */
   | ({
       type: "table";
       cells: RichText_Deserialize[][];
@@ -296,8 +321,13 @@ export type Content_Deserialize =
       lines?: never;
       rich_text?: never;
     })
-  /**  Typst/LaTeX content */
-  | ({ type: "math"; expression: string; engine: MathEngine; theme?: BlockTheme | null } & {
+  /** Typst/LaTeX content */
+  | ({
+      type: "math";
+      expression: string;
+      engine: MathEngine;
+      theme?: BlockTheme | null;
+    } & {
       cells?: never;
       col_colors?: never;
       col_header?: never;
@@ -313,7 +343,7 @@ export type Content_Deserialize =
       row_header?: never;
       row_size?: never;
     })
-  /**  Horizontal divider */
+  /** Horizontal divider */
   | ({ type: "divider"; theme?: BlockTheme | null } & {
       cells?: never;
       col_colors?: never;
@@ -334,12 +364,16 @@ export type Content_Deserialize =
     });
 
 /**
- *  Content blocks - the actual content pieces users work with.
- *  These are "dumb" blocks with minimal built-in properties.
+ * Content blocks - the actual content pieces users work with. These are "dumb"
+ * blocks with minimal built-in properties.
  */
 export type Content_Serialize =
-  /**  The base paragraph (the most common form of content) */
-  | ({ type: "paragraph"; rich_text: RichText_Serialize; theme?: BlockTheme | null } & {
+  /** The base paragraph (the most common form of content) */
+  | ({
+      type: "paragraph";
+      rich_text: RichText_Serialize;
+      theme?: BlockTheme | null;
+    } & {
       cells?: never;
       col_colors?: never;
       col_header?: never;
@@ -356,8 +390,12 @@ export type Content_Serialize =
       row_header?: never;
       row_size?: never;
     })
-  /**  Level 1 Heading */
-  | ({ type: "heading-1"; rich_text: RichText_Serialize; theme?: BlockTheme | null } & {
+  /** Level 1 Heading */
+  | ({
+      type: "heading-1";
+      rich_text: RichText_Serialize;
+      theme?: BlockTheme | null;
+    } & {
       cells?: never;
       col_colors?: never;
       col_header?: never;
@@ -374,8 +412,12 @@ export type Content_Serialize =
       row_header?: never;
       row_size?: never;
     })
-  /**  Level 2 Heading */
-  | ({ type: "heading-2"; rich_text: RichText_Serialize; theme?: BlockTheme | null } & {
+  /** Level 2 Heading */
+  | ({
+      type: "heading-2";
+      rich_text: RichText_Serialize;
+      theme?: BlockTheme | null;
+    } & {
       cells?: never;
       col_colors?: never;
       col_header?: never;
@@ -392,8 +434,12 @@ export type Content_Serialize =
       row_header?: never;
       row_size?: never;
     })
-  /**  Level 3 Heading */
-  | ({ type: "heading-3"; rich_text: RichText_Serialize; theme?: BlockTheme | null } & {
+  /** Level 3 Heading */
+  | ({
+      type: "heading-3";
+      rich_text: RichText_Serialize;
+      theme?: BlockTheme | null;
+    } & {
       cells?: never;
       col_colors?: never;
       col_header?: never;
@@ -410,7 +456,7 @@ export type Content_Serialize =
       row_header?: never;
       row_size?: never;
     })
-  /**  A quote */
+  /** A quote */
   | ({ type: "blockquote"; theme?: BlockTheme | null } & {
       cells?: never;
       col_colors?: never;
@@ -429,8 +475,12 @@ export type Content_Serialize =
       row_header?: never;
       row_size?: never;
     })
-  /**  An unordered list item */
-  | ({ type: "list-item"; rich_text: RichText_Serialize; theme?: BlockTheme | null } & {
+  /** An unordered list item */
+  | ({
+      type: "list-item";
+      rich_text: RichText_Serialize;
+      theme?: BlockTheme | null;
+    } & {
       cells?: never;
       col_colors?: never;
       col_header?: never;
@@ -447,8 +497,12 @@ export type Content_Serialize =
       row_header?: never;
       row_size?: never;
     })
-  /**  An ordered list item */
-  | ({ type: "enum-item"; rich_text: RichText_Serialize; theme?: BlockTheme | null } & {
+  /** An ordered list item */
+  | ({
+      type: "enum-item";
+      rich_text: RichText_Serialize;
+      theme?: BlockTheme | null;
+    } & {
       cells?: never;
       col_colors?: never;
       col_header?: never;
@@ -465,7 +519,7 @@ export type Content_Serialize =
       row_header?: never;
       row_size?: never;
     })
-  /**  Callout */
+  /** Callout */
   | ({ type: "callout"; icon: string; theme?: BlockTheme | null } & {
       cells?: never;
       col_colors?: never;
@@ -483,7 +537,7 @@ export type Content_Serialize =
       row_header?: never;
       row_size?: never;
     })
-  /**  Code block with syntax highlighting */
+  /** Code block with syntax highlighting */
   | ({
       type: "code";
       language: string;
@@ -505,7 +559,7 @@ export type Content_Serialize =
       row_header?: never;
       row_size?: never;
     })
-  /**  Inline table */
+  /** Inline table */
   | ({
       type: "table";
       cells: RichText_Serialize[][];
@@ -527,8 +581,13 @@ export type Content_Serialize =
       lines?: never;
       rich_text?: never;
     })
-  /**  Typst/LaTeX content */
-  | ({ type: "math"; expression: string; engine: MathEngine; theme?: BlockTheme | null } & {
+  /** Typst/LaTeX content */
+  | ({
+      type: "math";
+      expression: string;
+      engine: MathEngine;
+      theme?: BlockTheme | null;
+    } & {
       cells?: never;
       col_colors?: never;
       col_header?: never;
@@ -544,7 +603,7 @@ export type Content_Serialize =
       row_header?: never;
       row_size?: never;
     })
-  /**  Horizontal divider */
+  /** Horizontal divider */
   | ({ type: "divider"; theme?: BlockTheme | null } & {
       cells?: never;
       col_colors?: never;
@@ -565,58 +624,65 @@ export type Content_Serialize =
     });
 
 /**
- *  Precision at which a date/time value should be captured and displayed.
+ * Precision at which a date/time value should be captured and displayed.
  *
- *  This is a schema-level concern, not a UI-only one. A "Birthday" feature
- *  wants `Day`; a "Meeting start" feature wants `Minute`. The stored value
- *  is always a `NaiveDateTime`, but sub-granularity fields are zeroed on
- *  write and hidden from the editor so users can't enter meaningless
- *  precision.
+ * This is a schema-level concern, not a UI-only one. A "Birthday" feature wants
+ * `Day`; a "Meeting start" feature wants `Minute`. The stored value is always a
+ * `NaiveDateTime`, but sub-granularity fields are zeroed on write and hidden
+ * from the editor so users can't enter meaningless precision.
  *
- *  The variant names mirror `@internationalized/date` and Nuxt UI's
- *  `UInputDate` `granularity` prop so the frontend can map 1:1.
+ * The variant names mirror `@internationalized/date` and Nuxt UI's `UInputDate`
+ * `granularity` prop so the frontend can map 1:1.
  */
 export type DateGranularity =
-  /**  Date only — time component is zeroed (00:00:00). */
+  /** Date only — time component is zeroed (00:00:00). */
   | "day"
-  /**  Date + hour — minutes and seconds zeroed. */
+  /** Date + hour — minutes and seconds zeroed. */
   | "hour"
-  /**  Date + hour + minute — seconds zeroed. */
+  /** Date + hour + minute — seconds zeroed. */
   | "minute"
-  /**  Full precision. */
+  /** Full precision. */
   | "second";
 
 export type DeviceID = string;
 
 /**
- *  A feature defines a field within a [`Chart`][C] that [`Landmarks`][M:L] can have values for.
+ * A feature defines a field within a [`Chart`][C] that [`Landmarks`][M:L] can
+ * have values for.
  *
- *  Features have a unique ID ([`FeatureID`][F.id]), a human-readable title, and a
- *  [`FeatureKind`][FK] that determines the kind of data that can be stored (and its validation).
+ * Features have a unique ID ([`FeatureID`][F.id]), a human-readable title, and
+ * a [`FeatureKind`][FK] that determines the kind of data that can be stored
+ * (and its validation).
  *
- *  [C]: super::Chart
- *  [FK]: super::FeatureKind
- *  [F.id]: super::FeatureID
- *  [M:L]: crate::mark::Landmark
+ * [C]: super::Chart
+ *
+ * [FK]: super::FeatureKind
+ *
+ * [F.id]: super::FeatureID
+ *
+ * [M:L]: crate::mark::Landmark
  */
 export type Feature = Feature_Serialize;
 
 /**
- *  Unique identifier for a [`Feature`][F] definition within a [`Chart`][C].
+ * Unique identifier for a [`Feature`][F] definition within a [`Chart`][C].
  *
- *  [`FeatureIDs`][FeatureID] are 4-character base-36 identifiers used to reference
- *  specific features within a [`Chart`][C] and to store field values on [`Landmarks`][L].
+ * [`FeatureIDs`][FeatureID] are 4-character base-36 identifiers used to
+ * reference specific features within a [`Chart`][C] and to store field values
+ * on [`Landmarks`][L].
  *
- *  [C]: super::Chart
- *  [F]: super::Feature
- *  [L]: crate::mark::Landmark
+ * [C]: super::Chart
+ *
+ * [F]: super::Feature
+ *
+ * [L]: crate::mark::Landmark
  */
 export type FeatureID = Base36ID;
 
-/**  Field types that can be used in Charts. */
+/** Field types that can be used in Charts. */
 export type FeatureKind = FeatureKind_Serialize;
 
-/**  Field types that can be used in Charts. */
+/** Field types that can be used in Charts. */
 export type FeatureKind_Deserialize =
   | ({ type: "text" } & {
       allowed_types?: never;
@@ -641,7 +707,7 @@ export type FeatureKind_Deserialize =
       step?: never;
       timezone?: never;
     })
-  /**  Numeric field with range constraints */
+  /** Numeric field with range constraints */
   | ({
       type: "number";
       min: number | null;
@@ -667,7 +733,7 @@ export type FeatureKind_Deserialize =
       options?: never;
       timezone?: never;
     })
-  /**  Boolean checkbox field */
+  /** Boolean checkbox field */
   | ({ type: "checkbox" } & {
       allowed_types?: never;
       as?: never;
@@ -691,7 +757,7 @@ export type FeatureKind_Deserialize =
       step?: never;
       timezone?: never;
     })
-  /**  Date and time values with optional ranges */
+  /** Date and time values with optional ranges */
   | ({
       type: "date";
       min_date: string | null;
@@ -717,7 +783,7 @@ export type FeatureKind_Deserialize =
       precision?: never;
       step?: never;
     })
-  /**  Email field with basic validation */
+  /** Email field with basic validation */
   | ({ type: "email" } & {
       allowed_types?: never;
       as?: never;
@@ -741,7 +807,7 @@ export type FeatureKind_Deserialize =
       step?: never;
       timezone?: never;
     })
-  /**  Phone number field with basic validation */
+  /** Phone number field with basic validation */
   | ({ type: "phone" } & {
       allowed_types?: never;
       as?: never;
@@ -765,7 +831,7 @@ export type FeatureKind_Deserialize =
       step?: never;
       timezone?: never;
     })
-  /**  URL field with basic validation */
+  /** URL field with basic validation */
   | ({ type: "url" } & {
       allowed_types?: never;
       as?: never;
@@ -814,7 +880,7 @@ export type FeatureKind_Deserialize =
       step?: never;
       timezone?: never;
     })
-  /**  Multiple selection from options */
+  /** Multiple selection from options */
   | ({
       type: "multi-select";
       options: { [key in GlyphID]: SelectOption_Deserialize };
@@ -840,7 +906,7 @@ export type FeatureKind_Deserialize =
       step?: never;
       timezone?: never;
     })
-  /**  Grouped single selection (state machine style) */
+  /** Grouped single selection (state machine style) */
   | ({
       type: "grouped-select";
       groups: { [key in GlyphID]: SelectGroup_Deserialize };
@@ -866,7 +932,7 @@ export type FeatureKind_Deserialize =
       step?: never;
       timezone?: never;
     })
-  /**  Grouped multiple selection */
+  /** Grouped multiple selection */
   | ({
       type: "grouped-multi-select";
       groups: { [key in GlyphID]: SelectGroup_Deserialize };
@@ -892,7 +958,7 @@ export type FeatureKind_Deserialize =
       step?: never;
       timezone?: never;
     })
-  /**  Reference to other Things */
+  /** Reference to other Things */
   | ({
       type: "reference";
       allowed_types: ChartID[] | null;
@@ -942,7 +1008,7 @@ export type FeatureKind_Deserialize =
       timezone?: never;
     });
 
-/**  Field types that can be used in Charts. */
+/** Field types that can be used in Charts. */
 export type FeatureKind_Serialize =
   | ({ type: "text" } & {
       allowed_types?: never;
@@ -967,7 +1033,7 @@ export type FeatureKind_Serialize =
       step?: never;
       timezone?: never;
     })
-  /**  Numeric field with range constraints */
+  /** Numeric field with range constraints */
   | ({
       type: "number";
       min: number | null;
@@ -993,7 +1059,7 @@ export type FeatureKind_Serialize =
       options?: never;
       timezone?: never;
     })
-  /**  Boolean checkbox field */
+  /** Boolean checkbox field */
   | ({ type: "checkbox" } & {
       allowed_types?: never;
       as?: never;
@@ -1017,7 +1083,7 @@ export type FeatureKind_Serialize =
       step?: never;
       timezone?: never;
     })
-  /**  Date and time values with optional ranges */
+  /** Date and time values with optional ranges */
   | ({
       type: "date";
       min_date: string | null;
@@ -1043,7 +1109,7 @@ export type FeatureKind_Serialize =
       precision?: never;
       step?: never;
     })
-  /**  Email field with basic validation */
+  /** Email field with basic validation */
   | ({ type: "email" } & {
       allowed_types?: never;
       as?: never;
@@ -1067,7 +1133,7 @@ export type FeatureKind_Serialize =
       step?: never;
       timezone?: never;
     })
-  /**  Phone number field with basic validation */
+  /** Phone number field with basic validation */
   | ({ type: "phone" } & {
       allowed_types?: never;
       as?: never;
@@ -1091,7 +1157,7 @@ export type FeatureKind_Serialize =
       step?: never;
       timezone?: never;
     })
-  /**  URL field with basic validation */
+  /** URL field with basic validation */
   | ({ type: "url" } & {
       allowed_types?: never;
       as?: never;
@@ -1140,7 +1206,7 @@ export type FeatureKind_Serialize =
       step?: never;
       timezone?: never;
     })
-  /**  Multiple selection from options */
+  /** Multiple selection from options */
   | ({
       type: "multi-select";
       options: { [key in GlyphID]: SelectOption_Serialize };
@@ -1166,7 +1232,7 @@ export type FeatureKind_Serialize =
       step?: never;
       timezone?: never;
     })
-  /**  Grouped single selection (state machine style) */
+  /** Grouped single selection (state machine style) */
   | ({
       type: "grouped-select";
       groups: { [key in GlyphID]: SelectGroup_Serialize };
@@ -1192,7 +1258,7 @@ export type FeatureKind_Serialize =
       step?: never;
       timezone?: never;
     })
-  /**  Grouped multiple selection */
+  /** Grouped multiple selection */
   | ({
       type: "grouped-multi-select";
       groups: { [key in GlyphID]: SelectGroup_Serialize };
@@ -1218,7 +1284,7 @@ export type FeatureKind_Serialize =
       step?: never;
       timezone?: never;
     })
-  /**  Reference to other Things */
+  /** Reference to other Things */
   | ({
       type: "reference";
       allowed_types: ChartID[] | null;
@@ -1269,15 +1335,20 @@ export type FeatureKind_Serialize =
     });
 
 /**
- *  A feature defines a field within a [`Chart`][C] that [`Landmarks`][M:L] can have values for.
+ * A feature defines a field within a [`Chart`][C] that [`Landmarks`][M:L] can
+ * have values for.
  *
- *  Features have a unique ID ([`FeatureID`][F.id]), a human-readable title, and a
- *  [`FeatureKind`][FK] that determines the kind of data that can be stored (and its validation).
+ * Features have a unique ID ([`FeatureID`][F.id]), a human-readable title, and
+ * a [`FeatureKind`][FK] that determines the kind of data that can be stored
+ * (and its validation).
  *
- *  [C]: super::Chart
- *  [FK]: super::FeatureKind
- *  [F.id]: super::FeatureID
- *  [M:L]: crate::mark::Landmark
+ * [C]: super::Chart
+ *
+ * [FK]: super::FeatureKind
+ *
+ * [F.id]: super::FeatureID
+ *
+ * [M:L]: crate::mark::Landmark
  */
 export type Feature_Deserialize = {
   id: FeatureID;
@@ -1288,15 +1359,20 @@ export type Feature_Deserialize = {
 };
 
 /**
- *  A feature defines a field within a [`Chart`][C] that [`Landmarks`][M:L] can have values for.
+ * A feature defines a field within a [`Chart`][C] that [`Landmarks`][M:L] can
+ * have values for.
  *
- *  Features have a unique ID ([`FeatureID`][F.id]), a human-readable title, and a
- *  [`FeatureKind`][FK] that determines the kind of data that can be stored (and its validation).
+ * Features have a unique ID ([`FeatureID`][F.id]), a human-readable title, and
+ * a [`FeatureKind`][FK] that determines the kind of data that can be stored
+ * (and its validation).
  *
- *  [C]: super::Chart
- *  [FK]: super::FeatureKind
- *  [F.id]: super::FeatureID
- *  [M:L]: crate::mark::Landmark
+ * [C]: super::Chart
+ *
+ * [FK]: super::FeatureKind
+ *
+ * [F.id]: super::FeatureID
+ *
+ * [M:L]: crate::mark::Landmark
  */
 export type Feature_Serialize = {
   id: FeatureID;
@@ -1307,310 +1383,356 @@ export type Feature_Serialize = {
 };
 
 /**
- *  Unique identifier for a select option within a [`Feature`][F].
+ * Unique identifier for a select option within a [`Feature`][F].
  *
- *  [F]: super::Feature
+ * [F]: super::Feature
  */
 export type GlyphID = Base36ID;
 
 /**
- *  A flexible icon representation using hierarchical identifiers.
+ * A flexible icon representation using hierarchical identifiers.
  *
- *  Icons are represented by structured identifier strings that indicate the source,
- *  type, and specific icon. The UI layer is responsible for resolving these identifiers
- *  to actual rendered icons and determining colorability via appropriate APIs.
- *  flutter_rust_bridge:non_opaque
+ * Icons are represented by structured identifier strings that indicate the
+ * source, type, and specific icon. The UI layer is responsible for resolving
+ * these identifiers to actual rendered icons and determining colorability via
+ * appropriate APIs. flutter_rust_bridge:non_opaque
  */
 export type Icon = Icon_Serialize;
 
-/**  Icon namespace for different icon sources. */
+/** Icon namespace for different icon sources. */
 export type IconNamespace =
-  /**  Iconify icon collection */
+  /** Iconify icon collection */
   | ({
       Iconify: {
         set: string;
         name: string;
       };
-    } & { LocalImage?: never; RemoteImage?: never; SystemEmoji?: never; Waypoints?: never })
-  /**  Waypoints custom icons (future) */
+    } & {
+      LocalImage?: never;
+      RemoteImage?: never;
+      SystemEmoji?: never;
+      Waypoints?: never;
+    })
+  /** Waypoints custom icons (future) */
   | ({
       Waypoints: {
         set: string;
         name: string;
       };
-    } & { Iconify?: never; LocalImage?: never; RemoteImage?: never; SystemEmoji?: never })
-  /**  System/platform emoji */
+    } & {
+      Iconify?: never;
+      LocalImage?: never;
+      RemoteImage?: never;
+      SystemEmoji?: never;
+    })
+  /** System/platform emoji */
   | ({
       SystemEmoji: {
         name: string;
       };
-    } & { Iconify?: never; LocalImage?: never; RemoteImage?: never; Waypoints?: never })
-  /**  Local image file or asset */
+    } & {
+      Iconify?: never;
+      LocalImage?: never;
+      RemoteImage?: never;
+      Waypoints?: never;
+    })
+  /** Local image file or asset */
   | ({
       LocalImage: {
         path: string;
       };
-    } & { Iconify?: never; RemoteImage?: never; SystemEmoji?: never; Waypoints?: never })
-  /**  Remote image URL */
+    } & {
+      Iconify?: never;
+      RemoteImage?: never;
+      SystemEmoji?: never;
+      Waypoints?: never;
+    })
+  /** Remote image URL */
   | ({
       RemoteImage: {
         url: string;
       };
-    } & { Iconify?: never; LocalImage?: never; SystemEmoji?: never; Waypoints?: never });
+    } & {
+      Iconify?: never;
+      LocalImage?: never;
+      SystemEmoji?: never;
+      Waypoints?: never;
+    });
 
 /**
- *  A flexible icon representation using hierarchical identifiers.
+ * A flexible icon representation using hierarchical identifiers.
  *
- *  Icons are represented by structured identifier strings that indicate the source,
- *  type, and specific icon. The UI layer is responsible for resolving these identifiers
- *  to actual rendered icons and determining colorability via appropriate APIs.
- *  flutter_rust_bridge:non_opaque
+ * Icons are represented by structured identifier strings that indicate the
+ * source, type, and specific icon. The UI layer is responsible for resolving
+ * these identifiers to actual rendered icons and determining colorability via
+ * appropriate APIs. flutter_rust_bridge:non_opaque
  */
 export type Icon_Deserialize = {
-  /**  Hierarchical icon identifier (e.g., "iconify:mdi:home", "system:emoji:house") */
+  /**
+   * Hierarchical icon identifier (e.g., "iconify:mdi:home",
+   * "system:emoji:house")
+   */
   identifier: string;
-  /**  Alternative text for accessibility */
+  /** Alternative text for accessibility */
   alt_text?: string | null;
-  /**  Cached colorability information (determined by UI layer) */
+  /** Cached colorability information (determined by UI layer) */
   colorable?: boolean | null;
-  /**  Additional metadata for UI layer */
+  /** Additional metadata for UI layer */
   metadata?: unknown | null;
 };
 
 /**
- *  A flexible icon representation using hierarchical identifiers.
+ * A flexible icon representation using hierarchical identifiers.
  *
- *  Icons are represented by structured identifier strings that indicate the source,
- *  type, and specific icon. The UI layer is responsible for resolving these identifiers
- *  to actual rendered icons and determining colorability via appropriate APIs.
- *  flutter_rust_bridge:non_opaque
+ * Icons are represented by structured identifier strings that indicate the
+ * source, type, and specific icon. The UI layer is responsible for resolving
+ * these identifiers to actual rendered icons and determining colorability via
+ * appropriate APIs. flutter_rust_bridge:non_opaque
  */
 export type Icon_Serialize = {
-  /**  Hierarchical icon identifier (e.g., "iconify:mdi:home", "system:emoji:house") */
+  /**
+   * Hierarchical icon identifier (e.g., "iconify:mdi:home",
+   * "system:emoji:house")
+   */
   identifier: string;
-  /**  Alternative text for accessibility */
+  /** Alternative text for accessibility */
   alt_text?: string | null;
-  /**  Cached colorability information (determined by UI layer) */
+  /** Cached colorability information (determined by UI layer) */
   colorable?: boolean | null;
-  /**  Additional metadata for UI layer */
+  /** Additional metadata for UI layer */
   metadata?: unknown | null;
 };
 
-/**  An inline formatting mark (bold, italic, link, etc.). */
+/** An inline formatting mark (bold, italic, link, etc.). */
 export type InlineMark = InlineMark_Serialize;
 
-/**  An inline formatting mark (bold, italic, link, etc.). */
+/** An inline formatting mark (bold, italic, link, etc.). */
 export type InlineMark_Deserialize = {
   kind: TextMarkKind;
   data?: unknown | null;
 };
 
-/**  An inline formatting mark (bold, italic, link, etc.). */
+/** An inline formatting mark (bold, italic, link, etc.). */
 export type InlineMark_Serialize = {
   kind: TextMarkKind;
   data?: unknown | null;
 };
 
 /**
- *  Landmark marks &ndash; semantic objects defined by [`Charts`][C].
+ * Landmark marks &ndash; semantic objects defined by [`Charts`][C].
  *
- *  Every Landmark has guaranteed top-level fields (`id`, `title`, `icon`)
- *  plus user-defined fields (`readings`) keyed by [`FeatureID`] for stability.
+ * Every Landmark has guaranteed top-level fields (`id`, `title`, `icon`) plus
+ * user-defined fields (`readings`) keyed by [`FeatureID`] for stability.
  *
- *  A Landmark's content is expressed as [`TerrainKind::Child`][T] edges and
- *  ordered by their fractional index.
+ * A Landmark's content is expressed as [`TerrainKind::Child`][T] edges and
+ * ordered by their fractional index.
  *
- *  [C]: crate::chart::Chart
- *  [T]: crate::TerrainKind::Child
+ * [C]: crate::chart::Chart
+ *
+ * [T]: crate::TerrainKind::Child
  */
 export type Landmark = Landmark_Serialize;
 
 /**
- *  Landmark marks &ndash; semantic objects defined by [`Charts`][C].
+ * Landmark marks &ndash; semantic objects defined by [`Charts`][C].
  *
- *  Every Landmark has guaranteed top-level fields (`id`, `title`, `icon`)
- *  plus user-defined fields (`readings`) keyed by [`FeatureID`] for stability.
+ * Every Landmark has guaranteed top-level fields (`id`, `title`, `icon`) plus
+ * user-defined fields (`readings`) keyed by [`FeatureID`] for stability.
  *
- *  A Landmark's content is expressed as [`TerrainKind::Child`][T] edges and
- *  ordered by their fractional index.
+ * A Landmark's content is expressed as [`TerrainKind::Child`][T] edges and
+ * ordered by their fractional index.
  *
- *  [C]: crate::chart::Chart
- *  [T]: crate::TerrainKind::Child
+ * [C]: crate::chart::Chart
+ *
+ * [T]: crate::TerrainKind::Child
  */
 export type Landmark_Deserialize = {
   /**
-   *  The schema this landmark conforms to. Defaults to a freshly minted
-   *  `ChartID` off wasm32; a wasm32 build (an importer plugin) must name one.
+   * The schema this landmark conforms to. Defaults to a freshly minted
+   * `ChartID` off wasm32; a wasm32 build (an importer plugin) must name one.
    */
   chart: ChartID;
-  /**  Title (always present, rich text capable) */
+  /** Title (always present, rich text capable) */
   title: RichText_Deserialize;
-  /**  Typed icon with rendering properties (preferred) */
+  /** Typed icon with rendering properties (preferred) */
   icon: Icon_Deserialize | null;
-  /**  User-defined fields (preserves field order, direct JSON values) */
+  /** User-defined fields (preserves field order, direct JSON values) */
   readings: { [key in FeatureID]: Reading_Deserialize };
 };
 
 /**
- *  Landmark marks &ndash; semantic objects defined by [`Charts`][C].
+ * Landmark marks &ndash; semantic objects defined by [`Charts`][C].
  *
- *  Every Landmark has guaranteed top-level fields (`id`, `title`, `icon`)
- *  plus user-defined fields (`readings`) keyed by [`FeatureID`] for stability.
+ * Every Landmark has guaranteed top-level fields (`id`, `title`, `icon`) plus
+ * user-defined fields (`readings`) keyed by [`FeatureID`] for stability.
  *
- *  A Landmark's content is expressed as [`TerrainKind::Child`][T] edges and
- *  ordered by their fractional index.
+ * A Landmark's content is expressed as [`TerrainKind::Child`][T] edges and
+ * ordered by their fractional index.
  *
- *  [C]: crate::chart::Chart
- *  [T]: crate::TerrainKind::Child
+ * [C]: crate::chart::Chart
+ *
+ * [T]: crate::TerrainKind::Child
  */
 export type Landmark_Serialize = {
   /**
-   *  The schema this landmark conforms to. Defaults to a freshly minted
-   *  `ChartID` off wasm32; a wasm32 build (an importer plugin) must name one.
+   * The schema this landmark conforms to. Defaults to a freshly minted
+   * `ChartID` off wasm32; a wasm32 build (an importer plugin) must name one.
    */
   chart: ChartID;
-  /**  Title (always present, rich text capable) */
+  /** Title (always present, rich text capable) */
   title: RichText_Serialize;
-  /**  Typed icon with rendering properties (preferred) */
+  /** Typed icon with rendering properties (preferred) */
   icon: Icon_Serialize | null;
-  /**  User-defined fields (preserves field order, direct JSON values) */
+  /** User-defined fields (preserves field order, direct JSON values) */
   readings: { [key in FeatureID]: Reading_Serialize };
 };
 
 export type Mark = Mark_Serialize;
 
-/**  A wrapper for [`Content`] and [`Landmark`] data. */
+/** A wrapper for [`Content`] and [`Landmark`] data. */
 export type MarkData = MarkData_Serialize;
 
-/**  A wrapper for [`Content`] and [`Landmark`] data. */
+/** A wrapper for [`Content`] and [`Landmark`] data. */
 export type MarkData_Deserialize =
-  /**  [`Content`] marks. These hold most user-generated data (i.e., paragraphs, headings, etc.). */
+  /**
+   * [`Content`] marks. These hold most user-generated data (i.e., paragraphs,
+   * headings, etc.).
+   */
   | ({
       mark: "content";
     } & Content_Deserialize)
   /**
-   *  [`Landmark`] marks. These are instances of the various kinds of [`Charts`][C] a user has.
+   * [`Landmark`] marks. These are instances of the various kinds of [`Charts`][C]
+   * a user has.
    *
-   *  [C]: crate::chart::Chart
+   * [C]: crate::chart::Chart
    */
   | ({
       mark: "landmark";
     } & Landmark_Deserialize);
 
-/**  A wrapper for [`Content`] and [`Landmark`] data. */
+/** A wrapper for [`Content`] and [`Landmark`] data. */
 export type MarkData_Serialize =
-  /**  [`Content`] marks. These hold most user-generated data (i.e., paragraphs, headings, etc.). */
+  /**
+   * [`Content`] marks. These hold most user-generated data (i.e., paragraphs,
+   * headings, etc.).
+   */
   | ({
       mark: "content";
     } & Content_Serialize)
   /**
-   *  [`Landmark`] marks. These are instances of the various kinds of [`Charts`][C] a user has.
+   * [`Landmark`] marks. These are instances of the various kinds of [`Charts`][C]
+   * a user has.
    *
-   *  [C]: crate::chart::Chart
+   * [C]: crate::chart::Chart
    */
   | ({
       mark: "landmark";
     } & Landmark_Serialize);
 
-/**  Unique identifier for a [`Mark`]. */
+/** Unique identifier for a [`Mark`]. */
 export type MarkID = string;
 
 export type Mark_Deserialize = {
   /**
-   *  A unique identifier for the [`Mark`]. This is more thoroughly detailed in
-   *  [`MarkID`], but the aim here is to have a high-capacity, unique identifier that
-   *  allows Waypoints to reference [`Marks`][Mark] in a way that's not contingent the
-   *  data held by the [`Mark`] (which a user could arbitrarily change).
+   * A unique identifier for the [`Mark`]. This is more thoroughly detailed in
+   * [`MarkID`], but the aim here is to have a high-capacity, unique identifier
+   * that allows Waypoints to reference [`Marks`][Mark] in a way that's not
+   * contingent the data held by the [`Mark`] (which a user could arbitrarily
+   * change).
    */
   id: MarkID;
   /**
-   *  The actual data held by the [`Mark`]. This will take the form of either
-   *  [`MarkData::Content`] or [`MarkData::Landmark`].
+   * The actual data held by the [`Mark`]. This will take the form of either
+   * [`MarkData::Content`] or [`MarkData::Landmark`].
    */
   data: MarkData_Deserialize;
   /**
-   *  Any extra properties that are attached to this [`Mark`]. It's deliberately
-   *  schema-less. In the future, it will will support dynamic rendering, too!
+   * Any extra properties that are attached to this [`Mark`]. It's deliberately
+   * schema-less. In the future, it will will support dynamic rendering, too!
    */
   extra: unknown | null;
   /**
-   *  When the [`Mark`] was created. Defaults to now; a caller (e.g. an import)
-   *  may set it explicitly. A wasm32 build has no clock and must set it.
+   * When the [`Mark`] was created. Defaults to now; a caller (e.g. an import)
+   * may set it explicitly. A wasm32 build has no clock and must set it.
    */
   created_at: string;
   /**
-   *  When the [`Mark`] was last written. Stamped by the before-save hook on
-   *  update-class writes; insert-class writes keep the caller's value.
+   * When the [`Mark`] was last written. Stamped by the before-save hook on
+   * update-class writes; insert-class writes keep the caller's value.
    */
   updated_at: string;
   /**
-   *  Soft-delete tombstone: set when the [`Mark`] is removed; live reads
-   *  exclude it.
+   * Soft-delete tombstone: set when the [`Mark`] is removed; live reads exclude
+   * it.
    */
   deleted_at: string | null;
 };
 
 export type Mark_Serialize = {
   /**
-   *  A unique identifier for the [`Mark`]. This is more thoroughly detailed in
-   *  [`MarkID`], but the aim here is to have a high-capacity, unique identifier that
-   *  allows Waypoints to reference [`Marks`][Mark] in a way that's not contingent the
-   *  data held by the [`Mark`] (which a user could arbitrarily change).
+   * A unique identifier for the [`Mark`]. This is more thoroughly detailed in
+   * [`MarkID`], but the aim here is to have a high-capacity, unique identifier
+   * that allows Waypoints to reference [`Marks`][Mark] in a way that's not
+   * contingent the data held by the [`Mark`] (which a user could arbitrarily
+   * change).
    */
   id: MarkID;
   /**
-   *  The actual data held by the [`Mark`]. This will take the form of either
-   *  [`MarkData::Content`] or [`MarkData::Landmark`].
+   * The actual data held by the [`Mark`]. This will take the form of either
+   * [`MarkData::Content`] or [`MarkData::Landmark`].
    */
   data: MarkData_Serialize;
   /**
-   *  Any extra properties that are attached to this [`Mark`]. It's deliberately
-   *  schema-less. In the future, it will will support dynamic rendering, too!
+   * Any extra properties that are attached to this [`Mark`]. It's deliberately
+   * schema-less. In the future, it will will support dynamic rendering, too!
    */
   extra: unknown | null;
   /**
-   *  When the [`Mark`] was created. Defaults to now; a caller (e.g. an import)
-   *  may set it explicitly. A wasm32 build has no clock and must set it.
+   * When the [`Mark`] was created. Defaults to now; a caller (e.g. an import)
+   * may set it explicitly. A wasm32 build has no clock and must set it.
    */
   created_at: string;
   /**
-   *  When the [`Mark`] was last written. Stamped by the before-save hook on
-   *  update-class writes; insert-class writes keep the caller's value.
+   * When the [`Mark`] was last written. Stamped by the before-save hook on
+   * update-class writes; insert-class writes keep the caller's value.
    */
   updated_at: string;
   /**
-   *  Soft-delete tombstone: set when the [`Mark`] is removed; live reads
-   *  exclude it.
+   * Soft-delete tombstone: set when the [`Mark`] is removed; live reads exclude
+   * it.
    */
   deleted_at: string | null;
 };
 
-/**  Math rendering engines */
+/** Math rendering engines */
 export type MathEngine = "typst" | "latex";
 
 export type OpID = string;
 
 /**
- *  Instances of [`Features`][F] with their relevant data on a [`Landmark`][M:L].
+ * Instances of [`Features`][F] with their relevant data on a [`Landmark`][M:L].
  *
- *  [F]: crate::chart::Feature
- *  [M:L]: crate::mark::Landmark
+ * [F]: crate::chart::Feature
+ *
+ * [M:L]: crate::mark::Landmark
  */
 export type Reading = Reading_Serialize;
 
 /**
- *  Instances of [`Features`][F] with their relevant data on a [`Landmark`][M:L].
+ * Instances of [`Features`][F] with their relevant data on a [`Landmark`][M:L].
  *
- *  [F]: crate::chart::Feature
- *  [M:L]: crate::mark::Landmark
+ * [F]: crate::chart::Feature
+ *
+ * [M:L]: crate::mark::Landmark
  */
 export type Reading_Deserialize =
   | { type: "text"; value: RichText_Deserialize }
   | { type: "number"; value: number | null }
   | { type: "bool"; value: boolean }
-  /**  Single date/datetime */
+  /** Single date/datetime */
   | { type: "date"; value: string }
-  /**  Date range with optional start/end dates and times */
+  /** Date range with optional start/end dates and times */
   | { type: "date-range"; value: [string, string] }
   | { type: "select"; value: GlyphID }
   | { type: "multi-select"; value: GlyphID[] }
@@ -1624,18 +1746,19 @@ export type Reading_Deserialize =
   | ({ type: "null" } & { value?: never });
 
 /**
- *  Instances of [`Features`][F] with their relevant data on a [`Landmark`][M:L].
+ * Instances of [`Features`][F] with their relevant data on a [`Landmark`][M:L].
  *
- *  [F]: crate::chart::Feature
- *  [M:L]: crate::mark::Landmark
+ * [F]: crate::chart::Feature
+ *
+ * [M:L]: crate::mark::Landmark
  */
 export type Reading_Serialize =
   | { type: "text"; value: RichText_Serialize }
   | { type: "number"; value: number | null }
   | { type: "bool"; value: boolean }
-  /**  Single date/datetime */
+  /** Single date/datetime */
   | { type: "date"; value: string }
-  /**  Date range with optional start/end dates and times */
+  /** Date range with optional start/end dates and times */
   | { type: "date-range"; value: [string, string] }
   | { type: "select"; value: GlyphID }
   | { type: "multi-select"; value: GlyphID[] }
@@ -1651,40 +1774,40 @@ export type Reading_Serialize =
 export type RealmID = string;
 
 /**
- *  Display mode for rendering references in the UI.
- *  Determines how referenced Landmarks should be visually presented.
+ * Display mode for rendering references in the UI. Determines how referenced
+ * Landmarks should be visually presented.
  */
 export type ReferenceDisplayMode =
-  /**  Small circular avatar (typically for people) */
+  /** Small circular avatar (typically for people) */
   | "avatar"
-  /**  Inline mention with @ symbol (e.g., @username) */
+  /** Inline mention with @ symbol (e.g., @username) */
   | "mention"
-  /**  Displays the Reference's value within the currently visible block */
+  /** Displays the Reference's value within the currently visible block */
   | "inline"
-  /**  Rich embedded preview */
+  /** Rich embedded preview */
   | "embed"
-  /**  Extra small card (icon + title only) */
+  /** Extra small card (icon + title only) */
   | "card-x-s"
-  /**  Small card (icon + title + brief metadata) */
+  /** Small card (icon + title + brief metadata) */
   | "card-s-m"
-  /**  Medium card (icon + title + description) */
+  /** Medium card (icon + title + description) */
   | "card-m-d"
-  /**  Large card (icon + title + description + metadata) */
+  /** Large card (icon + title + description + metadata) */
   | "card-l-g"
-  /**  Extra large card (full preview with rich content) */
+  /** Extra large card (full preview with rich content) */
   | "card-x-l";
 
 export type RichText = RichText_Serialize;
 
-/**  Deserialization DTO that routes through `RichText::new()`. */
+/** Deserialization DTO that routes through `RichText::new()`. */
 export type RichTextDTO = RichTextDTO_Serialize;
 
-/**  Deserialization DTO that routes through `RichText::new()`. */
+/** Deserialization DTO that routes through `RichText::new()`. */
 export type RichTextDTO_Deserialize = {
   segments: TextSegment_Deserialize[];
 };
 
-/**  Deserialization DTO that routes through `RichText::new()`. */
+/** Deserialization DTO that routes through `RichText::new()`. */
 export type RichTextDTO_Serialize = {
   segments: TextSegment_Serialize[];
 };
@@ -1696,35 +1819,35 @@ export type RichText_Serialize = {
   segments: TextSegment_Serialize[];
 };
 
-/**  Group of options for grouped select fields */
+/** Group of options for grouped select fields */
 export type SelectGroup = SelectGroup_Serialize;
 
-/**  Group of options for grouped select fields */
+/** Group of options for grouped select fields */
 export type SelectGroup_Deserialize = {
   id: GlyphID;
   name: string;
   description: string | null;
   options: { [key in GlyphID]: SelectOption_Deserialize };
-  /**  Maximum selections allowed (None = unlimited, Some(1) = single select) */
+  /** Maximum selections allowed (None = unlimited, Some(1) = single select) */
   max_selections: number | null;
   default_options: GlyphID[];
 };
 
-/**  Group of options for grouped select fields */
+/** Group of options for grouped select fields */
 export type SelectGroup_Serialize = {
   id: GlyphID;
   name: string;
   description: string | null;
   options: { [key in GlyphID]: SelectOption_Serialize };
-  /**  Maximum selections allowed (None = unlimited, Some(1) = single select) */
+  /** Maximum selections allowed (None = unlimited, Some(1) = single select) */
   max_selections: number | null;
   default_options: GlyphID[];
 };
 
-/**  Option for select fields */
+/** Option for select fields */
 export type SelectOption = SelectOption_Serialize;
 
-/**  Option for select fields */
+/** Option for select fields */
 export type SelectOption_Deserialize = {
   id: GlyphID;
   name: string;
@@ -1733,7 +1856,7 @@ export type SelectOption_Deserialize = {
   color?: Color;
 };
 
-/**  Option for select fields */
+/** Option for select fields */
 export type SelectOption_Serialize = {
   id: GlyphID;
   name: string;
@@ -1743,101 +1866,101 @@ export type SelectOption_Serialize = {
 };
 
 export type Size =
-  /**  Fixed size in pixels */
+  /** Fixed size in pixels */
   | { type: "fixed"; value: number }
-  /**  Fractional size of available space */
+  /** Fractional size of available space */
   | { type: "ratio"; value: number | null }
-  /**  Auto-size based on content (and table width) */
+  /** Auto-size based on content (and table width) */
   | { type: "auto" }
   | { type: "min" }
   | { type: "max" };
 
 /**
- *  Graph edges representing relationships between blocks.
+ * Graph edges representing relationships between blocks.
  *
- *  Each edge has a stable [`TerrainID`] that is independent of its endpoints.
- *  This enables a true multigraph: multiple edges — including multiple edges
- *  of the same `kind` — can exist between the same `(src_id, dst_id)` pair,
- *  distinguished by their `id`.
+ * Each edge has a stable [`TerrainID`] that is independent of its endpoints.
+ * This enables a true multigraph: multiple edges — including multiple edges of
+ * the same `kind` — can exist between the same `(src_id, dst_id)` pair,
+ * distinguished by their `id`.
  */
 export type Terrain = {
   /**
-   *  Stable edge identity. Generated on creation, never changes. Use this
-   *  to address a specific edge unambiguously (e.g., when deleting or
-   *  updating a single edge among several of the same kind between the
-   *  same endpoints).
+   * Stable edge identity. Generated on creation, never changes. Use this to
+   * address a specific edge unambiguously (e.g., when deleting or updating a
+   * single edge among several of the same kind between the same endpoints).
    */
   id: TerrainID;
-  /**  The directed edge this block is coming from */
+  /** The directed edge this block is coming from */
   src_id: MarkID;
-  /**  The directed edge this block is going to */
+  /** The directed edge this block is going to */
   dst_id: MarkID;
-  /**  What kind of edge is this? Stored as an indexed flattened string. */
+  /** What kind of edge is this? Stored as an indexed flattened string. */
   kind: TerrainKind;
-  /**  Lexicographic ordering string (only meaningful for certain edge kinds like `Child`) */
+  /**
+   * Lexicographic ordering string (only meaningful for certain edge kinds like
+   * `Child`)
+   */
   order: string | null;
-  /**  Extra metadata that belongs to this particular edge */
+  /** Extra metadata that belongs to this particular edge */
   extra: unknown | null;
-  /**  Soft-delete tombstone: set when the edge is removed; live reads exclude it. */
+  /** Soft-delete tombstone: set when the edge is removed; live reads exclude it. */
   deleted_at: string | null;
 };
 
 /**
- *  Unique identifier for a [`Terrain`][super::Terrain] edge.
+ * Unique identifier for a [`Terrain`][super::Terrain] edge.
  *
- *  Each edge has its own stable identity independent of its endpoints. This
- *  enables a true multigraph: multiple edges between the same `(src, dst)`
- *  pair — even of the same [`TerrainKind`][super::TerrainKind] — can coexist
- *  as distinct rows, each with their own `TerrainID`. Without this, the
- *  primary key would need to encode every dimension that could vary per
- *  edge (kind, feature attribution, order, etc.), which bakes assumptions
- *  into the PK itself and makes future extensions painful.
+ * Each edge has its own stable identity independent of its endpoints. This
+ * enables a true multigraph: multiple edges between the same `(src, dst)` pair
+ * — even of the same [`TerrainKind`][super::TerrainKind] — can coexist as
+ * distinct rows, each with their own `TerrainID`. Without this, the primary key
+ * would need to encode every dimension that could vary per edge (kind, feature
+ * attribution, order, etc.), which bakes assumptions into the PK itself and
+ * makes future extensions painful.
  *
- *  Generated as a random [`Uuid::new_v4`] on edge creation. Never changes.
+ * Generated as a random [`Uuid::new_v4`] on edge creation. Never changes.
  */
 export type TerrainID = string;
 
 /**
- *  Terrain kinds which designate the relationship between two [`Marks`][M].
+ * Terrain kinds which designate the relationship between two [`Marks`][M].
  *
- *  [M]: crate::mark::Mark
+ * [M]: crate::mark::Mark
  *
- *  # Serde format
+ * # Serde format
  *
- *  Uses adjacent tagging (`{ "type": ..., "value": ... }`) so that the
- *  parameterized [`Reading`][Self::Reading] variant can carry its
- *  `(ChartID, FeatureID)` payload cleanly. Internally-tagged enums only
- *  support newtype or struct variants, but tuple variants are more
- *  ergonomic for Rust callers.
+ * Uses adjacent tagging (`{ "type": ..., "value": ... }`) so that the
+ * parameterized [`Reading`][Self::Reading] variant can carry its `(ChartID,
+ * FeatureID)` payload cleanly. Internally-tagged enums only support newtype or
+ * struct variants, but tuple variants are more ergonomic for Rust callers.
  *
- *  ```json
- *  // Child    → { "type": "child" }
- *  // Reading  → { "type": "reading", "value": ["builtin.meeting", "a1b2"] }
- *  ```
+ * ```json
+ * // Child    → { "type": "child" }
+ * // Reading  → { "type": "reading", "value": ["builtin.meeting", "a1b2"] }
+ * ```
  *
- *  # DB format
+ * # DB format
  *
- *  When persisted to the `terrain.kind` column we flatten to a single
- *  string: `"child"`, `"reference"`, `"custom"`, or
- *  `"reading::{chart}::{feature}"`. See [`TerrainKind::to_storage`] /
- *  [`TerrainKind::from_storage`] for the bidirectional conversion.
+ * When persisted to the `terrain.kind` column we flatten to a single string:
+ * `"child"`, `"reference"`, `"custom"`, or `"reading::{chart}::{feature}"`. See
+ * [`TerrainKind::to_storage`] / [`TerrainKind::from_storage`] for the
+ * bidirectional conversion.
  */
 export type TerrainKind =
   | { type: "child" }
   | { type: "reference" }
   | { type: "custom" }
   /**
-   *  A [`Reading`][crate::mark::Reading] of kind
-   *  [`Reference`][crate::chart::FeatureKind::Reference] materialized as a
-   *  graph edge. The `ChartID` and `FeatureID` identify *which* Reference
-   *  feature on *which* Chart the edge represents — enabling queries like
-   *  "all backlinks into this landmark attributed to the `attendees`
-   *  feature of a `Meeting`" without scanning every landmark's readings
-   *  JSON.
+   * A [`Reading`][crate::mark::Reading] of kind
+   * [`Reference`][crate::chart::FeatureKind::Reference] materialized as a graph
+   * edge. The `ChartID` and `FeatureID` identify _which_ Reference feature on
+   * _which_ Chart the edge represents — enabling queries like "all backlinks into
+   * this landmark attributed to the `attendees` feature of a `Meeting`" without
+   * scanning every landmark's readings JSON.
    */
   | { type: "reading"; value: [ChartID, FeatureID] };
 
-/**  Types of text formatting. */
+/** Types of text formatting. */
 export type TextMarkKind =
   | "bold"
   | "italic"
@@ -1855,16 +1978,16 @@ export type TextMarkKind =
   | "math"
   | "spoiler";
 
-/**  A contiguous run of text sharing the same set of inline marks. */
+/** A contiguous run of text sharing the same set of inline marks. */
 export type TextSegment = TextSegment_Serialize;
 
-/**  A contiguous run of text sharing the same set of inline marks. */
+/** A contiguous run of text sharing the same set of inline marks. */
 export type TextSegment_Deserialize = {
   text: string;
   marks?: InlineMark_Deserialize[];
 };
 
-/**  A contiguous run of text sharing the same set of inline marks. */
+/** A contiguous run of text sharing the same set of inline marks. */
 export type TextSegment_Serialize = {
   text: string;
   marks?: InlineMark_Serialize[];

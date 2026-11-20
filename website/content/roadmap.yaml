@@ -8,7 +8,8 @@ items:
     status: in-progress
 
   - title: Drag-and-drop fixes
-    description: Dropping into empty compound blocks and correct dedent behavior.
+    description:
+      Dropping into empty compound blocks and correct dedent behavior.
     status: in-progress
 
   - title: Last-write-wins sync
@@ -16,7 +17,8 @@ items:
     status: in-progress
 
   - title: Wiki-style linking
-    description: "[[Double bracket]] linking with autocomplete and a backlink panel."
+    description:
+      "[[Double bracket]] linking with autocomplete and a backlink panel."
     status: next
 
   - title: Full-text search
@@ -32,7 +34,8 @@ items:
     status: next
 
   - title: Syntax-highlighted code blocks
-    description: "Language detection, token coloring, line numbers, and copy button."
+    description:
+      "Language detection, token coloring, line numbers, and copy button."
     status: next
 
   - title: PDF attachments
@@ -52,7 +55,8 @@ items:
     status: later
 
   - title: Extension system
-    description: An Obsidian-caliber plugin ecosystem backed by block-level data.
+    description:
+      An Obsidian-caliber plugin ecosystem backed by block-level data.
     status: later
 
   - title: Peer-to-peer sync

@@ -1,7 +1,13 @@
 // SPDX-FileCopyrightText: 2026 John Muchovej
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import { getMarkRange, Mark, markInputRule, markPasteRule, mergeAttributes } from "@tiptap/core";
+import {
+  getMarkRange,
+  Mark,
+  markInputRule,
+  markPasteRule,
+  mergeAttributes,
+} from "@tiptap/core";
 import { Plugin, PluginKey } from "@tiptap/pm/state";
 import { Decoration, DecorationSet } from "@tiptap/pm/view";
 import { InlineKind } from "@waypoints/domain";
@@ -15,7 +21,10 @@ const key = new PluginKey(name);
 let renderTimer: ReturnType<typeof setTimeout> | null = null;
 let cachedSvg: Map<string, string> = new Map();
 
-async function renderMathPreview(expression: string, engine: string): Promise<string> {
+async function renderMathPreview(
+  expression: string,
+  engine: string,
+): Promise<string> {
   const cacheKey = `${engine}:${expression}`;
   const cached = cachedSvg.get(cacheKey);
   if (cached) return cached;
@@ -33,13 +42,17 @@ async function renderMathPreview(expression: string, engine: string): Promise<st
 
     // For typst, use WASM-based client-side rendering
     try {
-      const { $typst } = await import("@myriaddreamin/typst.ts/contrib/all-in-one-lite");
+      const { $typst } =
+        await import("@myriaddreamin/typst.ts/contrib/all-in-one-lite");
       const svg = await $typst.svg({ mainContent: `$${expression}$` });
       cachedSvg.set(cacheKey, svg);
       return svg;
     } catch {
       // Fallback to monospace display
-      const escaped = expression.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+      const escaped = expression
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;");
       const html = `<code class="typst-fallback">${escaped}</code>`;
       cachedSvg.set(cacheKey, html);
       return html;
@@ -56,7 +69,8 @@ export const Math = Mark.create({
     return {
       engine: {
         default: "typst",
-        parseHTML: (el: HTMLElement) => el.getAttribute("data-engine") ?? "typst",
+        parseHTML: (el: HTMLElement) =>
+          el.getAttribute("data-engine") ?? "typst",
         renderHTML: (attrs: Record<string, unknown>) => ({
           "data-engine": attrs.engine ?? "typst",
         }),
@@ -69,7 +83,11 @@ export const Math = Mark.create({
   },
 
   renderHTML({ HTMLAttributes }) {
-    return ["span", mergeAttributes(HTMLAttributes, { "data-inline": InlineKind.Math }), 0];
+    return [
+      "span",
+      mergeAttributes(HTMLAttributes, { "data-inline": InlineKind.Math }),
+      0,
+    ];
   },
 
   addKeyboardShortcuts() {
@@ -110,7 +128,9 @@ export const Math = Mark.create({
 
             // Extract expression text for the preview widget
             const expression = newState.doc.textBetween(range.from, range.to);
-            const engine = $from.marks().find((m) => m.type === markType)?.attrs?.engine ?? "typst";
+            const engine =
+              $from.marks().find((m) => m.type === markType)?.attrs?.engine
+              ?? "typst";
 
             const widget = Decoration.widget(
               range.to,
@@ -134,7 +154,10 @@ export const Math = Mark.create({
               { side: 1 },
             );
 
-            return DecorationSet.create(newState.doc, [inlineDecoration, widget]);
+            return DecorationSet.create(newState.doc, [
+              inlineDecoration,
+              widget,
+            ]);
           },
         },
 

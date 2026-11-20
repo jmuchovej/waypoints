@@ -13,7 +13,12 @@
 
 <script setup lang="ts">
   import type { RenderNode } from "@waypoints/cartograph";
-  import { ContentType, isCompoundType, isContent, isEmpty } from "@waypoints/domain";
+  import {
+    ContentType,
+    isCompoundType,
+    isContent,
+    isEmpty,
+  } from "@waypoints/domain";
 
   import {
     Block,
@@ -44,7 +49,11 @@
   provide("command-menu", commandMenu);
 
   const containerRef = ref<HTMLDivElement | null>(null);
-  const orchestrator = useBlockOrchestrator(landmarkIdRef, blocks, containerRef);
+  const orchestrator = useBlockOrchestrator(
+    landmarkIdRef,
+    blocks,
+    containerRef,
+  );
   const { focus, selection, dragDrop } = orchestrator;
 
   // Wire up external navigation callback
@@ -52,14 +61,20 @@
   const { handleKeydown: baseHandleKeydown } = useBlockKeymap(orchestrator);
   const { pressing, pressMarkId } = useLongPressDrag(containerRef, dragDrop);
   const slashMenuRef = ref<InstanceType<typeof DocumentSlashMenu> | null>(null);
-  const mentionMenuRef = ref<InstanceType<typeof DocumentMentionMenu> | null>(null);
+  const mentionMenuRef = ref<InstanceType<typeof DocumentMentionMenu> | null>(
+    null,
+  );
 
   // Listen for native menu undo/redo events (Cmd+Z / Cmd+Shift+Z are intercepted by
   // the Tauri menu before they reach the web view's keydown handler).
   const unlisteners: (() => void)[] = [];
   onMounted(async () => {
-    unlisteners.push(await listen("app:edit:undo", () => orchestrator.onUndo()));
-    unlisteners.push(await listen("app:edit:redo", () => orchestrator.onRedo()));
+    unlisteners.push(
+      await listen("app:edit:undo", () => orchestrator.onUndo()),
+    );
+    unlisteners.push(
+      await listen("app:edit:redo", () => orchestrator.onRedo()),
+    );
   });
   onUnmounted(() => unlisteners.forEach((fn) => fn()));
 
@@ -68,7 +83,9 @@
     const id = pressMarkId.value;
     const active = pressing.value;
     const el = id
-      ? containerRef.value?.querySelector<HTMLElement>(`.mark[data-mark-id="${id}"]`)
+      ? containerRef.value?.querySelector<HTMLElement>(
+          `.mark[data-mark-id="${id}"]`,
+        )
       : null;
 
     if (el && active) {
@@ -87,11 +104,14 @@
 
   // When entering selection mode (selection active, no block editing), focus the
   // container so keyboard events still reach the @keydown.capture handler.
-  watch([selection.hasSingleSelect, focus.blockID], ([hasSelection, focusedId]) => {
-    if (hasSelection && !focusedId) {
-      nextTick(() => containerRef.value?.focus());
-    }
-  });
+  watch(
+    [selection.hasSingleSelect, focus.blockID],
+    ([hasSelection, focusedId]) => {
+      if (hasSelection && !focusedId) {
+        nextTick(() => containerRef.value?.focus());
+      }
+    },
+  );
 
   function handleKeydown(e: KeyboardEvent) {
     // Let the slash menu consume arrow/enter/escape when open
@@ -106,7 +126,10 @@
     baseHandleKeydown(e);
   }
 
-  /** Filter out blocks that are descendants of a compound container (they render inside their ancestor). */
+  /**
+   * Filter out blocks that are descendants of a compound container (they render
+   * inside their ancestor).
+   */
   const topLevelBlocks = computed(() => {
     // Build a set of all block IDs that live inside a compound's subtree
     const insideCompound = new Set<string>();
@@ -152,8 +175,10 @@
     }
   }
 
-  /** Click in the overscroll area: focus last empty block or append a new one.
-   *  Always operates at the top level — never inside compound blocks. */
+  /**
+   * Click in the overscroll area: focus last empty block or append a new one.
+   * Always operates at the top level — never inside compound blocks.
+   */
   async function onOverscrollClick() {
     const top = topLevelBlocks.value;
 
@@ -192,7 +217,10 @@
     return e.clientX < rect.left || e.clientX > rect.right;
   }
 
-  function findBlocksInYRange(y1: number, y2: number): { first: MarkID; last: MarkID } | null {
+  function findBlocksInYRange(
+    y1: number,
+    y2: number,
+  ): { first: MarkID; last: MarkID } | null {
     const minY = Math.min(y1, y2);
     const maxY = Math.max(y1, y2);
 

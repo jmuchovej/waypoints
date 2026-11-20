@@ -8,12 +8,11 @@ import { updaterPayloadKey } from "../../../../../../utils/updater";
 
 /**
  * Streams the updater payload for one of Tauri's own target spellings
- * (`darwin-aarch64`, `linux-x86_64`, `linux-x86_64-deb`, `windows-x86_64`,
- * …) — the `url` the updater manifest hands the client. Separate from the
- * installer route:
- * macOS's payload (`.app.tar.gz`) is a different object than its installer
- * (`.dmg`), even though Linux and Windows serve the very same file both
- * ways.
+ * (`darwin-aarch64`, `linux-x86_64`, `linux-x86_64-deb`, `windows-x86_64`, …) —
+ * the `url` the updater manifest hands the client. Separate from the installer
+ * route: macOS's payload (`.app.tar.gz`) is a different object than its
+ * installer (`.dmg`), even though Linux and Windows serve the very same file
+ * both ways.
  */
 export default defineEventHandler(async (event) => {
   const channel = getRouterParam(event, "channel");
@@ -23,17 +22,26 @@ export default defineEventHandler(async (event) => {
     throw createError({ statusCode: 404, statusMessage: "Unknown channel" });
   }
   if (!target || !(target in TAURI_UPDATER_TARGETS)) {
-    throw createError({ statusCode: 404, statusMessage: `Unknown updater target: ${target}` });
+    throw createError({
+      statusCode: 404,
+      statusMessage: `Unknown updater target: ${target}`,
+    });
   }
 
   const key = await updaterPayloadKey(event, channel, target);
   if (!key) {
-    throw createError({ statusCode: 404, statusMessage: `No ${channel} release found` });
+    throw createError({
+      statusCode: 404,
+      statusMessage: `No ${channel} release found`,
+    });
   }
 
   const object = await readObject(event, key);
   if (!object) {
-    throw createError({ statusCode: 404, statusMessage: `${key} is not in the store` });
+    throw createError({
+      statusCode: 404,
+      statusMessage: `${key} is not in the store`,
+    });
   }
 
   return sendR2Object(event, object);

@@ -4,7 +4,12 @@
 -->
 
 <script setup lang="ts">
-  import type { RichText, Chart, ChartID, LandmarkMark } from "@waypoints/domain";
+  import type {
+    RichText,
+    Chart,
+    ChartID,
+    LandmarkMark,
+  } from "@waypoints/domain";
   import { toRichText } from "@waypoints/domain";
 
   import { RichTextEditor } from "#components";

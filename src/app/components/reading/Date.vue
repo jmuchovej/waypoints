@@ -79,9 +79,9 @@
 
   /**
    * Called when the user picks a day in the calendar popover. We merge the
-   * picked y/m/d into any existing time-of-day so time-granular fields
-   * (e.g. Meeting's "Date & Time") don't lose their time when the user
-   * nudges the date. If there's no existing value, we start at 00:00:00.
+   * picked y/m/d into any existing time-of-day so time-granular fields (e.g.
+   * Meeting's "Date & Time") don't lose their time when the user nudges the
+   * date. If there's no existing value, we start at 00:00:00.
    */
   function onCalendarPick(picked: DateValue) {
     const current = dateValue.value;
@@ -105,9 +105,13 @@
     :granularity="granularity"
     variant="ghost"
     size="md"
-    @update:model-value="(v) => onUpdate((v as CalendarDateTime | undefined) ?? null)">
+    @update:model-value="
+      (v) => onUpdate((v as CalendarDateTime | undefined) ?? null)
+    ">
     <template #leading>
-      <UPopover v-model:open="popoverOpen" :reference="inputDate?.inputsRef[3]?.$el">
+      <UPopover
+        v-model:open="popoverOpen"
+        :reference="inputDate?.inputsRef[3]?.$el">
         <UButton
           color="neutral"
           variant="link"

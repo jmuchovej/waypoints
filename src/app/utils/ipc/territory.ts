@@ -22,7 +22,11 @@ export async function open(
   path?: string | null,
   name?: string | null,
 ): Promise<Territory> {
-  return invoke<Territory>("territory_open", { id, path: path ?? null, name: name ?? null });
+  return invoke<Territory>("territory_open", {
+    id,
+    path: path ?? null,
+    name: name ?? null,
+  });
 }
 
 export async function close(): Promise<void> {

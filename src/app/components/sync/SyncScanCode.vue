@@ -59,13 +59,17 @@
   <UModal v-model:open="open" title="Scan a setup code">
     <template #content>
       <div class="flex flex-col items-center gap-4 p-6">
-        <h2 class="text-highlighted text-lg font-semibold">Scan a setup code</h2>
+        <h2 class="text-highlighted text-lg font-semibold"
+          >Scan a setup code</h2
+        >
         <p class="text-muted text-center text-sm">
-          Point the camera at the QR code shown on your other device or printed in your Emergency
-          Kit.
+          Point the camera at the QR code shown on your other device or printed
+          in your Emergency Kit.
         </p>
         <!-- eslint-disable-next-line vuejs-accessibility/media-has-caption — live camera preview -->
-        <video ref="video" class="bg-elevated aspect-square w-full rounded-lg object-cover" />
+        <video
+          ref="video"
+          class="bg-elevated aspect-square w-full rounded-lg object-cover" />
         <UAlert
           v-if="error"
           color="error"

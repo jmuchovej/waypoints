@@ -8,21 +8,36 @@ tags: [workflow, specs, experimental]
 
 Sync delta specs from a change to main specs.
 
-This is an **agent-driven** operation - you will read delta specs and directly edit main specs to apply the changes. This allows intelligent merging (e.g., adding a scenario without copying the entire requirement).
+This is an **agent-driven** operation - you will read delta specs and
+directly edit main specs to apply the changes. This allows intelligent
+merging (e.g., adding a scenario without copying the entire
+requirement).
 
-**Store selection:** If the user names a store (a store is a standalone OpenSpec repo registered on this machine) or the work lives in one, run `openspec store list --json` to discover registered store ids, then pass `--store <id>` on the commands that read or write specs and changes (`new change`, `status`, `instructions`, `list`, `show`, `validate`, `archive`, `doctor`, `context`). Other commands do not take the flag. Hints printed by commands already carry the flag; keep it on follow-ups. Without a store, commands act on the nearest local `openspec/` root.
+**Store selection:** If the user names a store (a store is a standalone
+OpenSpec repo registered on this machine) or the work lives in one, run
+`openspec store list --json` to discover registered store ids, then pass
+`--store <id>` on the commands that read or write specs and changes
+(`new change`, `status`, `instructions`, `list`, `show`, `validate`,
+`archive`, `doctor`, `context`). Other commands do not take the flag.
+Hints printed by commands already carry the flag; keep it on follow-ups.
+Without a store, commands act on the nearest local `openspec/` root.
 
-**Input**: Optionally specify a change name after `/opsx:sync` (e.g., `/opsx:sync add-auth`). If omitted, check if it can be inferred from conversation context. If vague or ambiguous you MUST prompt for available changes.
+**Input**: Optionally specify a change name after `/opsx:sync` (e.g.,
+`/opsx:sync add-auth`). If omitted, check if it can be inferred from
+conversation context. If vague or ambiguous you MUST prompt for
+available changes.
 
 **Steps**
 
 1. **If no change name provided, prompt for selection**
 
-   Run `openspec list --json` to get available changes. Use the **AskUserQuestion tool** to let the user select.
+   Run `openspec list --json` to get available changes. Use the
+   **AskUserQuestion tool** to let the user select.
 
    Show changes that have delta specs (under `specs/` directory).
 
-   **IMPORTANT**: Do NOT guess or auto-select a change. Always let the user choose.
+   **IMPORTANT**: Do NOT guess or auto-select a change. Always let the
+   user choose.
 
 2. **Resolve change context**
 
@@ -32,33 +47,42 @@ This is an **agent-driven** operation - you will read delta specs and directly e
    openspec status --change "<name>" --json
    ```
 
-   The JSON includes `planningHome.root`. Main specs live under `<planningHome.root>/openspec/specs/` — use that (store-aware) root for every main-spec path below, not a hardcoded repo path. When a store is selected it points at the store, not the current repository.
+   The JSON includes `planningHome.root`. Main specs live under
+   `<planningHome.root>/openspec/specs/` — use that (store-aware) root
+   for every main-spec path below, not a hardcoded repo path. When a
+   store is selected it points at the store, not the current repository.
 
 3. **Find delta specs**
 
-   Use `artifactPaths.specs.existingOutputPaths` from the status JSON as the list of delta spec files.
+   Use `artifactPaths.specs.existingOutputPaths` from the status JSON as
+   the list of delta spec files.
 
    Each delta spec file contains sections like:
    - `## ADDED Requirements` - New requirements to add
    - `## MODIFIED Requirements` - Changes to existing requirements
    - `## REMOVED Requirements` - Requirements to remove
-   - `## RENAMED Requirements` - Requirements to rename (FROM:/TO: format)
+   - `## RENAMED Requirements` - Requirements to rename (FROM:/TO:
+     format)
 
    If no delta specs found, inform user and stop.
 
 4. **For each delta spec, apply changes to main specs**
 
-   For each capability delta spec path returned by the CLI (these may belong to a selected store, not the repo):
+   For each capability delta spec path returned by the CLI (these may
+   belong to a selected store, not the repo):
 
    a. **Read the delta spec** to understand the intended changes
 
-   b. **Read the main spec** at `<planningHome.root>/openspec/specs/<capability>/spec.md` (may not exist yet)
+   b. **Read the main spec** at
+   `<planningHome.root>/openspec/specs/<capability>/spec.md` (may not
+   exist yet)
 
    c. **Apply changes intelligently**:
 
    **ADDED Requirements:**
    - If requirement doesn't exist in main spec → add it
-   - If requirement already exists → update it to match (treat as implicit MODIFIED)
+   - If requirement already exists → update it to match (treat as
+     implicit MODIFIED)
 
    **MODIFIED Requirements:**
    - Find the requirement in main spec
@@ -83,7 +107,8 @@ This is an **agent-driven** operation - you will read delta specs and directly e
 
    After applying all changes, summarize:
    - Which capabilities were updated
-   - What changes were made (requirements added/modified/removed/renamed)
+   - What changes were made (requirements
+     added/modified/removed/renamed)
 
 **Delta Spec Format Reference**
 
@@ -122,7 +147,8 @@ The system SHALL do something new.
 
 Unlike programmatic merging, you can apply **partial updates**:
 
-- To add a scenario, just include that scenario under MODIFIED - don't copy existing scenarios
+- To add a scenario, just include that scenario under MODIFIED - don't
+  copy existing scenarios
 - The delta represents _intent_, not a wholesale replacement
 - Use your judgment to merge changes sensibly
 
@@ -143,7 +169,8 @@ Updated main specs:
 - Created new spec file
 - Added requirement: "Another Feature"
 
-Main specs are now updated. The change remains active - archive when implementation is complete.
+Main specs are now updated. The change remains active - archive when
+implementation is complete.
 ```
 
 **Guardrails**
@@ -152,4 +179,5 @@ Main specs are now updated. The change remains active - archive when implementat
 - Preserve existing content not mentioned in delta
 - If something is unclear, ask for clarification
 - Show what you're changing as you go
-- The operation should be idempotent - running twice should give same result
+- The operation should be idempotent - running twice should give same
+  result

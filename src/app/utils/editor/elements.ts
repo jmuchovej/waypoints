@@ -38,7 +38,9 @@ export function getMarkContent(el: BlockElement): BlockElement | MarkElement {
 
 export function getClosestBlock(event: MouseEvent): BlockElement | null;
 export function getClosestBlock(element: HTMLElement): BlockElement | null;
-export function getClosestBlock(e: HTMLElement | MouseEvent): BlockElement | null {
+export function getClosestBlock(
+  e: HTMLElement | MouseEvent,
+): BlockElement | null {
   if (e instanceof MouseEvent) {
     return getClosestBlock(e.target as HTMLElement);
   }
@@ -49,7 +51,9 @@ export function getClosestBlock(e: HTMLElement | MouseEvent): BlockElement | nul
 export function getMarkID(mark: BlockElement): MarkID;
 export function getMarkID(html: HTMLElement): MarkID;
 export function getMarkID(html: HTMLElement | null): MarkID | undefined;
-export function getMarkID(el: BlockElement | HTMLElement | null): MarkID | undefined {
+export function getMarkID(
+  el: BlockElement | HTMLElement | null,
+): MarkID | undefined {
   return el?.getAttribute(MarkIDDataKey) as MarkID;
 }
 

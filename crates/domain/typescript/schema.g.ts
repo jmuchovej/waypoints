@@ -2,7 +2,10 @@
 // SPDX-FileCopyrightText: 2026 John Muchovej
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-/** Content block type discriminators — must match Content["type"] from types.g.ts */
+/**
+ * Content block type discriminators — must match Content["type"] from
+ * types.g.ts
+ */
 export const ContentType = {
   Paragraph: "paragraph",
   Heading1: "heading-1",

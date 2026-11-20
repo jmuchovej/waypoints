@@ -10,7 +10,10 @@
 
   const title = computed(() => {
     const d = props.block.data;
-    return d.title.plain_text ?? (d.title.segments.map((s) => s.text).join("") || null);
+    return (
+      d.title.plain_text
+      ?? (d.title.segments.map((s) => s.text).join("") || null)
+    );
   });
 </script>
 

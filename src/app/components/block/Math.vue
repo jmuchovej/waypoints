@@ -6,7 +6,11 @@
 <script setup lang="ts">
   import { ContentType } from "@waypoints/domain";
 
-  import { useMathRenderer, type OrchestratorContext, type ContentNode } from "#imports";
+  import {
+    useMathRenderer,
+    type OrchestratorContext,
+    type ContentNode,
+  } from "#imports";
 
   const props = defineProps<{ block: ContentNode<"math"> }>();
 
@@ -42,7 +46,11 @@
         renderedHtml.value = "";
         return;
       }
-      const result = await render(expr, toRendererEngine(props.block.data.engine), true);
+      const result = await render(
+        expr,
+        toRendererEngine(props.block.data.engine),
+        true,
+      );
       renderedHtml.value = result.html;
     },
     { immediate: true },
@@ -88,7 +96,9 @@
       spellcheck="false"
       @input="onInput" />
     <div v-if="renderedHtml" class="math-block-preview" v-html="renderedHtml" />
-    <div v-else-if="loading" class="math-block-preview math-loading">Rendering...</div>
+    <div v-else-if="loading" class="math-block-preview math-loading"
+      >Rendering...</div
+    >
   </div>
 </template>
 

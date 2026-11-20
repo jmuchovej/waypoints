@@ -32,7 +32,10 @@ export function useBlockFocus(blocks?: Ref<RenderNode[]>) {
   const handles = new Map<MarkID, EditorHandle>();
   let pendingFocus: { id: MarkID; intent: PendingFocus } | null = null;
 
-  /** Walk the parent_id chain to find the nearest compound ancestor (blockquote/callout/table). */
+  /**
+   * Walk the parent_id chain to find the nearest compound ancestor
+   * (blockquote/callout/table).
+   */
   const groupID = computed<MarkID | null>(() => {
     if (!blockID.value || !blocks?.value) return null;
     let current = blocks.value.find((b) => b.id === blockID.value);
@@ -102,16 +105,25 @@ export function useBlockFocus(blocks?: Ref<RenderNode[]>) {
     if (handle) {
       nextTick(() => handle.onCoords(event.clientX, event.clientY));
     } else {
-      pendingFocus = { id, intent: { type: "coords", x: event.clientX, y: event.clientY } };
+      pendingFocus = {
+        id,
+        intent: { type: "coords", x: event.clientX, y: event.clientY },
+      };
     }
   }
 
   /**
    * Focus a block and apply a text selection range from two screen coordinates.
-   * Used for drag-to-select on non-focused blocks: the gesture is captured on the
-   * static text, then applied after the editor mounts.
+   * Used for drag-to-select on non-focused blocks: the gesture is captured on
+   * the static text, then applied after the editor mounts.
    */
-  function focusBlockWithRange(id: MarkID, x1: number, y1: number, x2: number, y2: number) {
+  function focusBlockWithRange(
+    id: MarkID,
+    x1: number,
+    y1: number,
+    x2: number,
+    y2: number,
+  ) {
     if (blockID.value && blockID.value !== id) {
       const prev = handles.get(blockID.value);
       prev?.blur();
@@ -121,9 +133,9 @@ export function useBlockFocus(blocks?: Ref<RenderNode[]>) {
   }
 
   /**
-   * Always stores a pending focus intent, even if a handle is already registered.
-   * Used for structural mutations (block type changes) where the current editor
-   * will be destroyed and a new one mounted.
+   * Always stores a pending focus intent, even if a handle is already
+   * registered. Used for structural mutations (block type changes) where the
+   * current editor will be destroyed and a new one mounted.
    */
   function focusBlockDeferred(id: MarkID, position: CursorPosition = "start") {
     if (blockID.value && blockID.value !== id) {

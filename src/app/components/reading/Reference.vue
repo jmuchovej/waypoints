@@ -23,7 +23,9 @@
   const props = defineProps<ReferenceReadingProps>();
   const emit = defineEmits<ReferenceReadingEmits>();
 
-  const refKind = computed(() => props.feature.kind as FeatureData<"reference">["kind"]);
+  const refKind = computed(
+    () => props.feature.kind as FeatureData<"reference">["kind"],
+  );
 
   interface RefItem {
     id: MarkID;
@@ -42,7 +44,8 @@
       const allowedTypes = refKind.value.allowed_types ?? undefined;
       allLandmarks.value = await ipc.marks.list("landmark", { allowedTypes });
     } catch (e) {
-      loadError.value = e instanceof Error ? e.message : "Failed to load landmarks";
+      loadError.value =
+        e instanceof Error ? e.message : "Failed to load landmarks";
     } finally {
       loading.value = false;
     }
@@ -54,7 +57,9 @@
     allLandmarks.value.map((m) => ({
       id: m.id,
       label:
-        m.data.title.plain_text || m.data.title.segments.map((s) => s.text).join("") || "Untitled",
+        m.data.title.plain_text
+        || m.data.title.segments.map((s) => s.text).join("")
+        || "Untitled",
       icon: "i-lucide-file-text",
     })),
   );

@@ -29,7 +29,8 @@
       <LanguageSelect />
 
       <template #fallback>
-        <div class="h-8 w-8 animate-pulse rounded-md bg-neutral-200 dark:bg-neutral-800" />
+        <div
+          class="h-8 w-8 animate-pulse rounded-md bg-neutral-200 dark:bg-neutral-800" />
       </template>
     </ClientOnly>
 
@@ -38,7 +39,10 @@
 
   <ColorModeButton v-if="!forcedColorMode" />
 
-  <UContentSearchButton variant="ghost" class="hidden lg:inline-flex" :ui="{ trailing: 'size-6' }">
+  <UContentSearchButton
+    variant="ghost"
+    class="hidden lg:inline-flex"
+    :ui="{ trailing: 'size-6' }">
     <UKbd variant="subtle" value="meta" />
     <UKbd variant="subtle" value="K" />
   </UContentSearchButton>
@@ -61,7 +65,11 @@
       class="hidden lg:inline-flex"
       @click="signOut()" />
   </ClientOnly>
-  <UButton variant="subtle" color="primary" to="/download" class="hidden lg:inline-flex">
+  <UButton
+    variant="subtle"
+    color="primary"
+    to="/download"
+    class="hidden lg:inline-flex">
     <template #default> Download </template>
     <template #trailing>
       <UKbd> D </UKbd>

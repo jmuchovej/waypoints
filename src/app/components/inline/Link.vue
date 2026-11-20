@@ -25,7 +25,12 @@
 </script>
 
 <template>
-  <a :href="href" data-inline="link" target="_blank" rel="noopener" @click.prevent="handleClick"
+  <a
+    :href="href"
+    data-inline="link"
+    target="_blank"
+    rel="noopener"
+    @click.prevent="handleClick"
     ><slot
   /></a>
 </template>
