@@ -18,3 +18,6 @@ identifier  = "so.waypoints.dev"
   [bundle.windows.nsis]
     installerIcon   = "assets/icons/app/dev.ico"
     uninstallerIcon = "assets/icons/app/dev.ico"
+
+  [bundle.android]
+    debugApplicationIdSuffix = ".dev.debug"

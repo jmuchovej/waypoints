@@ -18,3 +18,6 @@ identifier  = "so.waypoints.nightly"
   [bundle.windows.nsis]
     installerIcon   = "assets/icons/app/nightly.ico"
     uninstallerIcon = "assets/icons/app/nightly.ico"
+
+  [bundle.android]
+    debugApplicationIdSuffix = ".nightly.debug"
