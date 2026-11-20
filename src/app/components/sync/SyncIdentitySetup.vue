@@ -133,7 +133,8 @@
       return;
     }
     scanningNative.value = true;
-    document.body.classList.add("native-scan");
+    const el = document.querySelector("#onboarding");
+    el.classList.add("native-scan");
     try {
       const code = await nativeScan();
       if (code) await submitSetupCode(code);
@@ -141,7 +142,7 @@
       logger.error("Native scan failed", e);
       error.value = String(e);
     } finally {
-      document.body.classList.remove("native-scan");
+      el.classList.remove("native-scan");
       scanningNative.value = false;
     }
   }
@@ -188,7 +189,7 @@
         your devices — no account, no server-side login.
       </p>
 
-      <div class="flex w-full flex-col gap-4">
+      <div class="grid w-full grid-cols-1 gap-4 sm:grid-cols-2">
         <UButton
           variant="outline"
           size="xl"
@@ -196,23 +197,22 @@
           label="Create a new identity"
           :loading="busy"
           :ui="uiPickerButton"
+          class="sm:col-span-2"
           @click="createIdentity" />
-        <div class="flex w-full gap-4">
-          <UButton
-            variant="subtle"
-            size="xl"
-            icon="i-lucide-qr-code"
-            label="Pair with another device"
-            :ui="uiPickerButton"
-            @click="mode = 'pair'" />
-          <UButton
-            variant="subtle"
-            size="xl"
-            icon="i-lucide-key-round"
-            label="Recover from phrase"
-            :ui="uiPickerButton"
-            @click="mode = 'import'" />
-        </div>
+        <UButton
+          variant="subtle"
+          size="xl"
+          icon="i-lucide-qr-code"
+          label="Pair with another device"
+          :ui="uiPickerButton"
+          @click="mode = 'pair'" />
+        <UButton
+          variant="subtle"
+          size="xl"
+          icon="i-lucide-key-round"
+          label="Recover from phrase"
+          :ui="uiPickerButton"
+          @click="mode = 'import'" />
       </div>
     </template>
 
@@ -333,10 +333,7 @@
 </template>
 
 <style>
-  /* While the native scanner runs, the page must be transparent so the
-   camera preview (rendered behind the webview) shows through. */
-  body.native-scan,
-  body.native-scan #__nuxt {
+  #onboarding.native-scan {
     background: transparent !important;
   }
 </style>
