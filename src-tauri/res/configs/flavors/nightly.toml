@@ -3,6 +3,12 @@
 productName = "Waypoints Nightly"
 identifier  = "so.waypoints.nightly"
 
+[build.beforeBuildCommand]
+  script = "just app::generate nightly"
+
+[build.beforeDevCommand]
+  script = "just app::dev nightly"
+
 [plugins.updater]
   endpoints = [ "https://waypoints.so/api/v1/update/nightly.json" ]
 
