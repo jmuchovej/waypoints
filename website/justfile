@@ -5,7 +5,7 @@ set dotenv-required := false
 
 mod migrations "server/db/migrations/justfile"
 
-worker := "website"
+worker := "cloud"
 
 [private]
 default:
@@ -59,11 +59,11 @@ build:
 
 # Deploy the built Worker using the config Nitro generates from wrangler.toml.
 deploy: build
-    wrangler deploy --config .output/server/wrangler.json
+    pnpm exec wrangler deploy --config .output/server/wrangler.json
 
 # Serve the built Worker in workerd itself, the closest local mirror of prod.
 preview: build
-    wrangler dev --config .output/server/wrangler.json
+    pnpm exec wrangler dev --config .output/server/wrangler.json
 
 # These recipes read `website/secretspec.toml` (found by walking up from this
 # directory). Its `development` profile resolves from the wp-web 1Password
@@ -91,7 +91,7 @@ secrets-push:
       | from json
       | reject CLOUDFLARE_API_TOKEN
       | to json
-      | secretspec run --profile development -- wrangler secret bulk --name {{ worker }}
+      | pnpm exec wrangler secret bulk
 
 # Show which secret names are currently set on the Worker.
 secrets-list:

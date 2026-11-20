@@ -60,6 +60,11 @@ export default defineNuxtConfig({
       enabled: false,
       vueDevTools: false,
     },
+    runtimeConfig: {
+      public: {
+        siteUrl: URL,
+      },
+    },
   },
 
   modules: [
@@ -186,8 +191,7 @@ export default defineNuxtConfig({
     },
     blob: {
       driver: "cloudflare-r2",
-      binding: "website_r2",
-      bucketName: "website",
+      binding: "BLOB",
     },
     cache: {
       driver: "cloudflare-kv-binding",
@@ -227,10 +231,10 @@ export default defineNuxtConfig({
     },
     public: {
       github: {
-        appId: -Infinity,
+        appId: 3633092,
       },
       turnstile: {
-        siteKey: "",
+        siteKey: "0x4AAAAAAF3nYyK65YE0q104",
       },
     },
   },
@@ -302,6 +306,7 @@ export default defineNuxtConfig({
 
   nitro: {
     preset: "cloudflare-module",
+    moduleSideEffects: ["reflect-metadata"],
     cloudflare: {
       deployConfig: true,
       nodeCompat: true,
@@ -320,5 +325,9 @@ export default defineNuxtConfig({
       logo: "/favicon.svg",
       sameAs: ["https://github.com/waypoints-hq", "https://bsky.app/profile/waypoints.so"],
     },
+  },
+
+  sitemap: {
+    zeroRuntime: true,
   },
 });

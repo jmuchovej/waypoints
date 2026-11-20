@@ -2,6 +2,15 @@
   "name": "website",
   "private": true,
   "type": "module",
+  "scripts": {
+    "build": "nuxi build",
+    "deploy": "wrangler deploy --config .output/server/wrangler.json",
+    "preview": "wrangler preview --config .output/server/wrangler.json",
+    "typecheck": "nuxi typecheck",
+    "prepare": "nuxi prepare",
+    "postinstall": "nuxi prepare",
+    "test": "vitest"
+  },
   "dependencies": {
     "@better-auth/passkey": "catalog:website",
     "@comark/nuxt": "catalog:website",
@@ -84,5 +93,6 @@
     "vitest": "catalog:website",
     "vue-tsc": "catalog:website",
     "wrangler": "catalog:website"
-  }
+  },
+  "packageManager": "pnpm@11.27.0"
 }

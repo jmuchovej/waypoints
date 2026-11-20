@@ -1,10 +1,42 @@
 # SPDX-FileCopyrightText: 2026 John Muchovej
 # SPDX-License-Identifier: AGPL-3.0-or-later
+#:schema ./node_modules/wrangler/config-schema.json
 
-compatibility_flags = [ "deploy_config", "nodejs_compat" ]
+name = "cloud"
+
+workers_dev        = true
+upload_source_maps = true
+
+compatibility_date  = "2026-11-27"
+compatibility_flags = [ "nodejs_compat" ]
+
+[dev]
+  local_protocol = "http"
+  generate_types = true
+
+[placement]
+  mode = "smart"
+
+[[routes]]
+  pattern       = "waypoints.so"
+  custom_domain = true
+
+[secrets]
+  required = [
+    "NUXT_APP_SECRET",
+    "NUXT_PUBLIC_GITHUB_APP_ID",
+    "NUXT_GITHUB_CLIENT_ID",
+    "NUXT_GITHUB_CLIENT_SECRET",
+    "NUXT_GITHUB_TOKEN",
+    "NUXT_PUBLIC_TURNSTILE_SITE_KEY",
+    "NUXT_TURNSTILE_SECRET_KEY",
+    "NUXT_HUB_CLOUDFLARE_ACCOUNT_ID",
+    "NUXT_HUB_CLOUDFLARE_DATABASE_ID",
+    "NUXT_HUB_CLOUDFLARE_API_TOKEN",
+  ]
 
 [[r2_buckets]]
-  binding     = "website_r2"
+  binding     = "BLOB"
   bucket_name = "website"
 
 [[r2_buckets]]
