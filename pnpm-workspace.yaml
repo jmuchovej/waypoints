@@ -11,6 +11,25 @@ allowBuilds:
   unrs-resolver: true
   vue-demi: true
 
+confirmModulesPurge: false
+
+publicHoistPattern:
+  # keep-sorted start
+  - "@nuxt/content"
+  # `@nuxtjs/seo` installs these by bare name from the app root.
+  # keep-sorted start
+  - "@nuxtjs/robots"
+  - "@nuxtjs/sitemap"
+  - "nuxt-link-checker"
+  - "nuxt-og-image"
+  - "nuxt-schema-org"
+  - "nuxt-seo-utils"
+  - "nuxt-site-config"
+  # keep-sorted end
+  - "@shikijs/engine-oniguruma"
+  - "hast-util-to-html"
+  # keep-sorted end
+
 catalogs:
   app:
     consola: "^3.4.2"
