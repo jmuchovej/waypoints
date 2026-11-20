@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "nuxi build",
+    "build": "NODE_OPTIONS=--max-old-space-size=6144 nuxi build",
     "deploy": "wrangler deploy --config .output/server/wrangler.json",
     "preview": "wrangler preview --config .output/server/wrangler.json",
     "typecheck": "nuxi typecheck",
