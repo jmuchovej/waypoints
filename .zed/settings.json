@@ -1,5 +1,5 @@
 {
-  "load_direnv": "direct",
+  "load_direnv": "shell_hook",
   "format_on_save": "on",
   "formatter": {
     "external": {
@@ -74,7 +74,11 @@
       "language_servers": ["typescript-language-server", "!vtsls", "!biome"]
     },
     "CSS": {
-      "language_servers": ["tailwindcss-intellisense-css", "!vscode-css-language-server", "!biome"]
+      "language_servers": [
+        "tailwindcss-intellisense-css",
+        "!vscode-css-language-server",
+        "!biome"
+      ]
     },
     "Ruby": {
       "language_servers": ["ruby-lsp", "!solargraph"]

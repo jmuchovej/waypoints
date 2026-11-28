@@ -1,16 +1,22 @@
+// SPDX-FileCopyrightText: 2025 John Muchovej
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 //! IDs used for [`Charts`][C], and [`Features`][F] (and [`Glyphs` (Select Options)][S]).
 //!
 //! [C]: super::Chart
 //! [F]: super::Feature
 //! [S]: super::Select
 use crate::{DomainError, DomainResult};
-use derive_more::{Debug, Display, FromStr};
+use derive_more::{AsRef, Debug, Display, FromStr};
+#[cfg(not(target_arch = "wasm32"))]
 use rand::RngExt;
 use serde::{Deserialize, Serialize};
 use specta::Type;
 use uuid::Uuid;
 
 const BASE36ID_LEN: usize = 4;
+const CHARS: &[u8] = b"0123456789abcdefghijklmnopqrstuvwxyz";
+const PREFIX: &str = "builtin";
 
 /// Base-36 encoded identifier newtype. (Currently 4-character limit.)
 ///
@@ -23,11 +29,11 @@ pub struct Base36ID(pub String);
 
 impl Base36ID {
     /// Generate a new random N-character base-36 ID
+    #[cfg(not(target_arch = "wasm32"))]
     pub fn new() -> Self {
         let mut rng = rand::rng();
         let mut id = String::with_capacity(BASE36ID_LEN);
 
-        const CHARS: &[u8] = b"0123456789abcdefghijklmnopqrstuvwxyz";
         for _ in 0..BASE36ID_LEN {
             let idx = rng.random_range(0..CHARS.len());
             id.push(CHARS[idx] as char);
@@ -41,7 +47,6 @@ impl Base36ID {
     pub fn derived(key: &str) -> Self {
         use sha2::{Digest, Sha256};
 
-        const CHARS: &[u8] = b"0123456789abcdefghijklmnopqrstuvwxyz";
         let digest = Sha256::digest(key.as_bytes());
         let mut prefix = [0u8; 8];
         prefix.copy_from_slice(&digest[..8]);
@@ -59,7 +64,7 @@ impl Base36ID {
     pub fn parse(s: &str) -> DomainResult<Base36ID> {
         use DomainError::{Base36IDInvalidCharacters, Base36IDLengthMismatch};
 
-        if s.starts_with("builtin.") {
+        if s.starts_with(&format!("{PREFIX}.")) {
             return Ok(Self(s.to_lowercase()));
         }
 
@@ -84,6 +89,7 @@ impl Base36ID {
     }
 }
 
+#[cfg(not(target_arch = "wasm32"))]
 impl Default for Base36ID {
     fn default() -> Self {
         Self::new()
@@ -105,7 +111,19 @@ impl std::str::FromStr for Base36ID {
 ///
 /// [C]: super::Chart
 #[derive(
-    Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize, Display, Type, bedrock::Scalar,
+    Debug,
+    Clone,
+    PartialEq,
+    Eq,
+    Hash,
+    Serialize,
+    Deserialize,
+    Display,
+    Type,
+    bedrock::Scalar,
+    AsRef,
+    Ord,
+    PartialOrd,
 )]
 #[display("{}", self.name())]
 #[debug("ChartID({})", self.name())]
@@ -114,26 +132,30 @@ pub struct ChartID(pub String);
 
 impl ChartID {
     /// Generate a new random 4-character [`Base36ID`].
+    #[cfg(not(target_arch = "wasm32"))]
     pub fn new() -> Self {
         Self(Base36ID::new().to_string())
     }
 
     /// Create a builtin [`ChartID`] with `"builtin.{name}"` prefix.
     pub fn builtin(name: &str) -> Self {
-        Self(format!("builtin.{name}"))
+        Self(format!("{PREFIX}.{name}"))
     }
 
     /// Check if this [`ChartID`] represents a builtin type.
     pub fn is_builtin(&self) -> bool {
-        self.0.starts_with("builtin.")
+        self.0.starts_with(&format!("{PREFIX}."))
     }
 
     /// Get the display name (without `"builtin.{name}"` prefix).
     pub fn name(&self) -> &str {
-        self.0.strip_prefix("builtin.").unwrap_or(self.0.as_str())
+        self.0
+            .strip_prefix(&format!("{PREFIX}."))
+            .unwrap_or(self.0.as_str())
     }
 }
 
+#[cfg(not(target_arch = "wasm32"))]
 impl Default for ChartID {
     fn default() -> Self {
         Self::new()
@@ -179,6 +201,7 @@ pub struct FeatureID(pub Base36ID);
 
 impl FeatureID {
     /// Generate a new random 4-character base-36 field ID
+    #[cfg(not(target_arch = "wasm32"))]
     pub fn new() -> Self {
         Self(Base36ID::new())
     }
@@ -189,6 +212,7 @@ impl FeatureID {
     }
 }
 
+#[cfg(not(target_arch = "wasm32"))]
 impl Default for FeatureID {
     fn default() -> Self {
         Self::new()
@@ -212,6 +236,7 @@ pub struct GlyphID(pub Base36ID);
 
 impl GlyphID {
     /// Generate a new random 4-character base-36 option ID
+    #[cfg(not(target_arch = "wasm32"))]
     pub fn new() -> Self {
         Self(Base36ID::new())
     }
@@ -222,6 +247,7 @@ impl GlyphID {
     }
 }
 
+#[cfg(not(target_arch = "wasm32"))]
 impl Default for GlyphID {
     fn default() -> Self {
         Self::new()

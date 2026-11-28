@@ -27,4 +27,4 @@ nixpkgs:
 secretspec:
   enable: true
   profile: default
-  cachix_auth_token: true
+  # cachix_auth_token: true

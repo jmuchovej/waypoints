@@ -1,14 +1,8 @@
 [tools]
-"aqua:gradle/gradle" = "8.14.7"
+"aqua:gradle/gradle" = "8.14.8"
 "aqua:mozilla/sccache" = "0.19.0"
 "aqua:rclone/rclone" = "1.76.0"
-"core:ruby" = "3.4.12"
 
 [tools."aqua:yonaskolb/XcodeGen"]
 os = ["macos"]
 version = "2.44.1"
-
-[tools."gem:fastlane"]
-depends = ["core:ruby"]
-os = ["linux", "macos"]
-version = "2.240.1"

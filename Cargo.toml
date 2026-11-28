@@ -1,4 +1,6 @@
 #:tombi toml-version = "v1.0.0"
+# SPDX-FileCopyrightText: 2025 John Muchovej
+# SPDX-License-Identifier: AGPL-3.0-or-later
 
 [workspace]
   resolver = "3"
@@ -14,6 +16,7 @@
     "crates/outpost-protocol",
     "crates/store",
     "crates/transload",
+    "crates/transload-fixtures/plain-markdown",
     "src-tauri",
     "tooling/gh-workflow",
     "tooling/xtask",
@@ -23,14 +26,16 @@
     edition       = "2024"
     description   = "Oh the places we'll go on this non-linear thought journey!"
     documentation = "https://docs.waypoints.so"
-    readme        = ".github/README.md"
+    readme        = "docs/README.md"
     homepage      = "https://waypoints.so"
     repository    = "https://dev.waypoints.so/"
-    license       = "Apache-2.0"
+    license       = "AGPL-3.0-or-later"
     publish       = false
 
   [workspace.dependencies]
-    bedrock          = { path = "crates/bedrock" }
+    # No default features: the façade alone. Crates that open a database
+    # enable `engine` on their own line, so the manifests say who reaches it.
+    bedrock          = { path = "crates/bedrock", default-features = false }
     bedrock-core     = { path = "crates/bedrock-core" }
     bedrock-derive   = { path = "crates/bedrock-derive" }
     cartograph       = { path = "crates/cartograph" }
@@ -56,6 +61,10 @@
     chrono             = { version = "0.4.45", default-features = false, features = [
       "serde"
     ] }
+    # `stacker` is left out: every grammar bounds its own recursion.
+    chumsky            = { version = "0.13", default-features = false, features = [
+      "std"
+    ] }
     clap               = { version = "4.6.1", features = [ "derive", "env" ] }
     derive_more        = "2.1.1"
     derive_setters     = "0.1.9"
@@ -69,9 +78,11 @@
       "pngio"
     ] }
     ico                = "0.5.0"
+    ignore             = "0.4"
     image              = "0.25.10"
     indexmap           = { version = "2.14", features = [ "serde" ] }
     indoc              = "2"
+    itertools          = "0.15.0"
     # No remote `$ref` resolution: a Bundle's schemas are self-contained, and an
     # ingester must never reach the network. `arbitrary-precision` tracks the
     # workspace's own `serde_json` feature — without it, numeric validation reads
@@ -91,7 +102,6 @@
     ] }
     pretty_assertions  = "1.4.1"
     proc-macro2        = "1"
-    pulldown-cmark     = { version = "0.13", default-features = false }
     quote              = "1"
     resvg              = "0.47.0"
     rqrr               = "0.10.1"
@@ -101,8 +111,8 @@
     rustls             = { version = "0.23", default-features = false, features = [
       "ring"
     ] }
-    # Bundles are UTF-8 by definition, so the `encoding` default is dead weight.
-    saphyr             = { version = "0.2.2", default-features = false }
+    # JSON Schema Draft-07 from a plugin's configuration type (transload `sdk`).
+    schemars           = "1"
     serde              = { version = "1.0.228", features = [ "derive" ] }
     serde_json         = { version = "1.0.150", features = [
       "arbitrary_precision",
@@ -111,6 +121,7 @@
       "raw_value",
     ] }
     sha2               = "0.11"
+    spdx               = "0.13"
     strum              = { version = "0.28.0", features = [ "derive" ] }
     syn                = { version = "2", features = [ "full" ] }
     tempfile           = "3"
@@ -122,8 +133,21 @@
     tracing-subscriber = { version = "0.3.23", features = [ "env-filter" ] }
     trybuild           = "1"
     typed-builder      = "0.23.2"
-    uuid               = { version = "1.23.4", features = [ "js", "serde", "v4" ] }
+    # `serde` only. Minting (`v4`) is enabled by the crates that mint, off
+    # wasm32 — a plugin build never gets it, and `js` (a JavaScript host for
+    # randomness and timestamps) is nothing this workspace targets.
+    uuid               = { version = "1.23.4", features = [ "serde" ] }
     validator          = { version = "0.20.0", features = [ "indexmap" ] }
+    # The conformance harness's module backend (transload `harness`): an
+    # interpreter, so a plugin module runs under the test gate with no JIT.
+    # `auto-dispatch` falls back from tail-call dispatch to a loop in
+    # unoptimized builds, where LLVM makes no sibling calls and the tail-call
+    # executor overflows the native stack.
+    wasmi              = { version = "2", default-features = false, features = [
+      "auto-dispatch",
+      "std",
+      "validate"
+    ] }
     zeroize            = { version = "1", features = [ "zeroize_derive" ] }
 
     # The storage engine is pre-v1 and deliberately pinned — both halves of it.
