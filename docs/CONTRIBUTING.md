@@ -143,7 +143,9 @@ request:
 
 - **The title is a conventional commit**, with a type from the table above.
 - **One release group:** the scope stays free-form. The changed paths decide the
-  group, not the scope. `tooling/release-groups.toml` names the groups.
+  group, not the scope. `tooling/release-groups.toml` names the groups and what
+  each owns; a path the file lists for no group — `website/`, `docs/`, `nix/`,
+  the workflows — counts for no release.
 - **More than one release group:** the title is `summary: …`, with no scope and
   no `!`, and the description carries exactly one header per touched group,
   scoped by the group's name:
@@ -161,11 +163,36 @@ request:
   that or it lands split across two lines.
 
 - **`chore(release):` and version writes belong to the release bot.** A subject
-  starting `chore(release):`, or a change to a versioned crate's
-  `[package].version`, fails unless `wp-botswain[bot]` authored the pull request.
+  starting `chore(release):`, a change to a versioned crate's
+  `[package].version`, or a change to a group's `version` in
+  `tooling/release-groups.toml`, fails unless `wp-botswain[bot]` authored the
+  pull request. The file declares each group's version and every member
+  manifest projects it, and the check holds the two equal: a crate joining a
+  group runs `cargo xtask generate versions` so its manifest takes the
+  group's version.
 
 Branch commits are not checked, but they stay conventional: the release notes are
 rendered from them, and one unconventional commit fails the notes.
+
+### A series takes library code by cherry-pick
+
+A `v{major}.{minor}.x` series builds every library group — `bedrock`,
+`outpost`, `domain`, `transload` — from its own `crates/`, exactly as `main`
+does. The tags a cut mints on `main` (`bedrock-v0.2.0`, …) are the series'
+bill of materials, recorded as each group's `version` in
+`tooling/release-groups.toml`, and the baselines the API check measures the
+next cut against; no build fetches one.
+
+A library fix reaches a series the way an app fix does: it lands on `main`,
+soaks in nightly, and is cherry-picked onto the series through a pull request,
+which `version-integrity` holds to the group file like any other. The next
+`patch` bumps the app. The library's `version` on the series stays what the
+cut minted — the series' group file states its bill of materials, not its
+drift — and a build reports the drift itself, describing the group's tag:
+`bedrock-v0.2.0-2-g1a2b3c4` is the tag plus two cherry-picked commits.
+
+Nothing on a series mints a library tag; a cut scoped to a group
+(`release bump --group bedrock`) mints the next one on `main`.
 
 ### `Covenant: break`
 

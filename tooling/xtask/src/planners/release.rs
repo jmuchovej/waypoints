@@ -18,28 +18,233 @@
 //! claim about content. See [`super::nightly`].
 
 use crate::{
+    Channel,
+    constants::{APP_MANIFEST, GROUP_FILE, LOCKFILE, MAIN, RELEASE_PLAN_HEAD_PREFIX},
     planners::test,
     release_groups::{self, GroupFile},
     releases::{
-        index,
+        history,
         landing::Landing,
-        version::{APP_MANIFEST, Transition, Version},
+        version::{Transition, Version},
     },
+    semver_check::{self, Required},
+    templates,
     tools::{git, github},
     workspace,
 };
 use anyhow::{Context as _, Result, bail};
-use std::{fs, path::Path};
+use cargo_metadata::Metadata;
+use git_conventional::Commit as Conventional;
+use indoc::formatdoc;
+use std::{
+    collections::{BTreeMap, BTreeSet},
+    fs,
+    path::Path,
+    process::Command,
+};
+use tera::{Context, Value as TeraValue, context};
+use toml_edit::{DocumentMut, Item, Value};
 
-/// The branch a cut's bump lands on.
-const MAIN: &str = "main";
+/// What a cut is asked for beyond its transition.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct CutOptions {
+    /// Target the app's next major. A major is a product decision no commit
+    /// can prove, so it is never computed, only asked for.
+    pub major: bool,
+    /// Cut one library group alone: its tag on `main`, no series, nothing
+    /// else moved.
+    pub group: Option<String>,
+    /// The least a group-scoped cut bumps.
+    pub floor: Option<Floor>,
+}
 
-/// Records every workspace crate's version, so a version write moves it too.
-const LOCKFILE: &str = "Cargo.lock";
+/// The least a group-scoped cut bumps: raises what the commits declare,
+/// never lowers it.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, clap::ValueEnum)]
+pub enum Floor {
+    Major,
+    Minor,
+    Patch,
+}
 
-/// A transition's pull requests come from here, one branch per target, since a
-/// cut opens one against the series and one against `main` in a single run.
-const HEAD_PREFIX: &str = "botswain/release-plan/";
+impl Floor {
+    /// The lowest version above `current` this floor admits.
+    fn applied(self, current: &Version) -> Version {
+        match self {
+            Floor::Major => Version::new(current.major + 1, 0, 0),
+            Floor::Minor => Version::new(current.major, current.minor + 1, 0),
+            Floor::Patch => Version::new(current.major, current.minor, current.patch + 1),
+        }
+    }
+}
+
+/// One library group's part of a cut.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct GroupPlan {
+    pub group: String,
+    /// The version the group file declares: what the group is now.
+    pub current: String,
+    /// What it becomes, or none when no counted commit landed since its tag.
+    pub next: Option<String>,
+    /// The tag a cut mints for it, when `next` is some.
+    pub tag: Option<String>,
+    /// The tag it was last minted at, or none before its first cut.
+    pub last_tag: Option<String>,
+    /// The commits that counted for it since that tag.
+    pub counted: usize,
+    /// What the API check found against `last_tag`: a break its commits did
+    /// not declare raises the bump to breaking, a surface that grew to a
+    /// feature (design D5). None where nothing was measured — no tag to
+    /// measure against, or nothing counted.
+    pub api: Option<Required>,
+    /// Whether a frozen fixture of the group changed since the last stable
+    /// release, which is breaking for the group whatever its commits say.
+    pub fixture_break: bool,
+}
+
+/// The headers the floors speak in: a break and a feature, as the bumper
+/// reads them.
+const DETECTED_BREAK: &str = "feat!: a break the evidence shows";
+const DETECTED_GROWTH: &str = "feat: growth the evidence shows";
+
+/// What raises a group's bump beyond what its commits declare; none of it
+/// ever lowers the bump.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct Raise {
+    /// The least a group-scoped cut bumps.
+    pub floor: Option<Floor>,
+    /// What the API check found against the group's last tag: a break
+    /// raises the bump to breaking, a surface that grew to a feature (design
+    /// D5). None where nothing was measured — no tag to measure against, or
+    /// nothing counted.
+    pub detected: Option<Required>,
+    /// Whether a frozen fixture of the group was modified, deleted, or
+    /// renamed since the last stable release: breaking, since it changes
+    /// what old data means (design D5).
+    pub fixtures: bool,
+}
+
+impl GroupPlan {
+    /// Decides `group` from its tag `template`, its `current` version, the
+    /// remote's `tags`, and the `commits` since its last tag, raised by
+    /// `raise` — the floor a group-scoped cut names, and the evidence of the
+    /// API check and the fixtures. A group with no counted commit stays where
+    /// it is; before its first tag, the file's declaration is its version and
+    /// the whole history its cycle, as the app's first cut is measured, and
+    /// there is no baseline to measure against.
+    pub fn decide(
+        group: &str,
+        template: &str,
+        current: &Version,
+        tags: &[String],
+        commits: &[history::Commit],
+        groups: &GroupFile,
+        raise: Raise,
+    ) -> Result<Self> {
+        let prefix = tag_prefix(template)?;
+        let last = latest_group_tag(prefix, tags);
+        let headers: Vec<String> = commits
+            .iter()
+            .filter_map(|commit| commit.header_for(group, groups))
+            .collect();
+        let counted = headers.len();
+        let next = (counted > 0).then(|| {
+            let mut bumped = current.next_library(&headers);
+            let evidence = match raise.detected {
+                Some(Required::Major) => Some(DETECTED_BREAK),
+                Some(Required::Minor) => Some(DETECTED_GROWTH),
+                _ => None,
+            };
+            if let Some(header) = evidence {
+                bumped = bumped.max(current.next_library(&[header.to_owned()]));
+            }
+            if raise.fixtures {
+                bumped = bumped.max(current.next_library(&[DETECTED_BREAK.to_owned()]));
+            }
+            match raise.floor {
+                Some(floor) => bumped.max(floor.applied(current)),
+                None => bumped,
+            }
+        });
+        Ok(Self {
+            group: group.to_owned(),
+            current: current.to_string(),
+            tag: next
+                .as_ref()
+                .map(|next| template.replace("{version}", &next.to_string())),
+            next: next.map(|next| next.to_string()),
+            last_tag: last.map(|last| format!("{prefix}{last}")),
+            counted,
+            api: raise.detected,
+            fixture_break: raise.fixtures,
+        })
+    }
+
+    /// Whether a cut mints a tag for this group.
+    pub fn mints(&self) -> bool {
+        self.next.is_some()
+    }
+
+    /// One line a reader audits before a cut.
+    pub fn describe(&self) -> String {
+        let api = match (&self.last_tag, self.api) {
+            (None, _) => "; no tag to measure an API break against until this cut mints one",
+            (Some(_), Some(Required::Major)) => "; the API check found a break",
+            (Some(_), Some(Required::Minor)) => "; the API check found the surface grew",
+            (Some(_), Some(Required::Patch)) => "; the API check found no break",
+            (Some(_), None) => "",
+        };
+        let fixtures = if self.fixture_break {
+            "; a frozen fixture changed since the last stable release"
+        } else {
+            ""
+        };
+        let suffix = if self.mints() { "minted" } else { "unchanged" };
+        let template = &format!("dry-run.group-{suffix}");
+        let since = match &self.last_tag {
+            Some(tag) => format!("since `{tag}`"),
+            None => "over the whole history, with no tag yet".to_owned(),
+        };
+        templates::must(
+            template,
+            context! {
+              group => &self.group,
+              current => &self.current,
+              next => self.next.as_deref().unwrap_or_default(),
+              tag => self.tag.as_deref().unwrap_or_default(),
+              counted => &self.counted,
+              since,
+              evidence => &format!("{api}{fixtures}"),
+            },
+        )
+    }
+}
+
+/// The part of a group's tag template before its version.
+fn tag_prefix(template: &str) -> Result<&str> {
+    template
+        .split_once("{version}")
+        .map(|(prefix, _)| prefix)
+        .filter(|prefix| !prefix.is_empty())
+        .with_context(|| format!("tag template `{template}` has no prefix before `{{version}}`"))
+}
+
+/// The newest of a group's tags among `tags`, by version.
+fn latest_group_tag(prefix: &str, tags: &[String]) -> Option<Version> {
+    tags.iter()
+        .filter_map(|tag| tag.strip_prefix(prefix))
+        .filter_map(|rest| Version::parse(rest).ok())
+        .max()
+}
+
+/// A group's cycle: since its last tag, or the whole history before its
+/// first — the rule [`log_range`] applies to the app.
+fn group_range(prefix: &str, last: Option<&Version>) -> String {
+    match last {
+        Some(last) => format!("{prefix}{last}..HEAD"),
+        None => "HEAD".to_owned(),
+    }
+}
 
 /// What the planner decided, and what the workflow reads back as job outputs.
 ///
@@ -47,16 +252,25 @@ const HEAD_PREFIX: &str = "botswain/release-plan/";
 /// the output keys.
 #[derive(Debug, PartialEq, Eq, serde::Serialize)]
 pub struct Plan {
-    /// The version to write into the manifest on `branch`.
+    /// The version to write into the manifest on `branch`. Empty on a
+    /// group-scoped cut, which moves no app version.
     pub version: String,
-    /// The tag to create, always `v{version}`.
+    /// The tag to create, always `v{version}`; empty on a group-scoped cut.
     pub tag: String,
-    /// The branch the commit and tag land on.
+    /// The branch the commit and tag land on; empty on a group-scoped cut.
     pub branch: String,
     /// `preview` or `stable` — derived from `version`, never stored.
     pub channel: String,
     /// Where `main` moves to. Empty except on `cut`.
     pub next_main_version: String,
+    /// The library tags a cut mints at the main pull request's merge commit,
+    /// comma-separated: `bedrock-v0.2.0,domain-v0.1.1`. Empty when no
+    /// library moves.
+    pub group_tags: String,
+    /// Every library group's part of the cut, minting or not. Not an output:
+    /// the workflow reads `group_tags`.
+    #[serde(skip)]
+    pub groups: Vec<GroupPlan>,
 }
 
 impl Plan {
@@ -64,7 +278,13 @@ impl Plan {
     /// cut, the branch's current version otherwise. `commits` matter only to
     /// a cut — see [`Version::transition`].
     pub fn new(transition: Transition, from: &Version, commits: &[String]) -> Result<Self> {
-        let version = from.transition(transition, commits)?;
+        Self::from_version(transition, from.transition(transition, commits)?)
+    }
+
+    /// The plan that mints `version` by `transition`, once the version is
+    /// decided — by [`Version::transition`], for a cut by [`cut_target`], and
+    /// for a resume by the series' name ([`Version::from_series_branch`]).
+    pub fn from_version(transition: Transition, version: Version) -> Result<Self> {
         let next_main = match transition {
             Transition::Cut => Some(version.target().next_main()?),
             _ => None,
@@ -75,63 +295,185 @@ impl Plan {
             channel: version.channel().to_string(),
             next_main_version: next_main.map(|v| v.to_string()).unwrap_or_default(),
             version: version.to_string(),
+            group_tags: String::new(),
+            groups: Vec::new(),
         })
+    }
+
+    /// A plan minting one library alone: no app version, no series, one tag
+    /// on `main`.
+    pub fn library(group: GroupPlan) -> Self {
+        Self {
+            version: String::new(),
+            tag: String::new(),
+            branch: String::new(),
+            channel: String::new(),
+            next_main_version: String::new(),
+            group_tags: String::new(),
+            groups: Vec::new(),
+        }
+        .with_groups(vec![group])
+    }
+
+    /// The same plan, carrying every group's part of the cut.
+    pub fn with_groups(mut self, groups: Vec<GroupPlan>) -> Self {
+        self.group_tags = groups
+            .iter()
+            .filter_map(|group| group.tag.clone())
+            .collect::<Vec<_>>()
+            .join(",");
+        self.groups = groups;
+        self
+    }
+
+    /// Whether this cut mints a library alone, with no app version behind it.
+    pub fn is_group_only(&self) -> bool {
+        self.tag.is_empty()
+    }
+
+    /// Whether this plan opens a series: a cut with an app version, which
+    /// also moves `main`.
+    pub fn opens_series(&self) -> bool {
+        !self.next_main_version.is_empty()
+    }
+
+    /// The groups this plan mints.
+    pub fn minted(&self) -> impl Iterator<Item = &GroupPlan> {
+        self.groups.iter().filter(|group| group.mints())
     }
 
     /// The message for the version commit this plan's tag points at.
     pub fn commit_message(&self) -> String {
-        format!(
-            "{RELEASE_PREFIX}{branch} {channel} {version}",
-            branch = self.branch,
-            channel = self.channel,
-            version = self.version,
+        templates::must(
+            "commit.series",
+            context! {
+                branch => &self.branch,
+                channel => &self.channel,
+                version => &self.version,
+            },
         )
     }
 
     /// The pull request that lands this plan's version write on its series.
-    pub fn landing(&self, groups: &GroupFile) -> Result<Landing> {
-        landing(&self.branch, self.commit_message(), groups)
-    }
-
-    /// The pull request that lands `main`'s bump. Only a cut has one.
-    pub fn main_landing(&self, groups: &GroupFile) -> Result<Option<Landing>> {
-        if self.next_main_version.is_empty() {
+    /// None on a group-scoped cut, which opens no series.
+    pub fn landing(&self, groups: &GroupFile) -> Result<Option<Landing>> {
+        if self.is_group_only() {
             return Ok(None);
         }
-        let next = Version::parse(&self.next_main_version)?;
-        main_landing(&next, groups).map(Some)
+        Ok(Some(Landing::new(
+            format!("{RELEASE_PLAN_HEAD_PREFIX}{}", self.branch),
+            self.commit_message(),
+            &written_paths(groups)?,
+        )))
+    }
+
+    /// The pull request that lands the `main`-side writes: the app's bump,
+    /// each minted group's version, or both — in the group file and the
+    /// manifests projecting it. None when nothing lands there.
+    pub fn main_landing(&self, groups: &GroupFile) -> Result<Option<Landing>> {
+        let minted: Vec<&GroupPlan> = self.minted().collect();
+        if self.next_main_version.is_empty() && minted.is_empty() {
+            return Ok(None);
+        }
+
+        let mut paths = vec![GROUP_FILE.to_owned()];
+        if !self.next_main_version.is_empty() {
+            paths.extend(
+                app_members(groups)?
+                    .iter()
+                    .map(|member| format!("{member}/Cargo.toml")),
+            );
+        }
+        for group in &minted {
+            paths.extend(
+                members_of(groups, &group.group)?
+                    .iter()
+                    .map(|member| format!("{member}/Cargo.toml")),
+            );
+        }
+        paths.push(LOCKFILE.to_owned());
+
+        Ok(Some(Landing::new(
+            format!("{RELEASE_PLAN_HEAD_PREFIX}{MAIN}"),
+            self.main_title(&minted)?,
+            &paths,
+        )))
+    }
+
+    /// The main-side subject: the app's bump alone, as before; one library
+    /// alone, under the subject reserved to the bot; or a summary of the cut,
+    /// since its writes touch more than one group, with one header per group
+    /// in its body — see [`Plan::summary_headers`].
+    fn main_title(&self, minted: &[&GroupPlan]) -> Result<String> {
+        if minted.is_empty() {
+            return Ok(next_main_message(&Version::parse(&self.next_main_version)?));
+        }
+        if self.is_group_only()
+            && let [only] = minted
+        {
+            let ctx = context! {
+                group => &only.group,
+                version => only.next.as_deref().unwrap_or_default(),
+            };
+            return Ok(templates::must("commit.library", ctx));
+        }
+        let ctx = context! {
+          version => &self.version,
+        };
+        Ok(templates::must("commit.summary", ctx))
+    }
+
+    /// The headers a summary's body carries, one per group it writes, scoped
+    /// by the group so the pull-request check reads each.
+    pub fn summary_headers(&self, groups: &GroupFile) -> Result<Vec<String>> {
+        let mut headers: Vec<String> = self
+            .minted()
+            .map(|group| {
+                let ctx = context! {
+                    group => &group.group,
+                    version => group.next.as_deref().unwrap_or_default(),
+                };
+                templates::must("header.group", ctx)
+            })
+            .collect();
+        if !self.next_main_version.is_empty() {
+            let ctx = context! {
+                app => app_group(groups)?,
+                next => &self.next_main_version,
+            };
+            headers.push(templates::must("header.main", ctx));
+        }
+        Ok(headers)
     }
 }
 
-fn landing(target: &str, title: String, groups: &GroupFile) -> Result<Landing> {
-    Ok(Landing::new(
-        format!("{HEAD_PREFIX}{target}"),
-        title,
-        &written_paths(groups)?,
-    ))
-}
-
-fn main_landing(next: &Version, groups: &GroupFile) -> Result<Landing> {
-    landing(MAIN, next_main_message(next), groups)
+/// The crates a group's version write sets together.
+fn members_of<'a>(groups: &'a GroupFile, name: &str) -> Result<&'a [String]> {
+    groups
+        .group
+        .get(name)
+        .map(|group| group.members.as_slice())
+        .with_context(|| format!("no group named `{name}`"))
 }
 
 /// The crates an app version write sets together: the app's group, which the
 /// pull-request check holds to one version.
 fn app_members(groups: &GroupFile) -> Result<&[String]> {
-    let anchor = APP_MANIFEST.trim_end_matches("/Cargo.toml");
-    groups
-        .members_anchored_at(anchor)
-        .with_context(|| format!("no group is anchored at `{anchor}`"))
+    members_of(groups, groups.app_group()?)
 }
 
-/// What a version write changes: every member's manifest, and the lockfile
+/// What an app version write changes: the group file that declares the
+/// version, every app member's manifest that projects it, and the lockfile
 /// entries that repeat their versions.
 fn written_paths(groups: &GroupFile) -> Result<Vec<String>> {
-    Ok(app_members(groups)?
-        .iter()
-        .map(|member| format!("{member}/Cargo.toml"))
-        .chain([LOCKFILE.to_owned()])
-        .collect())
+    let mut paths = vec![GROUP_FILE.to_owned()];
+    paths.extend(
+        app_members(groups)?
+            .iter()
+            .map(|member| format!("{member}/Cargo.toml")),
+    );
+    paths.push(LOCKFILE.to_owned());
+    Ok(paths)
 }
 
 /// What every commit the planner writes is prefixed with. Release bookkeeping
@@ -146,68 +488,708 @@ const RELEASE_PREFIX: &str = "chore(release): ";
 
 /// The message for `main`'s post-cut bump.
 pub fn next_main_message(next: &Version) -> String {
-    format!("{RELEASE_PREFIX}main now targets {next}")
+    let ctx = context! {
+      next => &next.to_string(),
+    };
+    templates::must("commit.main", ctx)
+}
+
+/// The refusal for a cut whose cycle holds no commit counting for the app:
+/// what the cut is measured from, and which libraries moved, which a
+/// group-scoped cut mints alone.
+fn app_unmoved(app: &str, last: Option<&Version>, planned: &[GroupPlan]) -> String {
+    let since = match last {
+        Some(last) => format!("since `{}`", last.tag()),
+        None => "in its history".to_owned(),
+    };
+    let moved: Vec<String> = planned
+        .iter()
+        .filter(|group| group.mints())
+        .map(|group| format!("`{}`", group.group))
+        .collect();
+    templates::must(
+        "refusal.app-unmoved",
+        context! {
+            app,
+            since,
+            moved
+        },
+    )
 }
 
 /// Plans `transition` from the checkout: the app's current version, or for
 /// a cut the stable tags and the commits since the last one. Refuses a tree
-/// the group file does not describe.
-pub fn plan(transition: Transition) -> Result<Plan> {
-    crate::release_groups::load(&crate::workspace::load()?)?;
+/// the group file does not describe. A resume is planned from the series'
+/// state instead ([`plan_on_series`]).
+pub fn plan(transition: Transition, options: CutOptions) -> Result<Plan> {
+    let metadata = workspace::load()?;
+    let groups = release_groups::load(&metadata)?;
+    let root = metadata.workspace_root.as_std_path();
 
-    let (from, commits) = match transition {
-        Transition::Cut => {
-            let tags = stable_tags()?;
-            let last = last_stable(&tags);
-            let commits = commits_since(last.as_ref())?;
-            // Nothing released yet: the first cut is measured from 0.0.0, and
-            // `log_range` reads the whole history rather than a missing tag.
-            (last.unwrap_or_else(|| Version::new(0, 0, 0)), commits)
-        }
-        _ => (crate::workspace::version()?.into(), Vec::new()),
+    if transition != Transition::Cut {
+        let version = groups.app_version()?.transition(transition, &[])?;
+        return Plan::from_version(transition, version);
+    }
+
+    let ignored = history::ignored_revisions(root, &groups)?;
+    let app = app_group(&groups)?;
+
+    // The fixture floor: a frozen fixture modified, deleted, or renamed since
+    // the last stable release breaks its group and the app. Before the first
+    // stable release there is nothing to diff from.
+    let last = last_stable(&stable_tags()?);
+    let fixtures = match &last {
+        Some(last) => fixture_breaks(&crate::version_integrity::changes(&last.tag())?, &groups),
+        None => BTreeMap::new(),
     };
-    Plan::new(transition, &from, &commits)
+
+    // One library alone: its tag on `main`, nothing else moved, and a refusal
+    // where nothing counted since its last tag.
+    if let Some(name) = &options.group {
+        if name == app {
+            bail!("`{name}` is the app; a cut moves it with its series, never alone");
+        }
+        if !groups.group.contains_key(name) {
+            bail!("no group named `{name}` in {GROUP_FILE}");
+        }
+        let only = group_plan(
+            name,
+            &groups,
+            &metadata,
+            &ignored,
+            options.floor,
+            fixtures.contains_key(name),
+        )?;
+        if !only.mints() {
+            bail!(
+                "nothing to cut for `{name}`: no counted commit {}",
+                match &only.last_tag {
+                    Some(tag) => format!("since `{tag}`"),
+                    None => "in its history".to_owned(),
+                }
+            );
+        }
+        return Ok(Plan::library(only));
+    }
+
+    let planned = groups
+        .group
+        .keys()
+        .filter(|name| name.as_str() != app)
+        .map(|name| {
+            group_plan(
+                name,
+                &groups,
+                &metadata,
+                &ignored,
+                None,
+                fixtures.contains_key(name),
+            )
+        })
+        .collect::<Result<Vec<_>>>()?;
+
+    let commits = commits_since(last.as_ref(), &groups, root)?;
+    // Nothing counted for the app since the last stable release: there is no
+    // app to cut, whatever the libraries did, and a target computed from no
+    // commit would sit below that release. Before `--major` is read, since a
+    // major is a floor on counted work, not a substitute for it.
+    if !commits.iter().any(|commit| commit.counts_for(app)) {
+        bail!("{}", app_unmoved(app, last.as_ref(), &planned));
+    }
+    // Nothing released yet: the first cut is measured from 0.0.0, and
+    // `log_range` reads the whole history rather than a missing tag.
+    let last = last.unwrap_or_else(|| Version::new(0, 0, 0));
+    let changed: Vec<String> = fixtures.values().flatten().cloned().collect();
+    let version = cut_target(&last, &commits, &groups, options.major, &changed)?;
+    Ok(Plan::from_version(Transition::Cut, version)?.with_groups(planned))
 }
 
-/// Leaves `plan`'s version write in the working tree on its series, for the
-/// pull-request step to commit. A cut opens the series first.
+/// The frozen fixtures among `changes` that were modified or deleted — a
+/// rename is both — by the group owning them: breaking for that group, and
+/// for the app, which ships them all. A group's own `README.md` is not a
+/// fixture, and an added fixture breaks nothing.
+fn fixture_breaks(
+    changes: &[crate::version_integrity::Change],
+    groups: &GroupFile,
+) -> BTreeMap<String, Vec<String>> {
+    use crate::version_integrity::{Status, is_fixture};
+    let mut broken: BTreeMap<String, Vec<String>> = BTreeMap::new();
+    for change in changes {
+        if change.status == Status::Added || !is_fixture(&change.path) {
+            continue;
+        }
+        if let Some(owner) = groups.owner_of(&change.path) {
+            broken
+                .entry(owner.to_owned())
+                .or_default()
+                .push(change.path.clone());
+        }
+    }
+    broken
+}
+
+/// One library group's part of a cut, from the remote's tags and the commits
+/// since its last one, raised by the API check against that tag and by a
+/// frozen `fixture` of its own changed since the last stable release.
+fn group_plan(
+    name: &str,
+    groups: &GroupFile,
+    metadata: &Metadata,
+    ignored: &BTreeSet<String>,
+    floor: Option<Floor>,
+    fixtures: bool,
+) -> Result<GroupPlan> {
+    let group = &groups.group[name];
+    let prefix = tag_prefix(&group.tag)?;
+    let current = groups.version_of(name)?;
+    let tags = git::remote_tags_like(&format!("{prefix}*"))?;
+    let last = latest_group_tag(prefix, &tags);
+    let commits = history::walk(&group_range(prefix, last.as_ref()), groups, ignored)?;
+    // The API floor: measured against the last tag where there is one and
+    // something counted since it; a group with no tag has no baseline until
+    // this cut mints one, and says so in its line.
+    let detected = match &last {
+        Some(last) if commits.iter().any(|commit| commit.counts_for(name)) => {
+            let tag = format!("{prefix}{last}");
+            let measured = semver_check::measure_group(metadata, groups, name, &tag)?;
+            // The group requires what its most demanding member does.
+            let required = measured.into_iter().map(|(_, required)| required).max();
+            Some(required.unwrap_or(Required::Patch))
+        }
+        _ => None,
+    };
+    GroupPlan::decide(
+        name,
+        &group.tag,
+        &current,
+        &tags,
+        &commits,
+        groups,
+        Raise {
+            floor,
+            detected,
+            fixtures,
+        },
+    )
+}
+
+/// The app's target for a cut from `last` over `commits`, with the frozen
+/// `fixtures` changed since `last`.
+///
+/// A major is cut only when asked for: it is a product decision no commit
+/// can prove. A `Covenant: break` since the last stable is the floor, not the
+/// trigger — and so is a changed fixture, which changes what old data means
+/// — without `--major` the cut refuses and names them, since a silent minor
+/// and an unreviewed major are both wrong. The app's headers are read as
+/// [`history::Commit::header_for`] reads them, so a `!` never reaches the
+/// bumper and the trailer does.
+pub fn cut_target(
+    last: &Version,
+    commits: &[history::Commit],
+    groups: &GroupFile,
+    major: bool,
+    fixtures: &[String],
+) -> Result<Version> {
+    let app = app_group(groups)?;
+    if major {
+        return last.cut_major();
+    }
+
+    let mut breaking: Vec<String> = commits
+        .iter()
+        .filter(|commit| commit.covenant_break && commit.counts_for(app))
+        .map(|commit| {
+            format!(
+                "{} {}",
+                &commit.sha[..commit.sha.len().min(9)],
+                commit.subject
+            )
+        })
+        .collect();
+    breaking.extend(
+        fixtures
+            .iter()
+            .map(|path| format!("`{path}`, a frozen fixture, changed")),
+    );
+    if !breaking.is_empty() {
+        bail!(formatdoc! { "
+            a covenant break landed since {last}:
+              {breaking}
+            a major is a product decision: pass `--major` to cut {next}, or hold the cut",
+            breaking = breaking.join("\n  "),
+            next = last.cut_major()?,
+        });
+    }
+
+    let headers: Vec<String> = commits
+        .iter()
+        .filter_map(|commit| commit.header_for(app, groups))
+        .collect();
+    last.cut(&headers)
+}
+
+/// The app's group — the one owning the remainder — whose version a cut
+/// moves with the series.
+fn app_group(groups: &GroupFile) -> Result<&str> {
+    groups.app_group()
+}
+
+/// Leaves `plan`'s writes in the working tree for the pull-request step to
+/// commit, each a projection of the group file onto its members: on a cut,
+/// the `main`-side versions — each minted group's and the app's bump — on
+/// `main`; otherwise the app's version on its series. A cut's series is
+/// opened later, from the merge commit those writes land as
+/// ([`open_series`]).
 pub fn execute(transition: Transition, plan: &Plan) -> Result<()> {
     if transition == Transition::Cut {
-        github::create_branch(&plan.branch, &git::run(&["rev-parse", "HEAD"])?)?;
+        git::check_out_latest(MAIN)?;
+        let metadata = workspace::load()?;
+        let groups = release_groups::load(&metadata)?;
+        let mut writes = Vec::new();
+        for group in plan.minted() {
+            let next = Version::parse(group.next.as_deref().unwrap_or_default())?;
+            writes.push((group.group.clone(), next));
+        }
+        if !plan.next_main_version.is_empty() {
+            let next = Version::parse(&plan.next_main_version)?;
+            writes.push((app_group(&groups)?.to_owned(), next));
+        }
+        project(&metadata, &groups, &writes)?;
+        return Ok(());
     }
+
     git::check_out_latest(&plan.branch)?;
-    write_version(&Version::parse(&plan.version)?)
+    let metadata = workspace::load()?;
+    let groups = release_groups::load(&metadata)?;
+    let writes = [(
+        app_group(&groups)?.to_owned(),
+        Version::parse(&plan.version)?,
+    )];
+    project(&metadata, &groups, &writes)?;
+    Ok(())
 }
 
-/// Leaves `main`'s post-cut bump in the working tree, for the pull-request step
-/// to commit.
-pub fn bump_main(next: &Version) -> Result<Landing> {
-    git::check_out_latest(MAIN)?;
-    write_version(next)?;
-    main_landing(next, &release_groups::load(&workspace::load()?)?)
+/// Opens a cut's series at `commit` — the merge commit of its main pull
+/// request, which its first-parent history contains — and leaves its first
+/// write in the working tree for the pull-request step, which reads the
+/// returned landing: the app's `version`, projected into its manifests. The
+/// series builds its libraries from its own tree, as `main` does, and its
+/// group file keeps the versions the cut minted as its bill of materials
+/// (design D7).
+pub fn open_series(version: &Version, commit: &str) -> Result<Landing> {
+    let plan = Plan::from_version(Transition::Cut, version.clone())?;
+    github::create_branch(&plan.branch, commit)?;
+    git::check_out_latest(&plan.branch)?;
+    let metadata = workspace::load()?;
+    let groups = release_groups::load(&metadata)?;
+    let writes = [(app_group(&groups)?.to_owned(), version.clone())];
+    project(&metadata, &groups, &writes)?;
+    plan.landing(&groups)?.context("a cut opens a series")
 }
 
-/// Writes `version` to every member of the app's group, in the tree checked out
-/// now: their manifests and their lockfile entries.
-fn write_version(version: &Version) -> Result<()> {
+/// The body of every pull request the planner opens. It becomes the merge
+/// commit's body, so it says what the merge commit is; GitHub wraps it at 72
+/// columns, so it stays under them.
+pub fn pull_request_body() -> String {
+    templates::must("pull-request.plan", Context::new())
+}
+
+/// What a dry run renders instead of writing, each file by name, for the task
+/// to put under one directory: `series.patch` and, for a cut, `main.patch` are
+/// the version writes as unified diffs against the trees they would land on —
+/// each the group file's lines beside the manifests and lockfile entries they
+/// project into; `refs.md` names the branch, the tag, and the pull requests;
+/// `notes.md` is git-cliff's rendering for the would-be tag. Everything is
+/// read with `git show`, so the checkout is left as it was.
+pub fn rehearse(transition: Transition, plan: &Plan) -> Result<Vec<(String, String)>> {
     let metadata = workspace::load()?;
     let groups = release_groups::load(&metadata)?;
     let packages = test::package_directories(&metadata);
-    let root = metadata.workspace_root.as_std_path();
+    let app = app_group(&groups)?;
+    let mut files = Vec::new();
 
-    let lockfile = root.join(LOCKFILE);
-    let mut lock = read(&lockfile)?;
-    for member in app_members(&groups)? {
-        let manifest = root.join(member).join("Cargo.toml");
-        write(&manifest, &set_package_version(&read(&manifest)?, version)?)?;
-
-        let (package, _) = packages
-            .iter()
-            .find(|(_, directory)| directory == member)
-            .with_context(|| format!("`{member}` is not a workspace member"))?;
-        lock = set_locked_version(&lock, package, version)?;
+    // A cut opens its series from the commit the run is on; the others write
+    // on a series that exists, which the checkout may not be on. A
+    // group-scoped cut opens none.
+    let series = plan.landing(&groups)?;
+    if series.is_some() {
+        let series_tree = if transition == Transition::Cut {
+            "HEAD".to_owned()
+        } else {
+            remote_or_local(&plan.branch)
+        };
+        let writes = [(app.to_owned(), Version::parse(&plan.version)?)];
+        let changes = projection(&groups, &packages, &writes, |path| {
+            git::show(&series_tree, path)
+        })?;
+        files.push(("series.patch".to_owned(), unified_diff(&changes)?));
     }
-    write(&lockfile, &lock)
+
+    // The main-side commit: the app's bump, each minted group's version, or
+    // both.
+    let main = plan.main_landing(&groups)?;
+    if main.is_some() {
+        let mut writes = Vec::new();
+        if !plan.next_main_version.is_empty() {
+            writes.push((app.to_owned(), Version::parse(&plan.next_main_version)?));
+        }
+        for group in plan.minted() {
+            let next = Version::parse(group.next.as_deref().unwrap_or_default())?;
+            writes.push((group.group.clone(), next));
+        }
+        let changes = projection(&groups, &packages, &writes, |path| git::show("HEAD", path))?;
+        files.push(("main.patch".to_owned(), unified_diff(&changes)?));
+    }
+
+    files.push((
+        "refs.md".to_owned(),
+        refs_markdown(transition, plan, series.as_ref(), main.as_ref(), &groups)?,
+    ));
+    // A library tag is not a release, and draws no notes.
+    if !plan.is_group_only() {
+        files.push(("notes.md".to_owned(), unreleased_notes(&plan.tag)?));
+    }
+    Ok(files)
+}
+
+/// The remote's view of `branch` where the checkout has fetched it, else the
+/// local branch — and a name `git show` fails on, by name, when neither exists.
+fn remote_or_local(branch: &str) -> String {
+    let remote = format!("origin/{branch}");
+    match git::run(&["rev-parse", "--verify", "--quiet", &remote]) {
+        Ok(_) => remote,
+        Err(_) => branch.to_owned(),
+    }
+}
+
+/// `changes` — `(path, before, after)` — as `git diff` prints them between two
+/// trees, from a scratch directory holding both sides under `a/` and `b/`.
+fn unified_diff(changes: &[(String, String, String)]) -> Result<String> {
+    // One directory per call, not per process: two rehearsals in one process
+    // — the test runner's threads — would otherwise write over each other.
+    static CALLS: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+    let call = CALLS.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+    let scratch =
+        std::env::temp_dir().join(format!("xtask-release-plan-{}-{call}", std::process::id()));
+    let _ = fs::remove_dir_all(&scratch);
+    for (path, before, after) in changes {
+        for (side, text) in [("a", before), ("b", after)] {
+            let file = scratch.join(side).join(path);
+            let parent = file.parent().context("a change has a parent directory")?;
+            fs::create_dir_all(parent).with_context(|| format!("creating {}", parent.display()))?;
+            write(&file, text)?;
+        }
+    }
+    // `--no-prefix`: the `a/` and `b/` directories are the prefixes. Like
+    // `diff`, the command exits 1 when the sides differ.
+    let output = Command::new("git")
+        .args([
+            "diff",
+            "--no-index",
+            "--no-color",
+            "--no-prefix",
+            "--",
+            "a",
+            "b",
+        ])
+        .current_dir(&scratch)
+        .output()
+        .context("running `git diff --no-index`")?;
+    let _ = fs::remove_dir_all(&scratch);
+    match output.status.code() {
+        Some(0 | 1) => String::from_utf8(output.stdout).context("the diff is not UTF-8"),
+        _ => bail!(
+            "`git diff --no-index` failed: {}",
+            String::from_utf8_lossy(&output.stderr).trim()
+        ),
+    }
+}
+
+/// The refs a dry run would mint and the pull requests it would open: the
+/// series and its tag, the main-side commit with its summary headers, and
+/// every library group's part, minting or not.
+fn refs_markdown(
+    transition: Transition,
+    plan: &Plan,
+    series: Option<&Landing>,
+    main: Option<&Landing>,
+    groups: &GroupFile,
+) -> Result<String> {
+    // The nested tables are `Value` maps: the macro inserts whatever
+    // serializes, and a map of values is what `main.next` reads from.
+    let main = match main {
+        Some(landing) => {
+            let next = (!plan.next_main_version.is_empty()).then(|| plan.next_main_version.clone());
+            let headers = if landing.title.starts_with("summary:") {
+                plan.summary_headers(groups)?
+            } else {
+                Vec::new()
+            };
+            Some(TeraValue::from(BTreeMap::from([
+                ("next", TeraValue::from(next)),
+                ("landing", TeraValue::from(landing.describe(MAIN))),
+                ("headers", TeraValue::from(headers)),
+            ])))
+        }
+        None => None,
+    };
+    let series = series.map(|landing| {
+        TeraValue::from(BTreeMap::from([
+            ("branch", TeraValue::from(plan.branch.clone())),
+            ("created", TeraValue::from(plan.opens_series())),
+            ("tag", TeraValue::from(plan.tag.clone())),
+            ("landing", TeraValue::from(landing.describe(&plan.branch))),
+        ]))
+    });
+    let groups: Vec<String> = plan.groups.iter().map(GroupPlan::describe).collect();
+    templates::render(
+        "dry-run.refs",
+        context! {
+            transition => &format!("{transition:?}").to_lowercase(),
+            body => &pull_request_body(),
+            series,
+            main,
+            groups,
+        },
+    )
+}
+
+/// git-cliff's notes for the tag this plan would mint: everything unreleased,
+/// under that name. The real draft renders `--latest` once the tag exists.
+fn unreleased_notes(tag: &str) -> Result<String> {
+    let output = Command::new("git-cliff")
+        .args(["--unreleased", "--tag", tag])
+        .output()
+        .context("running git-cliff, which the xtask lane installs")?;
+    if !output.status.success() {
+        bail!(
+            "git-cliff failed: {}",
+            String::from_utf8_lossy(&output.stderr).trim()
+        );
+    }
+    String::from_utf8(output.stdout).context("the notes are not UTF-8")
+}
+
+#[cfg(test)]
+mod rehearsal_tests {
+    use super::*;
+
+    fn v(s: &str) -> Version {
+        Version::parse(s).unwrap()
+    }
+
+    /// Scenario _A dry cut_, as far as the rendering goes: the patch is the
+    /// write `write_version` would make, under the paths it would touch, with
+    /// the final newline intact on both sides.
+    #[test]
+    fn the_patch_is_the_version_write_under_its_paths() {
+        let manifest = "[package]\nname = \"waypoints\"\nversion = \"0.1.0-nightly\"\n";
+        let rewritten = set_package_version(manifest, &v("0.2.0-pre.1")).unwrap();
+        let patch = unified_diff(&[(
+            "src-tauri/Cargo.toml".to_owned(),
+            manifest.to_owned(),
+            rewritten,
+        )])
+        .unwrap();
+        assert!(patch.contains("--- a/src-tauri/Cargo.toml\n"), "{patch}");
+        assert!(patch.contains("+++ b/src-tauri/Cargo.toml\n"), "{patch}");
+        assert!(patch.contains("-version = \"0.1.0-nightly\"\n"), "{patch}");
+        assert!(patch.contains("+version = \"0.2.0-pre.1\"\n"), "{patch}");
+        assert!(!patch.contains("No newline"), "{patch}");
+    }
+
+    /// Nothing to write renders an empty patch rather than a failure.
+    #[test]
+    fn an_unchanged_tree_is_an_empty_patch() {
+        let text = "[package]\nversion = \"0.1.0\"\n".to_owned();
+        let patch = unified_diff(&[("Cargo.toml".to_owned(), text.clone(), text)]).unwrap();
+        assert_eq!(patch, "");
+    }
+
+    fn groups() -> GroupFile {
+        release_groups::load(&workspace::load().unwrap()).unwrap()
+    }
+
+    fn group_plan(group: &str, current: &str, next: Option<&str>, counted: usize) -> GroupPlan {
+        GroupPlan {
+            group: group.to_owned(),
+            current: current.to_owned(),
+            next: next.map(str::to_owned),
+            tag: next.map(|next| format!("{group}-v{next}")),
+            last_tag: Some(format!("{group}-v{current}")),
+            counted,
+            api: None,
+            fixture_break: false,
+        }
+    }
+
+    /// The refs a reader audits before the first real cut: branch, tag, both
+    /// pull requests and their body, and where `main` moves.
+    #[test]
+    fn a_dry_cut_names_its_refs() {
+        let groups = groups();
+        let plan = Plan::new(Transition::Cut, &v("0.1.0"), &["feat: charts".to_owned()]).unwrap();
+        let series = plan.landing(&groups).unwrap().unwrap();
+        let main = plan.main_landing(&groups).unwrap().unwrap();
+        let refs =
+            refs_markdown(Transition::Cut, &plan, Some(&series), Some(&main), &groups).unwrap();
+        assert!(refs.starts_with("# Dry run: cut\n"), "{refs}");
+        assert!(
+            refs.contains("`v0.2.x`, created from the commit this run is on"),
+            "{refs}"
+        );
+        assert!(refs.contains("- tag: `v0.2.0-pre.1`"), "{refs}");
+        assert!(
+            refs.contains("from botswain/release-plan/v0.2.x into v0.2.x"),
+            "{refs}"
+        );
+        assert!(refs.contains("- main moves to `0.3.0-nightly`"), "{refs}");
+        assert!(
+            refs.contains("from botswain/release-plan/main into main"),
+            "{refs}"
+        );
+        assert_eq!(refs.matches(&pull_request_body()).count(), 2, "{refs}");
+        assert!(!refs.contains("- groups:"), "{refs}");
+
+        let advance = Plan::new(Transition::Advance, &v("0.2.0-pre.1"), &[]).unwrap();
+        let refs =
+            refs_markdown(Transition::Advance, &advance, Some(&series), None, &groups).unwrap();
+        assert!(refs.contains("- series branch: `v0.2.x`\n"), "{refs}");
+        assert!(!refs.contains("main moves"), "{refs}");
+    }
+
+    /// Scenario _A dry cut names every group it would mint_: the minted
+    /// group's tag and write beside the app's, the unchanged group named as
+    /// unchanged, and the summary's headers under the main pull request.
+    #[test]
+    fn a_dry_cut_names_every_group_it_would_mint() {
+        let groups = groups();
+        let plan = Plan::new(Transition::Cut, &v("0.1.0"), &["feat: charts".to_owned()])
+            .unwrap()
+            .with_groups(vec![
+                group_plan("bedrock", "0.3.0", Some("0.3.1"), 2),
+                group_plan("outpost", "0.1.0", None, 0),
+            ]);
+        let series = plan.landing(&groups).unwrap().unwrap();
+        let main = plan.main_landing(&groups).unwrap().unwrap();
+        let refs =
+            refs_markdown(Transition::Cut, &plan, Some(&series), Some(&main), &groups).unwrap();
+
+        assert!(refs.contains("summary: cut 0.2.0-pre.1"), "{refs}");
+        assert!(refs.contains("    chore(bedrock): 0.3.1\n"), "{refs}");
+        assert!(
+            refs.contains("    chore(waypoints): main now targets 0.3.0-nightly\n"),
+            "{refs}"
+        );
+        assert!(
+            refs.contains(
+                "  - `bedrock`: `0.3.0` → `0.3.1`, tag `bedrock-v0.3.1` on the merge commit of the main pull request (2 commits since `bedrock-v0.3.0`)\n"
+            ),
+            "{refs}"
+        );
+        assert!(
+            refs.contains(
+                "  - `outpost`: `0.1.0`, unchanged (no counted commit since `outpost-v0.1.0`)\n"
+            ),
+            "{refs}"
+        );
+        assert!(
+            main.paths.contains("crates/bedrock/Cargo.toml"),
+            "{}",
+            main.paths
+        );
+        assert!(
+            !main.paths.contains("crates/outpost/Cargo.toml"),
+            "{}",
+            main.paths
+        );
+    }
+}
+
+/// The texts a version write rewrites, as `(path, before, after)`, read
+/// through `read` — the checkout, or a tree `git show` reads — and left for
+/// the caller to write or to diff: for each `(group, version)` of `writes`,
+/// the group's `version` line in the group file and every member's manifest
+/// and lockfile entry. The file comes first and the lockfile last, each
+/// carrying every write.
+fn projection(
+    groups: &GroupFile,
+    packages: &[(String, String)],
+    writes: &[(String, Version)],
+    read: impl Fn(&str) -> Result<String>,
+) -> Result<Vec<(String, String, String)>> {
+    let file = read(GROUP_FILE)?;
+    let mut file_after = file.clone();
+    let lock = read(LOCKFILE)?;
+    let mut lock_after = lock.clone();
+    let mut manifests = Vec::new();
+    for (group, version) in writes {
+        file_after = set_group_version(&file_after, group, version)?;
+        for member in members_of(groups, group)? {
+            let path = format!("{member}/Cargo.toml");
+            let manifest = read(&path)?;
+            let rewritten = set_package_version(&manifest, version)?;
+            manifests.push((path, manifest, rewritten));
+
+            let (package, _) = packages
+                .iter()
+                .find(|(_, directory)| directory == member)
+                .with_context(|| format!("`{member}` is not a workspace member"))?;
+            lock_after = set_locked_version(&lock_after, package, version)?;
+        }
+    }
+    let mut changes = vec![(GROUP_FILE.to_owned(), file, file_after)];
+    changes.extend(manifests);
+    changes.push((LOCKFILE.to_owned(), lock, lock_after));
+    Ok(changes)
+}
+
+/// Writes each `(group, version)` of `writes` in the tree checked out now —
+/// the group file's line, the members' manifests, their lockfile entries, as
+/// [`projection`] reads them — and returns the paths it changed. A file the
+/// write leaves as it is stays untouched.
+fn project(
+    metadata: &Metadata,
+    groups: &GroupFile,
+    writes: &[(String, Version)],
+) -> Result<Vec<String>> {
+    let root = metadata.workspace_root.as_std_path();
+    let packages = test::package_directories(metadata);
+    let changes = projection(groups, &packages, writes, |path| read(&root.join(path)))?;
+    let mut written = Vec::new();
+    for (path, before, after) in changes {
+        if before != after {
+            write(&root.join(&path), &after)?;
+            written.push(path);
+        }
+    }
+    Ok(written)
+}
+
+/// Every group's declared version projected onto its members, from the file
+/// as it stands: what `generate versions` runs for a hand-edited file, a
+/// crate newly joining a group, or a scratch tree. Returns the paths it
+/// changed — none on a tree that already agrees.
+pub fn project_file(metadata: &Metadata, groups: &GroupFile) -> Result<Vec<String>> {
+    let writes = groups
+        .group
+        .keys()
+        .map(|name| Ok((name.clone(), groups.version_of(name)?)))
+        .collect::<Result<Vec<_>>>()?;
+    project(metadata, groups, &writes)
+}
+
+/// The version `group`'s `tag` names: the tag less the group's prefix.
+fn tag_version(groups: &GroupFile, group: &str, tag: &str) -> Result<Version> {
+    let template = &groups
+        .group
+        .get(group)
+        .with_context(|| format!("no group named `{group}`"))?
+        .tag;
+    let version = tag
+        .strip_prefix(tag_prefix(template)?)
+        .with_context(|| format!("tag `{tag}` is not `{template}`"))?;
+    Version::parse(version)
 }
 
 fn read(path: &Path) -> Result<String> {
@@ -218,38 +1200,40 @@ fn write(path: &Path, text: &str) -> Result<()> {
     fs::write(path, text).with_context(|| format!("Failed to write {}", path.display()))
 }
 
-/// Rewrites the `[package]` version, leaving every other `version =` alone.
-///
-/// Dependencies carry `version` too, so this walks to the `[package]` table
-/// first and edits the first assignment inside it rather than pattern-matching
-/// the file. The key keeps its indent and alignment, so the write never also
-/// reads as a reformat.
+/// Rewrites the `[package]` version of `manifest`: [`set_version`].
 fn set_package_version(manifest: &str, version: &Version) -> Result<String> {
-    let mut in_package = false;
-    let mut edited = false;
+    set_version(manifest, &["package"], version)
+}
 
-    let out: Vec<String> = manifest
-        .lines()
-        .map(|line| {
-            let trimmed = line.trim_start();
-            if trimmed.starts_with('[') {
-                in_package = trimmed.starts_with("[package]");
-            } else if in_package
-                && !edited
-                && let Some((key, _)) = line.split_once('=')
-                && key.trim() == "version"
-            {
-                edited = true;
-                return format!("{key}= \"{version}\"");
-            }
-            line.to_owned()
-        })
-        .collect();
+/// Rewrites `group`'s `version` in the group file: [`set_version`].
+fn set_group_version(file: &str, group: &str, version: &Version) -> Result<String> {
+    set_version(file, &["group", group], version)
+}
 
-    if !edited {
-        bail!("no `[package]` version to rewrite");
+/// Rewrites the `version` value under `table` in the TOML `text`, as a
+/// document rather than a reformat — the one way `pin_workspace` edits the
+/// root manifest: the key keeps its indent and the alignment tombi gave it,
+/// and every other byte stays. Refuses a text without that value; a crate
+/// inheriting its version declares a table there, not a value.
+fn set_version(text: &str, table: &[&str], version: &Version) -> Result<String> {
+    let path = table.join(".");
+    let mut document: DocumentMut = text
+        .parse()
+        .with_context(|| format!("the text declaring `[{path}]` does not parse"))?;
+    let mut item = document.as_item_mut();
+    for key in table {
+        item = item
+            .get_mut(key)
+            .with_context(|| format!("no `[{path}]` to rewrite a version in"))?;
     }
-    Ok(out.join("\n") + "\n")
+    let value = item
+        .get_mut("version")
+        .and_then(Item::as_value_mut)
+        .with_context(|| format!("no `version` value to rewrite in `[{path}]`"))?;
+    let decor = value.decor().clone();
+    *value = Value::from(version.to_string());
+    *value.decor_mut() = decor;
+    Ok(document.to_string())
 }
 
 /// Rewrites a workspace crate's `Cargo.lock` entry. A registry crate sharing its
@@ -274,22 +1258,273 @@ fn set_locked_version(lock: &str, package: &str, version: &Version) -> Result<St
     Ok(lines.join("\n") + "\n")
 }
 
+/// A withdrawal in flight: a bump's write landed and the release built from
+/// it was withdrawn, so a branch declares a version no tag names until the
+/// revert `release undo` leaves lands. Either a series whose declared version
+/// has no tag, or `main` targeting more than one minor past the newest series
+/// — or, with none open, the last stable release — which is what a cut whose
+/// series is gone leaves behind. Every bump refuses while one is in flight.
+#[derive(Debug, PartialEq, Eq)]
+pub struct InFlight {
+    /// The branch carrying the write: a series, or `main`.
+    pub branch: String,
+    /// The version it declares.
+    pub version: Version,
+}
+
+impl InFlight {
+    /// The branch the revert lands from, which is how its open pull request
+    /// is found.
+    pub fn revert_head(&self) -> String {
+        format!(
+            "{}{}",
+            crate::constants::RELEASE_UNDO_HEAD_PREFIX,
+            self.branch
+        )
+    }
+}
+
+/// Reads a withdrawal in flight off the remote's refs: `series` as `(branch,
+/// declared app version)`, `tags` the published `v*` tags, `main` the version
+/// `main` declares, and `last_stable` the newest stable tag.
+pub fn withdrawal_in_flight(
+    series: &[(String, Version)],
+    tags: &[String],
+    main: &Version,
+    last_stable: Option<&Version>,
+) -> Result<Option<InFlight>> {
+    for (branch, declared) in series {
+        if !declared.is_nightly() && !tags.iter().any(|tag| *tag == declared.tag()) {
+            return Ok(Some(InFlight {
+                branch: branch.clone(),
+                version: declared.clone(),
+            }));
+        }
+    }
+    // After a cut, `main` targets one minor past the series it opened. A
+    // series still declaring `main`'s nightly version is a half-finished cut
+    // (D9), read by its name: its own version is what `main` moved past.
+    let newest = series
+        .iter()
+        .map(|(branch, declared)| {
+            if declared.is_nightly() {
+                Version::from_series_branch(branch).map(|version| version.target())
+            } else {
+                Ok(declared.target())
+            }
+        })
+        .collect::<Result<Vec<_>>>()?
+        .into_iter()
+        .max()
+        .or_else(|| last_stable.map(Version::target));
+    let Some(newest) = newest else {
+        return Ok(None);
+    };
+    if main.target() > newest.next_main()?.target() {
+        return Ok(Some(InFlight {
+            branch: MAIN.to_owned(),
+            version: main.clone(),
+        }));
+    }
+    Ok(None)
+}
+
+/// The open series as the remote has them: every `v*.x` branch with the app
+/// version its group file declares, read without a checkout.
+pub fn open_series_from_remote() -> Result<Vec<(String, Version)>> {
+    git::run(&[
+        "fetch",
+        "origin",
+        "+refs/heads/v*.x:refs/remotes/origin/v*.x",
+    ])?;
+    let mut series = Vec::new();
+    for branch in git::remote_branches_like("v*.x")? {
+        let file = git::show(&format!("origin/{branch}"), GROUP_FILE)?;
+        series.push((branch, GroupFile::parse(&file)?.app_version()?));
+    }
+    Ok(series)
+}
+
+/// The open pull request reverting `in_flight`'s write, if it exists yet.
+pub fn open_revert(in_flight: &InFlight) -> Result<Option<u64>> {
+    github::open_pull_request_from(&in_flight.revert_head())
+}
+
+/// The head of a landing of `plan` still in flight — its series write or,
+/// for a cut, its `main` write — when `remote_heads`, the bot's release-plan
+/// branches as `origin` holds them, names it. The pull-request action
+/// deletes the branch once its pull request merges, so a head still on the
+/// remote is a write still landing, and a bump that found it would write
+/// the same version again.
+pub fn landing_in_flight(
+    plan: &Plan,
+    groups: &GroupFile,
+    remote_heads: &[String],
+) -> Result<Option<String>> {
+    Ok([plan.landing(groups)?, plan.main_landing(groups)?]
+        .into_iter()
+        .flatten()
+        .map(|landing| landing.head)
+        .find(|head| remote_heads.contains(head)))
+}
+
+/// The bot's release-plan branches as `origin` holds them.
+pub fn release_plan_heads_on_remote() -> Result<Vec<String>> {
+    git::remote_branches_like(&format!("{RELEASE_PLAN_HEAD_PREFIX}*"))
+}
+
+/// What a bump reads about one open series: the app version its group file
+/// declares, whether a tag names that version, and whether counted work
+/// landed on the series since that tag.
+#[derive(Debug, PartialEq, Eq)]
+pub struct SeriesState {
+    pub branch: String,
+    pub declared: Version,
+    pub tagged: bool,
+    pub counted_since_tag: bool,
+}
+
+/// The transition `channel`'s bump makes, read off the `newest` series — or
+/// none, before the first cut. A preview resumes a series that still
+/// declares `main`'s nightly version — a cut whose series write never landed
+/// (design D9) — advances a series in preview where counted work landed
+/// since its tag, refuses where only bookkeeping did, and cuts from `main`
+/// when the newest series is stable or there is none; a stable promotes a
+/// series in preview, with or without new work, patches a tagged stable
+/// series with counted cherry-picks, and refuses otherwise. `major` asks for
+/// a cut's major, so it is refused where the bump would not cut. Presence of
+/// work is all that is read here; only a cut sizes from history, and nightly
+/// is not a transition.
+pub fn infer(channel: Channel, newest: Option<&SeriesState>, major: bool) -> Result<Transition> {
+    if let Some(series) = newest
+        && series.declared.is_nightly()
+    {
+        let half_finished = format!(
+            "{} was cut and never wrote its version: it still declares {}",
+            series.branch, series.declared
+        );
+        return match channel {
+            Channel::Nightly => {
+                bail!("nightly is not a transition; a nightly bump mints the day's nightly")
+            }
+            Channel::Preview if major => bail!(
+                "`--major` asks for a cut, but {half_finished}; a preview bump resumes it first"
+            ),
+            Channel::Preview => Ok(Transition::Resume),
+            Channel::Stable => {
+                bail!("{half_finished}; a preview bump resumes it before stable can promote")
+            }
+        };
+    }
+    match channel {
+        Channel::Nightly => {
+            bail!("nightly is not a transition; a nightly bump mints the day's nightly")
+        }
+        Channel::Preview => match newest {
+            Some(series) if series.declared.is_preview() => {
+                if major {
+                    bail!(
+                        "`--major` asks for a cut, but {} is still in preview at {}; a preview bump advances it",
+                        series.branch,
+                        series.declared
+                    );
+                }
+                if !series.counted_since_tag {
+                    bail!(
+                        "nothing but bookkeeping landed on {} since `{}`; a bump moves no tag over bookkeeping alone",
+                        series.branch,
+                        series.declared.tag()
+                    );
+                }
+                Ok(Transition::Advance)
+            }
+            _ => Ok(Transition::Cut),
+        },
+        Channel::Stable => match newest {
+            Some(series) if series.declared.is_preview() => Ok(Transition::Promote),
+            Some(series) if series.counted_since_tag => Ok(Transition::Patch),
+            Some(series) => bail!(
+                "nothing to release on {}: no counted commit since `{}`",
+                series.branch,
+                series.declared.tag()
+            ),
+            None => bail!("no series to promote or patch; a preview bump cuts one"),
+        },
+    }
+}
+
+/// Plans `transition` on `series`, as a bump run from `main` plans it: the
+/// declared version's own arithmetic — or, for a resume, the series' first
+/// version read off its name, since the branch still declares the nightly
+/// version it was cut from (design D9).
+pub fn plan_on_series(transition: Transition, series: &SeriesState) -> Result<Plan> {
+    let version = match transition {
+        Transition::Resume => Version::from_series_branch(&series.branch)?,
+        other => series.declared.transition(other, &[])?,
+    };
+    Plan::from_version(transition, version)
+}
+
+/// Whether counted work landed on `branch`, as the remote has it, since the
+/// commit `since` — the one its tag names: the first-parent walk with
+/// bookkeeping excluded, read for presence and never for severity.
+pub fn counted_since(since: &str, branch: &str, groups: &GroupFile, root: &Path) -> Result<bool> {
+    let ignored = history::ignored_revisions(root, groups)?;
+    let range = format!("{since}..{}", remote_or_local(branch));
+    Ok(history::walk(&range, groups, &ignored)?
+        .iter()
+        .any(|commit| !commit.groups.is_empty()))
+}
+
+/// Each open series' state for a bump, from `series` as
+/// [`open_series_from_remote`] reads them and `tags` as the remote holds
+/// them, each with the commit it names — so no tag has to exist locally.
+pub fn series_states(
+    series: &[(String, Version)],
+    tags: &[(String, String)],
+    groups: &GroupFile,
+    root: &Path,
+) -> Result<Vec<SeriesState>> {
+    series
+        .iter()
+        .map(|(branch, declared)| {
+            let tag = declared.tag();
+            let named = tags.iter().find(|(name, _)| *name == tag);
+            let counted_since_tag = match named {
+                Some((_, sha)) => counted_since(sha, branch, groups, root)?,
+                None => false,
+            };
+            Ok(SeriesState {
+                branch: branch.clone(),
+                declared: declared.clone(),
+                tagged: named.is_some(),
+                counted_since_tag,
+            })
+        })
+        .collect()
+}
+
+/// The app version `branch`'s group file declares, as the remote has it.
+pub fn declared_on(branch: &str) -> Result<Version> {
+    let file = git::show(&remote_or_local(branch), GROUP_FILE)?;
+    GroupFile::parse(&file)?.app_version()
+}
+
 /// The newest stable tag, which is what a cut measures its work against.
 ///
 /// Previews and nightlies are excluded: both are views of a release that has
 /// not happened yet, so neither marks the end of a cycle.
-fn last_stable(tags: &[String]) -> Option<Version> {
+pub fn last_stable(tags: &[String]) -> Option<Version> {
     tags.iter()
         .filter_map(|tag| tag.parse::<Version>().ok())
         .filter(Version::is_stable)
         .max()
 }
 
+/// The published tags, from the remote: a cut measures its work from the last
+/// release that exists, not the last one this checkout happens to hold.
 fn stable_tags() -> Result<Vec<String>> {
-    Ok(git::run(&["tag", "--list", "v*"])?
-        .lines()
-        .map(str::to_owned)
-        .collect())
+    git::remote_tags()
 }
 
 /// The `git log` range covering one cycle's work.
@@ -304,18 +1539,23 @@ fn log_range(since: Option<&Version>) -> String {
     }
 }
 
-/// Conventional-commit subjects for one cycle, oldest first.
+/// One cycle's first-parent commits, attributed, oldest first.
 ///
-/// Index commits are left out: they land on `main` between releases, and
-/// reading them as work would nudge the target a cut is heading toward.
-fn commits_since(since: Option<&Version>) -> Result<Vec<String>> {
-    index::product_commits(&log_range(since))
+/// Bookkeeping counts for no group: index entries land on `main` between
+/// releases, and reading them as work would nudge the target a cut is
+/// heading toward.
+fn commits_since(
+    since: Option<&Version>,
+    groups: &GroupFile,
+    root: &Path,
+) -> Result<Vec<history::Commit>> {
+    let ignored = history::ignored_revisions(root, groups)?;
+    history::walk(&log_range(since), groups, &ignored)
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::releases::version::transitions;
     use clap::ValueEnum;
     use strum::IntoEnumIterator as _;
 
@@ -327,6 +1567,121 @@ mod tests {
     }
     fn plan(transition: Transition, from: &str, commits: &[&str]) -> Plan {
         Plan::new(transition, &v(from), &msgs(commits)).unwrap()
+    }
+
+    /// Scenario _A withdrawal in flight_ and _A cut's write without its
+    /// series_: a series declaring a version no tag names, or `main` targeting
+    /// past the series a cut should have opened, each naming the revert's
+    /// branch; a tagged series under a `main` one minor ahead is the normal
+    /// state.
+    #[test]
+    fn a_withdrawal_in_flight_is_read_off_the_refs() {
+        let series = [("v0.2.x".to_owned(), v("0.2.0-pre.2"))];
+        let stable = v("0.1.0");
+        let tagged = msgs(&["v0.1.0", "v0.2.0-pre.1", "v0.2.0-pre.2"]);
+        let main = v("0.3.0-nightly");
+        assert_eq!(
+            withdrawal_in_flight(&series, &tagged, &main, Some(&stable)).unwrap(),
+            None
+        );
+
+        let untagged = msgs(&["v0.1.0", "v0.2.0-pre.1"]);
+        let found = withdrawal_in_flight(&series, &untagged, &main, Some(&stable))
+            .unwrap()
+            .unwrap();
+        assert_eq!(found.branch, "v0.2.x");
+        assert_eq!(found.version, v("0.2.0-pre.2"));
+        assert_eq!(found.revert_head(), "botswain/release-undo/v0.2.x");
+
+        let past = v("0.4.0-nightly");
+        let found = withdrawal_in_flight(&series, &tagged, &past, Some(&stable))
+            .unwrap()
+            .unwrap();
+        assert_eq!(found.branch, "main");
+        assert_eq!(found.version, past);
+        assert_eq!(found.revert_head(), "botswain/release-undo/main");
+
+        // With no series open, the last stable release is the mark.
+        let only_stable = msgs(&["v0.1.0"]);
+        assert_eq!(
+            withdrawal_in_flight(&[], &only_stable, &v("0.2.0-nightly"), Some(&stable)).unwrap(),
+            None
+        );
+        assert!(
+            withdrawal_in_flight(&[], &only_stable, &v("0.3.0-nightly"), Some(&stable))
+                .unwrap()
+                .is_some()
+        );
+        // Before any release there is nothing to be in flight.
+        assert_eq!(
+            withdrawal_in_flight(&[], &[], &v("0.1.0-nightly"), None).unwrap(),
+            None
+        );
+    }
+
+    fn series(branch: &str, declared: &str, counted: bool) -> SeriesState {
+        SeriesState {
+            branch: branch.to_owned(),
+            declared: v(declared),
+            tagged: true,
+            counted_since_tag: counted,
+        }
+    }
+
+    /// Scenarios _A preview bump on an open preview_, _A preview bump after
+    /// a stable_, _A stable bump on a preview_, _A stable bump with nothing to
+    /// patch_, _A preview bump with nothing new_, and _A promotion needs no
+    /// new work_: the transition follows from the newest series' state, and
+    /// bookkeeping alone moves no tag.
+    #[test]
+    fn a_bump_infers_its_transition_from_the_newest_series() {
+        let preview = series("v0.2.x", "0.2.0-pre.3", true);
+        let quiet = series("v0.2.x", "0.2.0-pre.3", false);
+        let stable = series("v0.2.x", "0.2.0", false);
+        let patched = series("v0.2.x", "0.2.0", true);
+
+        assert_eq!(
+            infer(Channel::Preview, Some(&preview), false).unwrap(),
+            Transition::Advance
+        );
+        let error = infer(Channel::Preview, Some(&quiet), false)
+            .unwrap_err()
+            .to_string();
+        assert!(error.contains("v0.2.0-pre.3"), "{error}");
+        assert_eq!(
+            infer(Channel::Preview, Some(&stable), false).unwrap(),
+            Transition::Cut
+        );
+        assert_eq!(
+            infer(Channel::Preview, None, true).unwrap(),
+            Transition::Cut
+        );
+        let error = infer(Channel::Preview, Some(&preview), true)
+            .unwrap_err()
+            .to_string();
+        assert!(error.contains("v0.2.x"), "{error}");
+
+        assert_eq!(
+            infer(Channel::Stable, Some(&preview), false).unwrap(),
+            Transition::Promote
+        );
+        assert_eq!(
+            infer(Channel::Stable, Some(&quiet), false).unwrap(),
+            Transition::Promote
+        );
+        assert_eq!(
+            infer(Channel::Stable, Some(&patched), false).unwrap(),
+            Transition::Patch
+        );
+        let error = infer(Channel::Stable, Some(&stable), false)
+            .unwrap_err()
+            .to_string();
+        assert!(
+            error.contains("v0.2.x") && error.contains("v0.2.0"),
+            "{error}"
+        );
+        assert!(infer(Channel::Stable, None, false).is_err());
+        assert!(infer(Channel::Nightly, None, false).is_err());
     }
 
     /// `git-cliff` runs under `require_conventional`, and it runs after the
@@ -379,7 +1734,7 @@ mod tests {
         let without = repo.product_commits("v0.1.0..HEAD");
 
         repo.index("stable", "v0.1.0");
-        repo.index("nightly", "v0.2.0-nightly.1+2026.08.29");
+        repo.index("nightly", "v0.2.0-nightly.20260829");
         let with = repo.product_commits("v0.1.0..HEAD");
 
         assert_eq!(with, without);
@@ -459,6 +1814,512 @@ mod tests {
         assert_eq!(log_range(Some(&v("0.1.0"))), "v0.1.0..HEAD");
     }
 
+    /// A commit on `path`, counting for `groups`, with or without the trailer.
+    fn commit_on(
+        path: &str,
+        groups: &[&str],
+        subject: &str,
+        covenant_break: bool,
+    ) -> history::Commit {
+        history::Commit {
+            sha: "abc1234def5678".to_owned(),
+            subject: subject.to_owned(),
+            body: if covenant_break {
+                "Covenant: break".to_owned()
+            } else {
+                String::new()
+            },
+            covenant_break,
+            paths: vec![path.to_owned()],
+            groups: groups.iter().map(|group| (*group).to_owned()).collect(),
+        }
+    }
+
+    /// A commit on the app's own paths, with or without the trailer.
+    fn app_commit(subject: &str, covenant_break: bool) -> history::Commit {
+        commit_on(
+            "src-tauri/src/main.rs",
+            &["waypoints"],
+            subject,
+            covenant_break,
+        )
+    }
+
+    /// A commit on a library's own paths, which counts for the library alone.
+    fn tags(items: &[&str]) -> Vec<String> {
+        items.iter().map(|s| (*s).to_owned()).collect()
+    }
+
+    fn library_commit(group: &str, subject: &str) -> history::Commit {
+        commit_on(
+            &format!("crates/{group}/src/lib.rs"),
+            &[group],
+            subject,
+            false,
+        )
+    }
+
+    /// Scenarios _Library-only cycle_, _Before the first stable_, and the
+    /// refusal's text with nothing moved: the app's refusal names what the
+    /// cut is measured from and the libraries a group-scoped cut would mint.
+    #[test]
+    fn a_cut_with_nothing_counted_for_the_app_says_what_moved() {
+        let bedrock = group_plan("bedrock", Some("0.1.1"), Some("bedrock-v0.1.0"), 2);
+        let outpost = group_plan("outpost", None, Some("outpost-v0.1.0"), 0);
+        let planned = [bedrock, outpost];
+        let refusal = app_unmoved("waypoints", Some(&v("0.1.0")), &planned);
+        assert_eq!(
+            refusal,
+            "nothing to cut for `waypoints`: no counted commit since `v0.1.0`; `bedrock` moved, and `release bump --group <name>` mints one alone"
+        );
+        let first = app_unmoved("waypoints", None, &planned);
+        assert!(first.contains("in its history"), "{first}");
+        let nothing = app_unmoved("waypoints", Some(&v("0.1.0")), &[]);
+        assert!(nothing.ends_with("; no library moved either"), "{nothing}");
+    }
+
+    /// Scenario _Break marker without the trailer after v1_: `!` is not the
+    /// app's signal, so a feature is a minor even on `1.x`.
+    #[test]
+    fn a_bang_without_the_trailer_cuts_a_minor() {
+        let target = cut_target(
+            &v("1.2.0"),
+            &[app_commit("feat!: drop the old importer", false)],
+            &workspace_groups(),
+            false,
+            &[],
+        )
+        .unwrap();
+        assert_eq!(target, v("1.3.0-pre.1"));
+    }
+
+    /// Scenario _The trailer after v1_: the trailer refuses a cut that did not
+    /// ask for a major, naming the commit, and `--major` cuts one.
+    #[test]
+    fn the_trailer_refuses_a_cut_without_major_and_cuts_one_with_it() {
+        let groups = workspace_groups();
+        let commits = [app_commit("fix: tighten the envelope", true)];
+
+        let error = cut_target(&v("1.2.0"), &commits, &groups, false, &[]).unwrap_err();
+        let text = error.to_string();
+        assert!(
+            text.contains("abc1234de fix: tighten the envelope"),
+            "{text}"
+        );
+        assert!(
+            text.contains("--major") && text.contains("2.0.0-pre.1"),
+            "{text}"
+        );
+
+        let target = cut_target(&v("1.2.0"), &commits, &groups, true, &[]).unwrap();
+        assert_eq!(target, v("2.0.0-pre.1"));
+    }
+
+    /// Scenario _Product major without the trailer_: the flag alone is enough.
+    #[test]
+    fn a_major_is_cut_when_asked_for_without_a_trailer() {
+        let target = cut_target(
+            &v("1.2.0"),
+            &[app_commit("fix: a bug", false)],
+            &workspace_groups(),
+            true,
+            &[],
+        )
+        .unwrap();
+        assert_eq!(target, v("2.0.0-pre.1"));
+        assert_eq!(v("0.1.0").cut_major().unwrap(), v("1.0.0-pre.1"));
+    }
+
+    fn change(
+        status: crate::version_integrity::Status,
+        path: &str,
+    ) -> crate::version_integrity::Change {
+        crate::version_integrity::Change {
+            status,
+            path: path.to_owned(),
+        }
+    }
+
+    /// Scenario _Domain fixture modified_: a frozen fixture modified since
+    /// the last stable release breaks its group — a minor under right-shift,
+    /// from fixes alone — and the app, whose cut refuses without `--major`,
+    /// naming the fixture. An added fixture breaks nothing.
+    #[test]
+    fn a_modified_fixture_breaks_its_group_and_the_app() {
+        use crate::version_integrity::Status;
+        let groups = workspace_groups();
+        let changes = [
+            change(
+                Status::Modified,
+                "covenant/fixtures/domain/v1/envelope.json",
+            ),
+            change(Status::Added, "covenant/fixtures/bedrock/new.json"),
+            change(Status::Modified, "crates/domain/src/lib.rs"),
+        ];
+        let broken = fixture_breaks(&changes, &groups);
+        assert_eq!(broken.keys().collect::<Vec<_>>(), ["domain"]);
+        assert_eq!(
+            broken["domain"],
+            ["covenant/fixtures/domain/v1/envelope.json"]
+        );
+
+        let fixes = [library_commit("domain", "fix(domain): a bug")];
+        let domain = GroupPlan::decide(
+            "domain",
+            "domain-v{version}",
+            &v("0.1.0"),
+            &tags(&["domain-v0.1.0"]),
+            &fixes,
+            &groups,
+            Raise {
+                fixtures: true,
+                ..Raise::default()
+            },
+        )
+        .unwrap();
+        assert_eq!(domain.next.as_deref(), Some("0.2.0"));
+        assert!(domain.fixture_break);
+        assert!(
+            domain.describe().contains("a frozen fixture changed"),
+            "{}",
+            domain.describe()
+        );
+
+        let changed: Vec<String> = broken.values().flatten().cloned().collect();
+        let commits = [app_commit("fix: a bug", false)];
+        let error = cut_target(&v("1.2.0"), &commits, &groups, false, &changed).unwrap_err();
+        assert!(
+            error
+                .to_string()
+                .contains("`covenant/fixtures/domain/v1/envelope.json`, a frozen fixture, changed"),
+            "{error}"
+        );
+        assert_eq!(
+            cut_target(&v("1.2.0"), &commits, &groups, true, &changed).unwrap(),
+            v("2.0.0-pre.1")
+        );
+    }
+
+    /// Scenario _A group's README is edited_: the directory's own README is
+    /// not a fixture and raises nothing; a README any deeper is data.
+    #[test]
+    fn a_group_s_readme_raises_no_floor() {
+        use crate::version_integrity::Status;
+        let groups = workspace_groups();
+        let readme = [
+            change(Status::Modified, "covenant/fixtures/domain/README.md"),
+            change(Status::Deleted, "covenant/fixtures/domain/README.md"),
+        ];
+        assert!(fixture_breaks(&readme, &groups).is_empty());
+
+        let deeper = [change(
+            Status::Deleted,
+            "covenant/fixtures/domain/corpus/README.md",
+        )];
+        assert_eq!(
+            fixture_breaks(&deeper, &groups).keys().collect::<Vec<_>>(),
+            ["domain"]
+        );
+    }
+
+    fn decide(
+        group: &str,
+        current: &str,
+        tags: &[&str],
+        commits: &[history::Commit],
+        floor: Option<Floor>,
+    ) -> GroupPlan {
+        decide_measured(group, current, tags, commits, floor, None)
+    }
+
+    /// [`decide`] with what the API check `detected` against the last tag.
+    fn decide_measured(
+        group: &str,
+        current: &str,
+        tags: &[&str],
+        commits: &[history::Commit],
+        floor: Option<Floor>,
+        detected: Option<Required>,
+    ) -> GroupPlan {
+        let tags: Vec<String> = tags.iter().map(|tag| (*tag).to_owned()).collect();
+        GroupPlan::decide(
+            group,
+            &format!("{group}-v{{version}}"),
+            &v(current),
+            &tags,
+            commits,
+            &workspace_groups(),
+            Raise {
+                floor,
+                detected,
+                fixtures: false,
+            },
+        )
+        .unwrap()
+    }
+
+    /// Scenario _Undeclared API break reaches a cut_: fixes alone would move
+    /// `outpost` a patch, and the break the check found against its tag
+    /// raises it to breaking — a minor, under right-shift.
+    #[test]
+    fn an_undeclared_api_raises_a_cut_to_breaking() {
+        let fixes = [library_commit("outpost", "fix(outpost): a bug")];
+        let broke = decide_measured(
+            "outpost",
+            "0.2.0",
+            &["outpost-v0.2.0"],
+            &fixes,
+            None,
+            Some(Required::Major),
+        );
+        assert_eq!(broke.next.as_deref(), Some("0.3.0"));
+        assert_eq!(broke.api, Some(Required::Major));
+        assert!(
+            broke.describe().contains("the API check found a break"),
+            "{}",
+            broke.describe()
+        );
+
+        let clean = decide_measured(
+            "outpost",
+            "0.2.0",
+            &["outpost-v0.2.0"],
+            &fixes,
+            None,
+            Some(Required::Patch),
+        );
+        assert_eq!(clean.next.as_deref(), Some("0.2.1"));
+        assert!(
+            clean.describe().contains("found no break"),
+            "{}",
+            clean.describe()
+        );
+
+        // A surface that grew is a feature, which right-shifts to the same
+        // patch the fixes move before `1.0`, and to a minor after it; the
+        // line says what was found either way.
+        let grew = decide_measured(
+            "outpost",
+            "0.2.0",
+            &["outpost-v0.2.0"],
+            &fixes,
+            None,
+            Some(Required::Minor),
+        );
+        assert_eq!(grew.next.as_deref(), Some("0.2.1"));
+        assert!(
+            grew.describe()
+                .contains("the API check found the surface grew"),
+            "{}",
+            grew.describe()
+        );
+        let grew_after_one = decide_measured(
+            "outpost",
+            "1.4.2",
+            &["outpost-v1.4.2"],
+            &fixes,
+            None,
+            Some(Required::Minor),
+        );
+        assert_eq!(grew_after_one.next.as_deref(), Some("1.5.0"));
+
+        // After `1.0` the same evidence is a major.
+        let major = decide_measured(
+            "outpost",
+            "1.4.2",
+            &["outpost-v1.4.2"],
+            &fixes,
+            None,
+            Some(Required::Major),
+        );
+        assert_eq!(major.next.as_deref(), Some("2.0.0"));
+    }
+
+    /// Scenario _Declared break with no evidence_: the declaration alone
+    /// breaks the group — behaviour changes and macro output escape the
+    /// checker, and the header is trusted.
+    #[test]
+    fn a_declared_break_with_no_evidence_still_breaks() {
+        let declared = [library_commit(
+            "bedrock",
+            "fix(bedrock)!: tighten the query",
+        )];
+        let bedrock = decide_measured(
+            "bedrock",
+            "0.3.0",
+            &["bedrock-v0.3.0"],
+            &declared,
+            None,
+            Some(Required::Patch),
+        );
+        assert_eq!(bedrock.next.as_deref(), Some("0.4.0"));
+    }
+
+    /// Scenario _Group with no tag yet_: nothing is measured — there is no
+    /// baseline — and the line says the cut mints one; the bump comes from
+    /// the declarations alone.
+    #[test]
+    fn a_group_with_no_tag_is_not_measured_and_says_so() {
+        let feature = [library_commit("transload", "feat(transload): a thing")];
+        let transload = decide_measured("transload", "0.1.0", &[], &feature, None, None);
+        assert_eq!(transload.api, None);
+        assert_eq!(transload.next.as_deref(), Some("0.1.1"));
+        let line = transload.describe();
+        assert!(
+            line.contains("no tag to measure an API break against until this cut mints one"),
+            "{line}"
+        );
+    }
+
+    /// Scenario _Cut with library work_: the group moves, its tag is named,
+    /// and the main-side commit becomes a summary carrying its manifests.
+    #[test]
+    fn a_group_with_counted_commits_moves_and_is_tagged() {
+        let groups = workspace_groups();
+        let bedrock = decide(
+            "bedrock",
+            "0.3.0",
+            &["bedrock-v0.3.0", "v0.1.0"],
+            &[library_commit("bedrock", "feat(bedrock): a thing")],
+            None,
+        );
+        assert_eq!(bedrock.next.as_deref(), Some("0.3.1"));
+        assert_eq!(bedrock.tag.as_deref(), Some("bedrock-v0.3.1"));
+        assert_eq!(bedrock.last_tag.as_deref(), Some("bedrock-v0.3.0"));
+        assert_eq!(bedrock.counted, 1);
+
+        let plan = Plan::from_version(Transition::Cut, v("0.2.0-pre.1"))
+            .unwrap()
+            .with_groups(vec![bedrock]);
+        assert_eq!(plan.group_tags, "bedrock-v0.3.1");
+        let main = plan.main_landing(&groups).unwrap().unwrap();
+        assert_eq!(main.title, "summary: cut 0.2.0-pre.1");
+        for path in [
+            "crates/bedrock/Cargo.toml",
+            "crates/bedrock-core/Cargo.toml",
+            "src-tauri/Cargo.toml",
+            "Cargo.lock",
+        ] {
+            assert!(main.paths.contains(path), "{}", main.paths);
+        }
+        assert_eq!(
+            plan.summary_headers(&groups).unwrap(),
+            [
+                "chore(bedrock): 0.3.1",
+                "chore(waypoints): main now targets 0.3.0-nightly",
+            ]
+        );
+    }
+
+    /// Scenario _Cut without library work_: nothing moves and no tag is
+    /// named, whatever other groups did.
+    #[test]
+    fn a_group_without_counted_commits_stays() {
+        let outpost = decide(
+            "outpost",
+            "0.1.0",
+            &["outpost-v0.1.0"],
+            &[library_commit("bedrock", "feat(bedrock): elsewhere")],
+            None,
+        );
+        assert!(!outpost.mints());
+        assert_eq!(outpost.tag, None);
+        assert_eq!(outpost.counted, 0);
+
+        let plan = Plan::from_version(Transition::Cut, v("0.2.0-pre.1"))
+            .unwrap()
+            .with_groups(vec![outpost]);
+        assert_eq!(plan.group_tags, "");
+        let main = plan.main_landing(&workspace_groups()).unwrap().unwrap();
+        assert_eq!(main.title, next_main_message(&v("0.3.0-nightly")));
+        assert!(!main.paths.contains("crates/outpost"), "{}", main.paths);
+    }
+
+    /// Scenario _First cut of a group with no tag_: the file's declaration is the
+    /// version and the whole history the cycle.
+    #[test]
+    fn a_group_with_no_tag_is_measured_over_its_whole_history() {
+        assert_eq!(group_range("domain-v", None), "HEAD");
+        assert_eq!(
+            group_range("domain-v", Some(&v("0.1.1"))),
+            "domain-v0.1.1..HEAD"
+        );
+        let domain = decide(
+            "domain",
+            "0.1.0",
+            &["v0.1.0", "bedrock-v0.3.0"],
+            &[library_commit("domain", "feat(domain): a thing")],
+            None,
+        );
+        assert_eq!(domain.last_tag, None);
+        assert_eq!(domain.next.as_deref(), Some("0.1.1"));
+        assert_eq!(domain.tag.as_deref(), Some("domain-v0.1.1"));
+    }
+
+    /// Scenario _Group-only cut_: one tag on `main`, no series, nothing else
+    /// moved, under the subject reserved to the bot.
+    #[test]
+    fn a_group_only_cut_opens_no_series() {
+        let groups = workspace_groups();
+        let bedrock = decide(
+            "bedrock",
+            "0.3.0",
+            &["bedrock-v0.3.0"],
+            &[library_commit("bedrock", "fix(bedrock): a bug")],
+            None,
+        );
+        let plan = Plan::library(bedrock);
+        assert!(plan.is_group_only());
+        assert_eq!(plan.landing(&groups).unwrap(), None);
+        assert_eq!(plan.group_tags, "bedrock-v0.3.1");
+        let main = plan.main_landing(&groups).unwrap().unwrap();
+        assert_eq!(main.title, "chore(release): bedrock 0.3.1");
+        assert_eq!(
+            main.paths,
+            "tooling/release-groups.toml,crates/bedrock/Cargo.toml,crates/bedrock-core/Cargo.toml,crates/bedrock-derive/Cargo.toml,Cargo.lock"
+        );
+        assert_eq!(
+            plan.summary_headers(&groups).unwrap(),
+            ["chore(bedrock): 0.3.1"]
+        );
+    }
+
+    /// Scenario _A floor raises a group's bump_, and never lowers it.
+    #[test]
+    fn a_floor_raises_a_group_s_bump_and_never_lowers_it() {
+        let fixes = [library_commit("outpost", "fix(outpost): a bug")];
+        let raised = decide("outpost", "1.4.2", &[], &fixes, Some(Floor::Major));
+        assert_eq!(raised.next.as_deref(), Some("2.0.0"));
+
+        let breaking = [library_commit("outpost", "feat(outpost)!: a break")];
+        let same = decide("outpost", "1.4.2", &[], &breaking, Some(Floor::Major));
+        assert_eq!(same.next.as_deref(), Some("2.0.0"));
+
+        let feature = [library_commit("outpost", "feat(outpost): a feature")];
+        let kept = decide("outpost", "1.4.2", &[], &feature, Some(Floor::Patch));
+        assert_eq!(kept.next.as_deref(), Some("1.5.0"));
+    }
+
+    /// Scenario _Nothing to cut_: a group with no counted commit mints
+    /// nothing, floor or not, and a cut scoped to it is refused by name.
+    #[test]
+    fn nothing_to_cut_mints_nothing() {
+        let domain = decide(
+            "domain",
+            "0.1.1",
+            &["domain-v0.1.1"],
+            &[],
+            Some(Floor::Major),
+        );
+        assert!(!domain.mints());
+        assert_eq!(domain.counted, 0);
+        assert!(
+            domain.describe().contains("unchanged"),
+            "{}",
+            domain.describe()
+        );
+    }
+
     #[test]
     fn only_the_package_version_is_rewritten() {
         let manifest = "\
@@ -492,10 +2353,20 @@ version = \"ignored\"
     /// these manifests are aligned by tombi.
     #[test]
     fn the_rewrite_keeps_the_line_s_indent_and_alignment() {
-        let manifest = "[package]\n  name              = \"cartograph\"\n  version           = \"0.1.0\"\n  edition.workspace = true\n";
+        let manifest = indoc::indoc! {r#"
+            [package]
+              name              = "cartograph"
+              version           = "0.1.0"
+              edition.workspace = true
+        "#};
         assert_eq!(
             set_package_version(manifest, &v("0.2.0-pre.1")).unwrap(),
-            "[package]\n  name              = \"cartograph\"\n  version           = \"0.2.0-pre.1\"\n  edition.workspace = true\n"
+            indoc::indoc! {r#"
+                [package]
+                  name              = "cartograph"
+                  version           = "0.2.0-pre.1"
+                  edition.workspace = true
+            "#}
         );
     }
 
@@ -511,7 +2382,9 @@ version = \"ignored\"
     }
 
     /// The pull-request check holds the whole group to one version, so every
-    /// transition has to write all of it in one commit.
+    /// transition has to write all of it in one commit: the group file, the
+    /// app's manifests, and the lockfile, and nothing else — a series builds
+    /// in-tree, so no transition touches the root manifest.
     #[test]
     fn every_transition_writes_the_whole_group_and_its_lockfile() {
         let groups = workspace_groups();
@@ -522,9 +2395,10 @@ version = \"ignored\"
             (Transition::Patch, "0.2.0", &[]),
         ] {
             let plan = plan(transition, from, commits);
-            let landing = plan.landing(&groups).unwrap();
+            let landing = plan.landing(&groups).unwrap().unwrap();
             assert_eq!(
-                landing.paths, "src-tauri/Cargo.toml,crates/cartograph/Cargo.toml,Cargo.lock",
+                landing.paths,
+                "tooling/release-groups.toml,src-tauri/Cargo.toml,crates/cartograph/Cargo.toml,Cargo.lock",
                 "{transition:?}"
             );
             assert_eq!(
@@ -542,7 +2416,7 @@ version = \"ignored\"
         let groups = workspace_groups();
 
         let cut = plan(Transition::Cut, "0.1.0", &["feat: charts"]);
-        let series = cut.landing(&groups).unwrap();
+        let series = cut.landing(&groups).unwrap().unwrap();
         let main = cut
             .main_landing(&groups)
             .unwrap()
@@ -550,10 +2424,307 @@ version = \"ignored\"
         assert_ne!(series.head, main.head);
         assert_eq!(main.head, "botswain/release-plan/main");
         assert_eq!(main.title, next_main_message(&v("0.3.0-nightly")));
-        assert_eq!(main.paths, series.paths);
+        // The same projection the series takes: group file, manifests, lockfile.
+        assert_eq!(
+            main.paths,
+            "tooling/release-groups.toml,src-tauri/Cargo.toml,crates/cartograph/Cargo.toml,Cargo.lock"
+        );
 
         let advance = plan(Transition::Advance, "0.2.0-pre.1", &[]);
         assert_eq!(advance.main_landing(&groups).unwrap(), None);
+    }
+
+    fn group_plan(
+        group: &str,
+        next: Option<&str>,
+        last_tag: Option<&str>,
+        counted: usize,
+    ) -> GroupPlan {
+        GroupPlan {
+            group: group.to_owned(),
+            current: "0.1.0".to_owned(),
+            next: next.map(str::to_owned),
+            tag: next.map(|next| format!("{group}-v{next}")),
+            last_tag: last_tag.map(str::to_owned),
+            counted,
+            api: None,
+            fixture_break: false,
+        }
+    }
+
+    /// A cut with an app version opens a series; a cut scoped to one library
+    /// does not, whatever it mints.
+    #[test]
+    fn only_a_cut_with_an_app_version_opens_a_series() {
+        let plan = plan(Transition::Cut, "0.1.0", &["feat: charts"]).with_groups(vec![
+            group_plan("bedrock", Some("0.2.0"), Some("bedrock-v0.1.0"), 2),
+            group_plan("domain", None, Some("domain-v0.1.0"), 0),
+        ]);
+        assert!(plan.opens_series());
+        assert_eq!(plan.group_tags, "bedrock-v0.2.0");
+        assert!(!Plan::library(group_plan("bedrock", Some("0.2.0"), None, 1)).opens_series());
+    }
+
+    const SERIES_GROUPS: &str = r#"
+        [bookkeeping]
+        paths = [ "distribution/nix/releases/" ]
+        bot-subjects = [ "chore(release):" ]
+
+        [group.bedrock]
+        version = "0.1.0"
+        members = [ "crates/bedrock", "crates/bedrock-core" ]
+        tag = "bedrock-v{version}"
+        fixtures = "covenant/fixtures/bedrock/"
+
+        [group.outpost]
+        version = "0.1.0"
+        members = [ "crates/outpost" ]
+        internals = [ "crates/outpost-protocol" ]
+        tag = "outpost-v{version}"
+        fixtures = "covenant/fixtures/outpost/"
+
+        [group.waypoints]
+        version = "0.1.0-nightly"
+        members = [ "src-tauri" ]
+        internals = [ "crates/store" ]
+        tag = "v{version}"
+        fixtures = "covenant/fixtures/waypoints/"
+    "#;
+
+    /// A group file for [`SERIES_GROUPS`]' groups, aligned as tombi leaves
+    /// ours — the app's table wider than the libraries', as in the real one.
+    fn series_file(bedrock: &str, outpost: &str, app: &str) -> String {
+        formatdoc! { r#"
+            [group.bedrock]
+              version  = "{bedrock}"
+              members  = [ "crates/bedrock", "crates/bedrock-core" ]
+              tag      = "bedrock-v{{version}}"
+
+            [group.outpost]
+              version  = "{outpost}"
+              members  = [ "crates/outpost" ]
+              tag      = "outpost-v{{version}}"
+
+            [group.waypoints]
+              version                         = "{app}"
+              members                         = [ "src-tauri" ]
+              tag                             = "v{{version}}"
+        "# }
+    }
+
+    /// The file's line edit: the named group's `version` alone, at its own
+    /// alignment, and a refusal for a group the file does not declare.
+    #[test]
+    fn a_group_s_version_line_moves_alone() {
+        let file = series_file("0.1.0", "0.1.0", "0.2.0");
+        assert_eq!(
+            set_group_version(&file, "outpost", &v("0.3.0")).unwrap(),
+            series_file("0.1.0", "0.3.0", "0.2.0")
+        );
+        assert_eq!(
+            set_group_version(&file, "waypoints", &v("0.2.1")).unwrap(),
+            series_file("0.1.0", "0.1.0", "0.2.1")
+        );
+        assert!(set_group_version(&file, "domain", &v("0.1.0")).is_err());
+    }
+
+    fn manifest(name: &str, version: &str) -> String {
+        formatdoc! { r#"
+            [package]
+              name    = "{name}"
+              version = "{version}"
+        "# }
+    }
+
+    /// Scenario _A dry cut renders the file_, as far as the projection goes:
+    /// the minted group's write reaches every member manifest and lockfile
+    /// entry beside its line in the file, and the app's bump the same; the
+    /// file comes first and the lockfile last, each carrying both writes.
+    #[test]
+    fn an_in_tree_group_projects_onto_every_member() {
+        let groups = GroupFile::parse(SERIES_GROUPS).unwrap();
+        let file = series_file("0.1.0", "0.1.0", "0.1.0-nightly");
+        let lock = indoc::indoc! {r#"
+            [[package]]
+            name = "Waypoints"
+            version = "0.1.0-nightly"
+
+            [[package]]
+            name = "bedrock"
+            version = "0.1.0"
+
+            [[package]]
+            name = "bedrock-core"
+            version = "0.1.0"
+        "#};
+        let packages = vec![
+            ("Waypoints".to_owned(), "src-tauri".to_owned()),
+            ("bedrock".to_owned(), "crates/bedrock".to_owned()),
+            ("bedrock-core".to_owned(), "crates/bedrock-core".to_owned()),
+        ];
+        let read = |path: &str| -> Result<String> {
+            Ok(match path {
+                GROUP_FILE => file.clone(),
+                LOCKFILE => lock.to_owned(),
+                "src-tauri/Cargo.toml" => manifest("Waypoints", "0.1.0-nightly"),
+                "crates/bedrock/Cargo.toml" => manifest("bedrock", "0.1.0"),
+                "crates/bedrock-core/Cargo.toml" => manifest("bedrock-core", "0.1.0"),
+                other => bail!("unexpected read of {other}"),
+            })
+        };
+        let writes = [
+            ("waypoints".to_owned(), v("0.2.0-nightly")),
+            ("bedrock".to_owned(), v("0.2.0")),
+        ];
+
+        let changes = projection(&groups, &packages, &writes, read).unwrap();
+        let paths: Vec<&str> = changes.iter().map(|(path, _, _)| path.as_str()).collect();
+        assert_eq!(
+            paths,
+            [
+                GROUP_FILE,
+                "src-tauri/Cargo.toml",
+                "crates/bedrock/Cargo.toml",
+                "crates/bedrock-core/Cargo.toml",
+                LOCKFILE,
+            ]
+        );
+        assert_eq!(changes[0].2, series_file("0.2.0", "0.1.0", "0.2.0-nightly"));
+        assert_eq!(changes[2].2, manifest("bedrock", "0.2.0"));
+        assert_eq!(changes[3].2, manifest("bedrock-core", "0.2.0"));
+        assert_eq!(
+            changes[4].2,
+            lock.replace("0.1.0-nightly", "0.2.0-nightly")
+                .replace("version = \"0.1.0\"", "version = \"0.2.0\"")
+        );
+    }
+
+    /// Scenario _Backport to a series branch_, and the rule every series
+    /// transition shares: it moves no library version, mints no library tag,
+    /// lands nothing on `main`, and writes the app's projection alone.
+    #[test]
+    fn transitions_on_a_series_touch_no_library_manifest_pin_or_tag() {
+        let groups = workspace_groups();
+        let plans = [
+            plan(Transition::Advance, "0.2.0-pre.1", &[]),
+            plan(Transition::Promote, "0.2.0-pre.7", &[]),
+            plan(Transition::Patch, "0.2.0", &[]),
+            Plan::from_version(
+                Transition::Resume,
+                Version::from_series_branch("v0.2.x").unwrap(),
+            )
+            .unwrap(),
+        ];
+        for plan in plans {
+            assert!(plan.groups.is_empty(), "{plan:?}");
+            assert_eq!(plan.minted().count(), 0, "{plan:?}");
+            assert!(plan.group_tags.is_empty(), "{plan:?}");
+            assert!(plan.next_main_version.is_empty(), "{plan:?}");
+            assert_eq!(plan.main_landing(&groups).unwrap(), None, "{plan:?}");
+            assert_eq!(
+                plan.landing(&groups).unwrap().unwrap().paths,
+                "tooling/release-groups.toml,src-tauri/Cargo.toml,crates/cartograph/Cargo.toml,Cargo.lock",
+                "{plan:?}"
+            );
+        }
+    }
+
+    /// Scenario _A preview bump resumes a half-finished cut_ (design D9): a
+    /// series still declaring `main`'s nightly version resumes under preview
+    /// and nothing else, and the plan is the series' first version read off
+    /// its name, landing on the series alone.
+    #[test]
+    fn a_series_declaring_a_nightly_version_resumes() {
+        let half_finished = SeriesState {
+            branch: "v0.3.x".to_owned(),
+            declared: v("0.4.0-nightly"),
+            tagged: false,
+            counted_since_tag: false,
+        };
+        assert_eq!(
+            infer(Channel::Preview, Some(&half_finished), false).unwrap(),
+            Transition::Resume
+        );
+        let major = infer(Channel::Preview, Some(&half_finished), true).unwrap_err();
+        assert!(format!("{major}").contains("resumes it first"), "{major}");
+        let stable = infer(Channel::Stable, Some(&half_finished), false).unwrap_err();
+        assert!(
+            format!("{stable}").contains("never wrote its version"),
+            "{stable}"
+        );
+
+        let plan = plan_on_series(Transition::Resume, &half_finished).unwrap();
+        assert_eq!(plan.version, "0.3.0-pre.1");
+        assert_eq!(plan.tag, "v0.3.0-pre.1");
+        assert_eq!(plan.branch, "v0.3.x");
+        assert_eq!(plan.channel, "preview");
+        assert!(plan.next_main_version.is_empty());
+        let groups = workspace_groups();
+        assert_eq!(plan.main_landing(&groups).unwrap(), None);
+        assert_eq!(
+            plan.landing(&groups).unwrap().unwrap().head,
+            "botswain/release-plan/v0.3.x"
+        );
+
+        // A series in preview, or with none open, still infers as before.
+        let in_preview = SeriesState {
+            declared: v("0.3.0-pre.1"),
+            counted_since_tag: true,
+            tagged: true,
+            ..half_finished
+        };
+        assert_eq!(
+            infer(Channel::Preview, Some(&in_preview), false).unwrap(),
+            Transition::Advance
+        );
+        assert_eq!(
+            infer(Channel::Preview, None, false).unwrap(),
+            Transition::Cut
+        );
+    }
+
+    /// Scenario _A resume is refused while its landing is in flight_: a
+    /// release-plan head still on the remote is a write still landing — the
+    /// resume's series write, or either of a cut's two — and another series'
+    /// head is not.
+    #[test]
+    fn a_landing_still_on_the_remote_is_in_flight() {
+        let groups = workspace_groups();
+        let heads = |names: &[&str]| {
+            names
+                .iter()
+                .map(|name| (*name).to_owned())
+                .collect::<Vec<_>>()
+        };
+        let half_finished = SeriesState {
+            branch: "v0.3.x".to_owned(),
+            declared: v("0.4.0-nightly"),
+            tagged: false,
+            counted_since_tag: false,
+        };
+        let resume = plan_on_series(Transition::Resume, &half_finished).unwrap();
+        assert_eq!(
+            landing_in_flight(&resume, &groups, &heads(&["botswain/release-plan/v0.3.x"]))
+                .unwrap()
+                .as_deref(),
+            Some("botswain/release-plan/v0.3.x")
+        );
+        assert_eq!(
+            landing_in_flight(&resume, &groups, &heads(&[])).unwrap(),
+            None
+        );
+        assert_eq!(
+            landing_in_flight(&resume, &groups, &heads(&["botswain/release-plan/v0.2.x"])).unwrap(),
+            None
+        );
+
+        let cut = plan(Transition::Cut, "0.1.0", &["feat: charts"]);
+        assert_eq!(
+            landing_in_flight(&cut, &groups, &heads(&["botswain/release-plan/main"]))
+                .unwrap()
+                .as_deref(),
+            Some("botswain/release-plan/main")
+        );
     }
 
     const LOCK: &str = "\
@@ -607,28 +2778,6 @@ source = \"registry+https://github.com/rust-lang/crates.io-index\"
         let out = set_package_version(manifest, &Version::parse(&plan.version).unwrap()).unwrap();
         assert!(out.contains("version = \"0.2.1\""));
         assert_eq!(plan.tag, "v0.2.1");
-    }
-
-    /// The dispatch input offers exactly the values clap accepts, so a run
-    /// cannot ask for a transition the CLI cannot parse.
-    #[test]
-    fn every_offered_transition_is_a_real_cli_value() {
-        let offered = transitions();
-        assert_eq!(offered.len(), Transition::iter().count());
-
-        let accepted: Vec<String> = Transition::value_variants()
-            .iter()
-            .filter_map(ValueEnum::to_possible_value)
-            .map(|value| value.get_name().to_owned())
-            .collect();
-
-        for transition in &offered {
-            assert!(
-                accepted.contains(transition),
-                "the workflow offers `{transition}`, which `release-plan` cannot parse; \
-                 clap knows {accepted:?}"
-            );
-        }
     }
 
     /// The staircase must hold: nightly < preview < stable, then the next cut

@@ -3,8 +3,11 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 
 [toolchain]
-  channel = "1.98.1"
-  targets = [
+  channel    = "1.98.1"
+  # `llvm-objcopy`, which swift-rs uses to re-export the Swift plugins' @_cdecl
+  # symbols that Xcode 27 internalizes; without it a release iOS build cannot link.
+  components = [ "llvm-tools" ]
+  targets    = [
     # macOS
     "aarch64-apple-darwin",
 
@@ -26,4 +29,8 @@
     # Android (x86_64 only serves the emulator on non-ARM hosts)
     "aarch64-linux-android",
     "x86_64-linux-android",
+
+    # WebAssembly (importer plugins; `wasip1` is the proven target, `unknown-unknown` the experiment)
+    "wasm32-wasip1",
+    "wasm32-unknown-unknown",
   ]

@@ -40,21 +40,21 @@ pub mod layout {
     /// either as unknown content rather than guessing at it.
     pub const RESERVED: [&str; 2] = ["assets", "beacons"];
 
-    /// A Chart id as a Bundle spells it, `builtin.` prefix included. Not
-    /// `Display`, which strips the prefix and would collapse `builtin.page`
-    /// onto a custom Chart named `page`.
-    pub fn chart_id(chart: &ChartID) -> &str {
-        chart.0.as_str()
-    }
-
     /// `library/<ChartID>/<MarkID>.md`
     pub fn landmark(chart: &ChartID, mark: &MarkID) -> String {
-        format!("{LIBRARY}/{}/{mark}.md", chart_id(chart))
+        format!("{}/{mark}.md", chart_dir(chart))
     }
 
     /// `library/<ChartID>/_schema.json`
     pub fn schema(chart: &ChartID) -> String {
-        format!("{LIBRARY}/{}/{SCHEMA}", chart_id(chart))
+        format!("{}/{SCHEMA}", chart_dir(chart))
+    }
+
+    /// The id as the Bundle spells it, `builtin.` prefix included. The inner
+    /// value, not `Display`, which is the name: that strips the prefix and
+    /// would collapse `builtin.page` onto a custom Chart named `page`.
+    pub fn chart_id(chart: &ChartID) -> &str {
+        chart.as_ref()
     }
 
     /// `library/<ChartID>`
@@ -232,6 +232,20 @@ pub(crate) fn render_timestamp(at: NaiveDateTime) -> String {
     at.format("%Y-%m-%dT%H:%M:%S%.3fZ").to_string()
 }
 
+/// A variant's serde tag — the name a census records. Grammar, not export:
+/// Fragment censuses count the same way.
+pub(crate) fn variant_name<T: serde::Serialize>(value: &T) -> String {
+    match serde_json::to_value(value) {
+        Ok(serde_json::Value::Object(map)) => map
+            .get("type")
+            .and_then(|tag| tag.as_str())
+            .unwrap_or("unknown")
+            .to_string(),
+        Ok(serde_json::Value::String(tag)) => tag,
+        _ => "unknown".into(),
+    }
+}
+
 /// The inverse of [`render_timestamp`].
 pub(crate) fn parse_timestamp(text: &str) -> Result<NaiveDateTime, String> {
     NaiveDateTime::parse_from_str(text.trim(), "%Y-%m-%dT%H:%M:%S%.3fZ")
@@ -289,20 +303,12 @@ impl Manifest {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use chrono::NaiveDate;
-    use uuid::Uuid;
-
-    fn at() -> NaiveDateTime {
-        NaiveDate::from_ymd_opt(2026, 8, 2)
-            .unwrap()
-            .and_hms_milli_opt(9, 41, 0, 0)
-            .unwrap()
-    }
+    use domain::fixtures::{at, mark_id};
 
     #[test]
     fn landmark_paths_group_by_chart() {
         let chart = ChartID("c4d8".into());
-        let mark = MarkID(Uuid::from_u128(0x018f));
+        let mark = mark_id(0x018f);
         assert_eq!(
             layout::landmark(&chart, &mark),
             format!("library/c4d8/{mark}.md")
@@ -318,7 +324,7 @@ mod tests {
 
     #[test]
     fn timestamps_render_with_an_explicit_z_and_milliseconds() {
-        assert_eq!(render_timestamp(at()), "2026-08-02T09:41:00.000Z");
+        assert_eq!(render_timestamp(at(0)), "2026-08-02T09:41:00.000Z");
     }
 
     #[test]
@@ -347,14 +353,14 @@ mod tests {
 
     #[test]
     fn timestamps_parse_back_to_the_same_instant() {
-        assert_eq!(parse_timestamp(&render_timestamp(at())), Ok(at()));
+        assert_eq!(parse_timestamp(&render_timestamp(at(0))), Ok(at(0)));
         assert!(parse_timestamp("2026-08-02").is_err());
     }
 
     fn meta() -> ExportMeta {
         ExportMeta {
             app_version: "0.3.1".into(),
-            exported_at: at(),
+            exported_at: at(0),
             territory: None,
         }
     }

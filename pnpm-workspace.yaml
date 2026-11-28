@@ -167,16 +167,13 @@ catalogs:
     zod: "^4.6.7"
     # keep-sorted end
 
-    # FIXME: core is 9.x while the addons and the eslint plugin are 10.x. This
-    # skew predates the catalog and is left as-is deliberately; resolve it as its
-    # own change (either core -> ^10 or addons -> ^9), not as a drive-by edit.
   storybook:
     # keep-sorted start
-    "@nuxtjs/storybook": "^9.0.1"
-    "@storybook/addon-a11y": "^10.3.5"
-    "@storybook/addon-docs": "^10.3.5"
-    eslint-plugin-storybook: "^10.3.5"
-    storybook: "^10.5.8"
+    "@nuxtjs/storybook": "^10.0.3"
+    "@storybook/addon-a11y": "^10.6.8"
+    "@storybook/addon-docs": "^10.6.8"
+    eslint-plugin-storybook: "^10.6.8"
+    storybook: "^10.6.8"
     # keep-sorted end
 
   tauri:
