@@ -1,12 +1,12 @@
 [tools]
-"aqua:EmbarkStudios/cargo-deny" = "0.20.2"
+"aqua:EmbarkStudios/cargo-deny" = "0.21.0"
 "aqua:crate-ci/typos" = "1.52.0"
 "aqua:google/keep-sorted" = "0.10.0"
-"aqua:jdx/hk" = "2.11.1"
+"aqua:jdx/hk" = "2.13.0"
 "aqua:lycheeverse/lychee" = "0.24.2"
-"aqua:nushell/nufmt" = "0.1.6-unstable-2026-10-21"
+"aqua:nushell/nufmt" = "0.1.6-unstable-2026-11-13"
 "aqua:oxipng/oxipng" = "10.2.1"
-"aqua:tombi-toml/tombi" = "1.10.0"
+"aqua:tombi-toml/tombi" = "1.11.3"
 "aqua:zizmorcore/zizmor" = "1.32.0"
 "core:ruby" = "3.4.12"
 "github:Mic92/nixfmt-rs" = "0.5.3"
@@ -17,9 +17,9 @@
 os = ["linux", "macos"]
 version = "2.6.0"
 
-[tools."gem:rufo"]
+[tools."gem:rubocop"]
 depends = ["core:ruby"]
-version = "0.18.1"
+version = "1.80.2"
 
 [tools."npm:oxfmt"]
 depends = ["core:node"]

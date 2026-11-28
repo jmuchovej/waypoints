@@ -61,8 +61,11 @@ def identity []: nothing -> any {
   if ($env.WAYPOINTS_CODESIGN_IDENTITY? | is-not-empty) {
     return $env.WAYPOINTS_CODESIGN_IDENTITY
   }
+
   let team = $env.APPLE_DEVELOPMENT_TEAM_ID? | default ""
+
   let found = identities
+
   $KINDS
   | each {|kind| $found | where {|id| $id.name | str starts-with $"($kind):" } }
   | flatten
@@ -76,18 +79,23 @@ def --wrapped main [...args] {
   if ($env.WAYPOINTS_CODESIGN? | default "1") == "0" { return }
 
   let out = output-of $args
+
   if $out == null or not ($out | path exists) { return }
+
   # only executables need to be signed, skip libraries and build scripts.
   if ($out | path basename) =~ '(\.(dylib|so|rlib|a)$|^build_script_)' { return }
 
   let identity = identity
+
   if $identity == null { return }
 
   # rustc surfaces any linker's stderr as a `linker_messages` warning. so,
   # redirect non-failing `codesign` to stderr can only report **actual failures**
   let signed = ^/usr/bin/codesign --force --sign $identity --timestamp=none $out | complete
+
   if $signed.exit_code != 0 {
     print --stderr --no-newline $signed.stderr
+
     print --stderr $"warning: codesign failed for ($out); keeping the ad-hoc signature"
   }
 }

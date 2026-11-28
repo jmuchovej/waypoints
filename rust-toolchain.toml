@@ -1,17 +1,19 @@
 #:tombi toml-version = "v1.1.0"
+# SPDX-FileCopyrightText: 2026 John Muchovej
+# SPDX-License-Identifier: AGPL-3.0-or-later
 
 [toolchain]
   channel    = "1.98.1"
-  # `minimal` is rustc, cargo and rust-std; the default profile would add
-  # rust-docs, 700 MiB of offline HTML that no tool reads. rust-analyzer and
-  # rust-src come from the toolchain so the language server matches the
-  # compiler and finds the standard library's sources in its own sysroot.
+  # `minimal` to drop `rust-docs` since its huge. also needs `rust-{src,analyzer}`
+  # so the LSP matches the compiler and finds library sources in its own sysroot.
   profile    = "minimal"
   components = [
     "rustfmt",
     "clippy",
     "rust-analyzer",
     "rust-src",
+    # includes `llvm-objcopy` which swift-rs uses; without it iOS builds can't link
+    "llvm-tools",
   ]
   targets    = [
     # macOS
@@ -35,4 +37,8 @@
     # Android (x86_64 only serves the emulator on non-ARM hosts)
     "aarch64-linux-android",
     "x86_64-linux-android",
+
+    # WebAssembly (plugins)
+    "wasm32-wasip1",
+    "wasm32-unknown-unknown",
   ]
