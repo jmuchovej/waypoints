@@ -1,4 +1,6 @@
 #!/usr/bin/env nu
+# SPDX-FileCopyrightText: 2026 John Muchovej
+# SPDX-License-Identifier: AGPL-3.0-or-later
 
 let ndk_home = $env.ANDROID_NDK_ROOT
 let scratch = mktemp -d
