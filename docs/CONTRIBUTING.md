@@ -242,6 +242,49 @@ The [licensing overview](licensing/README.md) has the header text, what
 the agreement promises you, and what to do with material you do not own.
 [`STEWARD.md`](licensing/STEWARD.md) records who the Steward is.
 
+## Comments
+
+A comment earns its place by stating something the code cannot show: a
+rule, a coupling, or a decision. Everything else is narration, and
+narration goes stale faster than code. The test for a rewrite is that
+the rule survives, not the story around it.
+
+**What earns a comment.** A constraint a future editor would plausibly
+break (`op` has to stay in the base lane because `secretspec` shells out
+to it); a decision that looks like an oversight (plugins get no entropy
+or clock on purpose); a number and what it is calibrated against. If a
+value already says it (`envs = [ "dist" ]`), there is nothing to add.
+
+**What gets cut.** Pointer clauses ("see that module's doc") — name the
+referent in backticks and stop. Anything git history, another file, or
+upstream documentation already holds. References to a prior state of the
+tree. Boilerplate repeated at the leaves: it lives once, at the file
+that owns it. Hedges ("typically", "can be tweaked") — if a threshold is
+adjustable, say what event justifies adjusting it.
+
+**Form.**
+
+- Lowercase start, terminal period. Proper nouns and identifiers keep
+  their case; paths and identifiers go in backticks.
+- The "why" rides as a clause in the same sentence as the "what" — `so`,
+  `since`, `because` — never as a second paragraph.
+- Enumerated reasons are a numbered list, continuation lines indented
+  under the number.
+- One warning marker, `# !` (or the language's equivalent) on every line
+  of the warning, in place of shouted words. No Markdown emphasis.
+- Wrap at the file's formatter width.
+- A rewrite is never longer than what it replaces. When the shorter form
+  is the same length, the comment was already the right size.
+
+Before and after, from the same file:
+
+```
+# A plain definition, so it takes precedence over the `mkDefault` the
+# dotenv module applies to the unexpanded values.
+
+# a plain definition so it overrides the `mkDefault` `dotenv` applies.
+```
+
 ## Examples
 
 ```

@@ -35,11 +35,11 @@ consequences worth knowing before adding one:
   config-discovery file is the live example: it must exist in a fresh
   clone before the shell has ever been entered, so it is
   hand-maintained.
-- Generated files cannot be linted. `.config/treefmt.toml` excludes
+- Generated files are not formatted. `.config/treefmt.toml` excludes
   them, because tombi would reformat what devenv writes and
-  `check-generated` would never converge. Schemas are therefore for
-  hand-edited config only; a generated file relies on its consumer
-  parsing it or failing loudly.
+  `check-generated` would never converge. Schemas still apply to them:
+  `.config/tombi.toml` binds the mise schema to the generated fragments
+  too, so the editor and `tombi lint` check what devenv wrote.
 
 So project only what nix computes. A constant does not become generated
 just because it sits near generated things.
