@@ -97,10 +97,17 @@ rules:
   proposal:
     - Name the main-spec sections (or capabilities) this change amends
     - Include a Non-goals section
-    - Never reference unshipped or planned capabilities beyond this change's scope
+    - Never reference unshipped or planned capabilities beyond this change's
+      scope
   specs:
     - Present-tense invariants only — no task language, no phases
     - Record decisions dated, with rationale and rejected alternatives
   tasks:
     - Every task must leave per-commit hooks green (clippy, cargo-test, treefmt)
-    - Tests for persistence behavior run against the real engine, never string-asserted SQL
+    - Tests for persistence behavior run against the real engine, never
+      string-asserted SQL
+
+operations:
+  apply:
+    guidance:
+      - Once a task group is marked complete, commit your work.

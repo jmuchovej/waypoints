@@ -35,7 +35,12 @@ async function moveBlocks(
   pos: BlockPosition,
 ): Promise<RenderNode[] | undefined> {
   try {
-    const res = await ipc.editor.moveMarks(parentID, childIDs, afterID, landmarkID);
+    const res = await ipc.editor.moveMarks(
+      parentID,
+      childIDs,
+      afterID,
+      landmarkID,
+    );
     return res.blocks;
   } catch (e) {
     log.error(`moveMarks(${pos}) failed:`, e);
@@ -54,7 +59,8 @@ export async function doMoveBlocks(
   if (pos === "inside") {
     // dstID IS the compound — append after the last existing child
     const children = blocks.filter((b) => b.parent_id === dstID);
-    const afterID = children.length > 0 ? children[children.length - 1]!.id : null;
+    const afterID =
+      children.length > 0 ? children[children.length - 1]!.id : null;
     return await moveBlocks(dstID, srcIDs, afterID, landmarkID, pos);
   }
 
@@ -64,7 +70,8 @@ export async function doMoveBlocks(
   if (dropDepth > dst.depth && isNestableType(dst.data)) {
     // Indent: target becomes the parent, append after its last child
     const children = blocks.filter((b) => b.parent_id === dstID);
-    const afterID = children.length > 0 ? children[children.length - 1]!.id : null;
+    const afterID =
+      children.length > 0 ? children[children.length - 1]!.id : null;
     return await moveBlocks(dstID, srcIDs, afterID, landmarkID, pos);
   }
 
@@ -89,7 +96,9 @@ export async function doMoveBlocks(
     case "after":
       return await moveBlocks(parentID, srcIDs, dstID, landmarkID, pos);
     case "before": {
-      const siblings = blocks.filter((b) => b.parent_id === dst.parent_id && b.depth === dst.depth);
+      const siblings = blocks.filter(
+        (b) => b.parent_id === dst.parent_id && b.depth === dst.depth,
+      );
       const idx = siblings.findIndex((b) => b.id === dstID);
       const afterID = idx > 0 ? siblings[idx - 1]!.id : null;
       return await moveBlocks(parentID, srcIDs, afterID, landmarkID, pos);
@@ -103,12 +112,23 @@ export function useBlockOrchestrator(
   containerEl: Ref<HTMLElement | null>,
 ) {
   const focus = useBlockFocus(blocks);
-  const dragDrop = useBlockDragDrop(blocks, containerEl, async (srcIDs, dstID, pos, depth) => {
-    await flushPendingUpdates();
-    stateVersion++;
-    const res = await doMoveBlocks(landmarkID.value, srcIDs, dstID, pos, depth, blocks.value);
-    if (res) blocks.value = res;
-  });
+  const dragDrop = useBlockDragDrop(
+    blocks,
+    containerEl,
+    async (srcIDs, dstID, pos, depth) => {
+      await flushPendingUpdates();
+      stateVersion++;
+      const res = await doMoveBlocks(
+        landmarkID.value,
+        srcIDs,
+        dstID,
+        pos,
+        depth,
+        blocks.value,
+      );
+      if (res) blocks.value = res;
+    },
+  );
   const selection = useBlockSelection(blocks, focus);
 
   // ── State versioning (prevents stale text-update responses from overwriting structural mutations) ──
@@ -119,7 +139,9 @@ export function useBlockOrchestrator(
   function getSiblings(blockId: MarkID): RenderNode[] {
     const block = blocks.value.find((b) => b.id === blockId);
     if (!block) return [];
-    return blocks.value.filter((b) => b.parent_id === block.parent_id && b.depth === block.depth);
+    return blocks.value.filter(
+      (b) => b.parent_id === block.parent_id && b.depth === block.depth,
+    );
   }
 
   function getBlockIndex(blockId: MarkID): number {
@@ -150,7 +172,11 @@ export function useBlockOrchestrator(
   async function onUpdateBlockText(markId: MarkID, richText: RichText) {
     const versionAtCall = stateVersion;
     try {
-      const result = await ipc.editor.updateText(markId, richText, landmarkID.value);
+      const result = await ipc.editor.updateText(
+        markId,
+        richText,
+        landmarkID.value,
+      );
       if (stateVersion === versionAtCall) {
         blocks.value = result.blocks;
       }
@@ -175,7 +201,11 @@ export function useBlockOrchestrator(
     await flushPendingUpdates();
     stateVersion++;
     try {
-      const result = await ipc.editor.merge(targetId, sourceId, landmarkID.value);
+      const result = await ipc.editor.merge(
+        targetId,
+        sourceId,
+        landmarkID.value,
+      );
       blocks.value = result.blocks;
       focus.focusBlock(targetId, "end");
     } catch (e) {
@@ -237,7 +267,13 @@ export function useBlockOrchestrator(
     stateVersion++;
     const id = crypto.randomUUID();
     try {
-      await ipc.marks.create(id, landmarkID.value, paragraph(), new Date().toISOString(), null);
+      await ipc.marks.create(
+        id,
+        landmarkID.value,
+        paragraph(),
+        new Date().toISOString(),
+        null,
+      );
       blocks.value = await ipc.editor.projectLandmark(landmarkID.value, null);
       focus.focusBlock(id, "start");
     } catch (e) {
@@ -272,7 +308,13 @@ export function useBlockOrchestrator(
       const parentId = block?.parent_id ?? landmarkID.value;
       const id = crypto.randomUUID();
       try {
-        await ipc.marks.create(id, parentId, paragraph(), new Date().toISOString(), null);
+        await ipc.marks.create(
+          id,
+          parentId,
+          paragraph(),
+          new Date().toISOString(),
+          null,
+        );
         blocks.value = await ipc.editor.projectLandmark(landmarkID.value, null);
         focus.focusBlock(id, "start");
       } catch (e) {
@@ -311,7 +353,12 @@ export function useBlockOrchestrator(
     const prevSibling = siblings[idx - 1]!;
     if (!isNestableType(prevSibling.data)) return;
     try {
-      const result = await ipc.editor.reparent(id, prevSibling.id, null, landmarkID.value);
+      const result = await ipc.editor.reparent(
+        id,
+        prevSibling.id,
+        null,
+        landmarkID.value,
+      );
       blocks.value = result.blocks;
       focus.focusBlock(id);
     } catch (e) {
@@ -328,7 +375,12 @@ export function useBlockOrchestrator(
     if (!parent) return;
     const grandparentId = parent.parent_id ?? landmarkID.value;
     try {
-      const result = await ipc.editor.reparent(id, grandparentId, parent.id, landmarkID.value);
+      const result = await ipc.editor.reparent(
+        id,
+        grandparentId,
+        parent.id,
+        landmarkID.value,
+      );
       blocks.value = result.blocks;
       focus.focusBlock(id);
     } catch (e) {
@@ -352,7 +404,11 @@ export function useBlockOrchestrator(
     focus.focusBlock(id);
   }
 
-  async function onMoveBlock(srcID: MarkID, dstID: MarkID, position: BlockPosition) {
+  async function onMoveBlock(
+    srcID: MarkID,
+    dstID: MarkID,
+    position: BlockPosition,
+  ) {
     await flushPendingUpdates();
     stateVersion++;
 
@@ -380,9 +436,9 @@ export function useBlockOrchestrator(
       const block = blocks.value.find((b) => b.id === id);
       const parentId = block?.parent_id ?? landmarkID.value;
       const hasContent =
-        block?.data.mark === "content" &&
-        "rich_text" in block.data &&
-        block.data.rich_text.segments.some((s: { text: string }) => s.text);
+        block?.data.mark === "content"
+        && "rich_text" in block.data
+        && block.data.rich_text.segments.some((s: { text: string }) => s.text);
 
       try {
         const result = await ipc.editor.wrapInCompound(
@@ -400,7 +456,10 @@ export function useBlockOrchestrator(
         } else {
           // Delete the original empty block, focus the new child
           try {
-            const deleteResult = await ipc.editor.deleteMarks([id], landmarkID.value);
+            const deleteResult = await ipc.editor.deleteMarks(
+              [id],
+              landmarkID.value,
+            );
             blocks.value = deleteResult.blocks;
           } catch {
             // Non-critical — compound was created successfully
@@ -412,7 +471,11 @@ export function useBlockOrchestrator(
       }
     } else {
       try {
-        const result = await ipc.editor.updateMark(id, newContent, landmarkID.value);
+        const result = await ipc.editor.updateMark(
+          id,
+          newContent,
+          landmarkID.value,
+        );
         focus.focusBlockDeferred(id, "start");
         blocks.value = result.blocks;
       } catch (e) {

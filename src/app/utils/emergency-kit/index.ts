@@ -7,12 +7,11 @@ import { loadTypst } from "../typst";
 import kitSource from "./emergency-kit.typ?raw";
 
 /**
- * The Waypoints Emergency Kit — see `emergency-kit.typ` for the document
- * itself (designable/previewable standalone). This module compiles it with
- * the same typst.ts WASM compiler the editor already ships: real values go
- * in through `sys.inputs`, and the real QR (SVG from the Rust engine, via
- * IPC) is shadow-mapped
- * over the design-time `demo-qr.svg`. Fully offline.
+ * The Waypoints Emergency Kit — see `emergency-kit.typ` for the document itself
+ * (designable/previewable standalone). This module compiles it with the same
+ * typst.ts WASM compiler the editor already ships: real values go in through
+ * `sys.inputs`, and the real QR (SVG from the Rust engine, via IPC) is
+ * shadow-mapped over the design-time `demo-qr.svg`. Fully offline.
  */
 export interface EmergencyKitInput {
   mnemonic: string;
@@ -25,10 +24,12 @@ export interface EmergencyKitInput {
 // `../../../public/logos/…` — resolve exactly like they do for the
 // design-time `typst compile --root waypoints/` workflow.
 const MAIN_PATH = "/app/utils/emergency-kit/main.typ";
-const QR_PATH = "/app/utils/emergency-kit/demo-qr.svg";
-const LOGO_PATH = "/public/logos/wordmark-dark-md.svg";
+const QR_PATH = "/app/utils/emergency-kit/qrcode.svg";
+const LOGO_PATH = "/public/wordmark/md-dark.svg";
 
-export async function buildEmergencyKit(input: EmergencyKitInput): Promise<Uint8Array> {
+export async function buildEmergencyKit(
+  input: EmergencyKitInput,
+): Promise<Uint8Array> {
   const phrase = input.mnemonic.trim();
   const created = new Date().toLocaleDateString(undefined, {
     year: "numeric",
@@ -41,7 +42,7 @@ export async function buildEmergencyKit(input: EmergencyKitInput): Promise<Uint8
   const qrSvg = await ipc.sync.recoveryQr();
 
   // The wordmark ships as an app asset; feed it to the compiler from here.
-  const logo = await fetch("/logos/wordmark-dark-md.svg").then((r) => {
+  const logo = await fetch("/wordmark/md-dark.svg").then((r) => {
     if (!r.ok) throw new Error(`failed to load wordmark: ${r.status}`);
     return r.arrayBuffer();
   });

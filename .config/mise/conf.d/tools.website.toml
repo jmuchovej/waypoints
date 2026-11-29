@@ -1,6 +1,6 @@
 [tools]
-"core:deno" = "2.9.7"
+"core:deno" = "2.9.8"
 
 [tools."npm:wrangler"]
 depends = ["core:node"]
-version = "4.151.1"
+version = "4.156.0"

@@ -2,7 +2,12 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import type { RenderNode } from "@waypoints/cartograph";
-import { isCompoundType, isIndentableType, isNestableType, type MarkID } from "@waypoints/domain";
+import {
+  isCompoundType,
+  isIndentableType,
+  isNestableType,
+  type MarkID,
+} from "@waypoints/domain";
 import { readonly, ref, type Ref } from "vue";
 
 import {
@@ -31,8 +36,8 @@ export type MoveBlocksFn = (
 ) => Promise<void>;
 
 /**
- * Compute the drop depth from cursor X position.
- * Rounds to nearest valid depth, clamped to [minDepth, maxDepth].
+ * Compute the drop depth from cursor X position. Rounds to nearest valid depth,
+ * clamped to [minDepth, maxDepth].
  */
 export function computeDropDepth(
   cursorX: number,
@@ -65,7 +70,10 @@ export function useBlockDragDrop(
     return isCompound(id) && !blocks.value.some((b) => b.parent_id === id);
   }
 
-  /** Get the last child of a compound block (for resolving "after last child" targets). */
+  /**
+   * Get the last child of a compound block (for resolving "after last child"
+   * targets).
+   */
   function lastChildOf(compoundID: MarkID): MarkID | null {
     const children = blocks.value.filter((b) => b.parent_id === compoundID);
     return children.length > 0 ? children[children.length - 1]!.id : null;
@@ -84,7 +92,10 @@ export function useBlockDragDrop(
     return 0;
   }
 
-  /** Check if a block is a descendant of any dragged block (prevents dropping into self). */
+  /**
+   * Check if a block is a descendant of any dragged block (prevents dropping
+   * into self).
+   */
   function isDescendantOfDragged(id: MarkID): boolean {
     let current = blocks.value.find((b) => b.id === id);
     while (current) {
@@ -176,7 +187,10 @@ export function useBlockDragDrop(
   // O(1) lookup for dragged blocks
   let draggedSet: Set<MarkID> = new Set();
 
-  /** Find the block element under the cursor, or the nearest block by Y if in margins. */
+  /**
+   * Find the block element under the cursor, or the nearest block by Y if in
+   * margins.
+   */
   function findBlockAt(x: number, y: number): BlockElement | null {
     const el = document.elementFromPoint(x, y) as HTMLElement | null;
     if (!el) return null;
@@ -191,7 +205,8 @@ export function useBlockDragDrop(
       const id = getMarkID(block);
       if (draggedSet.has(id)) continue;
       const rect = block.getBoundingClientRect();
-      const dist = y < rect.top ? rect.top - y : y > rect.bottom ? y - rect.bottom : 0;
+      const dist =
+        y < rect.top ? rect.top - y : y > rect.bottom ? y - rect.bottom : 0;
       if (dist < nearestDist) {
         nearestDist = dist;
         nearest = block;
@@ -202,7 +217,12 @@ export function useBlockDragDrop(
   }
 
   /** Check if moving the dragged blocks to (dstID, pos, depth) would be a no-op. */
-  function isNoOpMove(srcIDs: MarkID[], dstID: MarkID, pos: OrderPosition, depth: number): boolean {
+  function isNoOpMove(
+    srcIDs: MarkID[],
+    dstID: MarkID,
+    pos: OrderPosition,
+    depth: number,
+  ): boolean {
     const els = getBlocks();
     const ids = Array.from(els).map((el) => el.dataset.markId);
 
@@ -211,7 +231,9 @@ export function useBlockDragDrop(
       .map((id) => ids.indexOf(id))
       .filter((i) => i >= 0)
       .sort((a, b) => a - b);
-    const isContiguous = srcIndices.every((idx, i) => i === 0 || idx === srcIndices[i - 1]! + 1);
+    const isContiguous = srcIndices.every(
+      (idx, i) => i === 0 || idx === srcIndices[i - 1]! + 1,
+    );
     if (!isContiguous) return false;
 
     const dstIdx = ids.indexOf(dstID);
@@ -234,7 +256,8 @@ export function useBlockDragDrop(
 
     // Check positional adjacency
     const isAdjacent =
-      (pos === "after" && dstIdx === firstSrc - 1) || (pos === "before" && dstIdx === lastSrc + 1);
+      (pos === "after" && dstIdx === firstSrc - 1)
+      || (pos === "before" && dstIdx === lastSrc + 1);
 
     if (!isAdjacent) return false;
 
@@ -306,7 +329,9 @@ export function useBlockDragDrop(
             const rect = childEl.getBoundingClientRect();
             const dist = Math.abs(e.clientY - (rect.top + rect.height / 2));
             if (!best.el) return { el: childEl, dist, block: child };
-            return dist < best.dist ? { el: childEl, dist, block: child } : best;
+            return dist < best.dist
+              ? { el: childEl, dist, block: child }
+              : best;
           },
           { el: null, dist: Infinity, block: null } as {
             el: BlockElement | null;
@@ -321,9 +346,9 @@ export function useBlockDragDrop(
           const childPos = e.clientY < childMidY ? "before" : "after";
           const childDepth = nearest.block.depth;
           if (
-            targetID.value !== nearest.block.id ||
-            position.value !== childPos ||
-            dropDepth.value !== childDepth
+            targetID.value !== nearest.block.id
+            || position.value !== childPos
+            || dropDepth.value !== childDepth
           ) {
             log.debug("drop target (compound → child)", {
               compoundId: target,
@@ -343,13 +368,16 @@ export function useBlockDragDrop(
         const rect = blockEl.getBoundingClientRect();
         const midY = rect.top + rect.height / 2;
         if (e.clientY > midY) {
-          const compoundDepth = blocks.value.find((b) => b.id === target)?.depth ?? 0;
+          const compoundDepth =
+            blocks.value.find((b) => b.id === target)?.depth ?? 0;
           if (
-            targetID.value !== target ||
-            position.value !== "after" ||
-            dropDepth.value !== compoundDepth
+            targetID.value !== target
+            || position.value !== "after"
+            || dropDepth.value !== compoundDepth
           ) {
-            log.debug("drop target (compound, dragging children out)", { compoundId: target });
+            log.debug("drop target (compound, dragging children out)", {
+              compoundId: target,
+            });
             targetID.value = target;
             position.value = "after";
             dropDepth.value = compoundDepth;
@@ -377,7 +405,11 @@ export function useBlockDragDrop(
     // If the preceding block is deeper than the target (e.g. last child of a compound above),
     // walk up to find the actual preceding block at or above the target's depth.
     let preceding =
-      pos === "after" ? targetBlock : flatIdx > 0 ? blocks.value[flatIdx - 1] : undefined;
+      pos === "after"
+        ? targetBlock
+        : flatIdx > 0
+          ? blocks.value[flatIdx - 1]
+          : undefined;
 
     if (preceding && targetBlock && preceding.depth > targetBlock.depth) {
       // The preceding block is inside a compound that the target is outside of.
@@ -398,19 +430,26 @@ export function useBlockDragDrop(
     // the dragged blocks are indentable (headings can't be indented), and the
     // preceding block is not being dragged itself.
     const srcBlock = blocks.value.find((b) => b.id === blockIDs.value[0]);
-    const draggedIsIndentable = srcBlock ? isIndentableType(srcBlock.data) : true;
+    const draggedIsIndentable = srcBlock
+      ? isIndentableType(srcBlock.data)
+      : true;
     const canNestUnder =
       preceding && draggedIsIndentable
-        ? isNestableType(preceding.data) &&
-          !draggedSet.has(preceding.id) &&
-          !isDescendantOfDragged(preceding.id)
+        ? isNestableType(preceding.data)
+          && !draggedSet.has(preceding.id)
+          && !isDescendantOfDragged(preceding.id)
         : false;
     const precedingDepth = preceding?.depth ?? -1;
     const maxDepth = canNestUnder ? precedingDepth + 1 : precedingDepth;
     const minDepth = compoundScopeMinDepth(target);
     const containerRect = containerEl.value?.getBoundingClientRect();
     const containerLeft = containerRect?.left ?? 0;
-    const depth = computeDropDepth(e.clientX, containerLeft, maxDepth, minDepth);
+    const depth = computeDropDepth(
+      e.clientX,
+      containerLeft,
+      maxDepth,
+      minDepth,
+    );
 
     // Suppress indicator if the move wouldn't change order or depth
     if (isNoOpMove(blockIDs.value, target, pos, depth)) {
@@ -418,7 +457,11 @@ export function useBlockDragDrop(
       return;
     }
 
-    if (targetID.value !== target || position.value !== pos || dropDepth.value !== depth) {
+    if (
+      targetID.value !== target
+      || position.value !== pos
+      || dropDepth.value !== depth
+    ) {
       log.debug("drop target", { targetId: target, pos, depth });
       targetID.value = target;
       position.value = pos;
@@ -476,7 +519,9 @@ export function useBlockDragDrop(
     return getBlockPosition() === "after";
   }
   function showDropTarget(id: MarkID, pos: OrderPosition): boolean {
-    return blockIDs.value.length > 0 && isTarget(id) && getBlockPosition() === pos;
+    return (
+      blockIDs.value.length > 0 && isTarget(id) && getBlockPosition() === pos
+    );
   }
   return {
     blockIDs: readonly(blockIDs),

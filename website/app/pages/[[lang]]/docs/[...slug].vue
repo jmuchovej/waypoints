@@ -4,7 +4,11 @@
 -->
 
 <script setup lang="ts">
-  import type { ContentNavigationItem, Collections, DocsCollectionItem } from "@nuxt/content";
+  import type {
+    ContentNavigationItem,
+    Collections,
+    DocsCollectionItem,
+  } from "@nuxt/content";
   import { findPageHeadline } from "@nuxt/content/utils";
   import { kebabCase } from "scule";
 
@@ -18,7 +22,9 @@
   const navigation = inject<Ref<ContentNavigationItem[]>>("navigation");
   const { shouldPushContent: shouldHideToc } = useAssistant();
 
-  const collectionName = computed(() => (isEnabled.value ? `docs_${locale.value}` : "docs"));
+  const collectionName = computed(() =>
+    isEnabled.value ? `docs_${locale.value}` : "docs",
+  );
 
   const [{ data: page }, { data: surround }] = await Promise.all([
     useAsyncData(
@@ -59,13 +65,15 @@
     title,
     description,
     type: "article",
-    modifiedAt: (page.value as unknown as Record<string, unknown>).modifiedAt as string | undefined,
+    modifiedAt: (page.value as unknown as Record<string, unknown>)
+      .modifiedAt as string | undefined,
     breadcrumbs,
   });
   watch(
     () => navigation?.value,
     () => {
-      headline.value = findPageHeadline(navigation?.value, page.value?.path) || headline.value;
+      headline.value =
+        findPageHeadline(navigation?.value, page.value?.path) || headline.value;
     },
   );
 

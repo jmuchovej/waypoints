@@ -43,109 +43,109 @@ import type {
 } from "@waypoints/domain";
 
 /**
- *  The identity of a compiled build — what it is, where it came from, and when.
+ * The identity of a compiled build — what it is, where it came from, and when.
  *
- *  Populated at compile time by the app's build script (`src-tauri/build.rs`)
- *  and surfaced through the `build_info` command. This is the single structured
- *  source for diagnostics, crash context, and provenance: a bug report carries
- *  its `sha`, so it reproduces by `git checkout <sha>` with no build-string
- *  parsing and no reliance on a tag still existing.
+ * Populated at compile time by the app's build script (`src-tauri/build.rs`)
+ * and surfaced through the `build_info` command. This is the single structured
+ * source for diagnostics, crash context, and provenance: a bug report carries
+ * its `sha`, so it reproduces by `git checkout <sha>` with no build-string
+ * parsing and no reliance on a tag still existing.
  */
 export type BuildInfo = {
-  /**  Semver of the build — the version the updater compares. */
+  /** Semver of the build — the version the updater compares. */
   version: string;
-  /**  Release channel: `stable` | `preview` | `nightly` | `development`. */
+  /** Release channel: `stable` | `preview` | `nightly` | `development`. */
   channel: string;
-  /**  Full git commit SHA the build was produced from. */
+  /** Full git commit SHA the build was produced from. */
   sha: string;
   /**
-   *  RFC 3339 UTC timestamp of when the build was compiled (empty for local
-   *  dev builds, which don't stamp a time).
+   * RFC 3339 UTC timestamp of when the build was compiled (empty for local dev
+   * builds, which don't stamp a time).
    */
   builtAt: string;
   /**
-   *  Git ref the build was produced from (branch name, or the tag on a tagged
-   *  release build).
+   * Git ref the build was produced from (branch name, or the tag on a tagged
+   * release build).
    */
   branch: string;
-  /**  The version of every library group the binary carries, by group. */
+  /** The version of every library group the binary carries, by group. */
   groups: GroupVersion[];
 };
 
-/**  Result of a create operation. */
+/** Result of a create operation. */
 export type CreateResult = CreateResult_Serialize;
 
-/**  Result of a create operation. */
+/** Result of a create operation. */
 export type CreateResult_Deserialize = {
   new_mark_id: MarkID;
   blocks: RenderNode_Deserialize[];
 };
 
-/**  Result of a create operation. */
+/** Result of a create operation. */
 export type CreateResult_Serialize = {
   new_mark_id: MarkID;
   blocks: RenderNode_Serialize[];
 };
 
-/**  Cursor position within the editor. */
+/** Cursor position within the editor. */
 export type CursorState = {
   block_id: MarkID;
   offset: number | null;
 };
 
 /**
- *  One library group's version in a build: the tag it was built from — the
- *  pin on a series, the tag or a `git describe` past it on `main` — or, where
- *  the source carries no tags, the value injected into the build, else the
- *  bare version its manifest declares.
+ * One library group's version in a build: the tag it was built from — the pin
+ * on a series, the tag or a `git describe` past it on `main` — or, where the
+ * source carries no tags, the value injected into the build, else the bare
+ * version its manifest declares.
  */
 export type GroupVersion = {
-  /**  `bedrock`, `outpost`, `domain`, `transload`. */
+  /** `bedrock`, `outpost`, `domain`, `transload`. */
   group: string;
   /**
-   *  `bedrock-v0.4.0`; `bedrock-v0.4.0-3-gabc1234` three commits past the
-   *  tag on `main`; `0.4.0` where only the manifest could say.
+   * `bedrock-v0.4.0`; `bedrock-v0.4.0-3-gabc1234` three commits past the tag on
+   * `main`; `0.4.0` where only the manifest could say.
    */
   version: string;
 };
 
 /**
- *  A freshly minted identity. The mnemonic is returned exactly once, for the
- *  reveal-and-back-up step — it is the only backup that exists.
+ * A freshly minted identity. The mnemonic is returned exactly once, for the
+ * reveal-and-back-up step — it is the only backup that exists.
  */
 export type IdentityCreated = {
   mnemonic: string;
   memberId: string;
 };
 
-/**  Result of a mutation that re-projects the block list. */
+/** Result of a mutation that re-projects the block list. */
 export type MutationResult = MutationResult_Serialize;
 
-/**  Result of a mutation that re-projects the block list. */
+/** Result of a mutation that re-projects the block list. */
 export type MutationResult_Deserialize = {
   blocks: RenderNode_Deserialize[];
 };
 
-/**  Result of a mutation that re-projects the block list. */
+/** Result of a mutation that re-projects the block list. */
 export type MutationResult_Serialize = {
   blocks: RenderNode_Serialize[];
 };
 
 /**
- *  The Add-device pairing code, ready to display: the shareable URL form
- *  and its QR rendering. Treat both like the recovery phrase itself.
+ * The Add-device pairing code, ready to display: the shareable URL form and its
+ * QR rendering. Treat both like the recovery phrase itself.
  */
 export type PairingCode = {
-  /**  `https://waypoints.so/pair#…` — the copyable link. */
+  /** `https://waypoints.so/pair#…` — the copyable link. */
   url: string;
-  /**  SVG of the same URL, for direct rendering. */
+  /** SVG of the same URL, for direct rendering. */
   qrSvg: string;
 };
 
-/**  A flattened block node for rendering, produced by `project_landmark`. */
+/** A flattened block node for rendering, produced by `project_landmark`. */
 export type RenderNode = RenderNode_Serialize;
 
-/**  A flattened block node for rendering, produced by `project_landmark`. */
+/** A flattened block node for rendering, produced by `project_landmark`. */
 export type RenderNode_Deserialize = {
   id: MarkID;
   data: MarkData_Deserialize;
@@ -155,7 +155,7 @@ export type RenderNode_Deserialize = {
   is_leaf_landmark: boolean;
 };
 
-/**  A flattened block node for rendering, produced by `project_landmark`. */
+/** A flattened block node for rendering, produced by `project_landmark`. */
 export type RenderNode_Serialize = {
   id: MarkID;
   data: MarkData_Serialize;
@@ -166,63 +166,63 @@ export type RenderNode_Serialize = {
 };
 
 /**
- *  What the app may do about a newer version: nothing, say so, or install it.
+ * What the app may do about a newer version: nothing, say so, or install it.
  *
- *  Ordered from least to most permissive so the effective policy is a `min`:
- *  the user's stored setting against the ceiling the launching package set.
+ * Ordered from least to most permissive so the effective policy is a `min`: the
+ * user's stored setting against the ceiling the launching package set.
  */
 export type SelfUpdatePolicy =
-  /**  Never contact the update endpoint. */
+  /** Never contact the update endpoint. */
   | "off"
-  /**  Check, and announce a newer version without downloading or installing. */
+  /** Check, and announce a newer version without downloading or installing. */
   | "notify"
-  /**  Check, download, install, restart. */
+  /** Check, download, install, restart. */
   | "on";
 
 /**
- *  The policy as the settings page sees it: what the user chose, the ceiling
- *  the launch set, and what the app does.
+ * The policy as the settings page sees it: what the user chose, the ceiling the
+ * launch set, and what the app does.
  */
 export type SelfUpdateStatus = {
-  /**  The stored setting; never written by the launch flag. */
+  /** The stored setting; never written by the launch flag. */
   setting: SelfUpdatePolicy;
-  /**  `notify` when launched with `--no-self-update`, `on` otherwise. */
+  /** `notify` when launched with `--no-self-update`, `on` otherwise. */
   cap: SelfUpdatePolicy;
-  /**  `min(setting, cap)`. */
+  /** `min(setting, cap)`. */
   effective: SelfUpdatePolicy;
 };
 
-/**  Where a setup code should be routed. */
+/** Where a setup code should be routed. */
 export type SetupCode =
-  /**  A pairing payload (JSON string) for `pairing_join`. */
+  /** A pairing payload (JSON string) for `pairing_join`. */
   | { kind: "pairing"; value: string }
-  /**  A recovery phrase for `identity_import`. */
+  /** A recovery phrase for `identity_import`. */
   | { kind: "phrase"; value: string }
-  /**  Unrecognized — surface a "not a setup code" error to the user. */
+  /** Unrecognized — surface a "not a setup code" error to the user. */
   | { kind: "unknown" };
 
-/**  Result of a split operation. */
+/** Result of a split operation. */
 export type SplitResult = SplitResult_Serialize;
 
-/**  Result of a split operation. */
+/** Result of a split operation. */
 export type SplitResult_Deserialize = {
   new_mark_id: MarkID;
   blocks: RenderNode_Deserialize[];
 };
 
-/**  Result of a split operation. */
+/** Result of a split operation. */
 export type SplitResult_Serialize = {
   new_mark_id: MarkID;
   blocks: RenderNode_Serialize[];
 };
 
-/**  Result of probing the configured Station — the "ping". */
+/** Result of probing the configured Station — the "ping". */
 export type StationStatus = {
   configured: boolean;
   reachable: boolean;
   /**
-   *  Whether the Station serves this device's Territory (false until
-   *  registered, or when probing without a local Territory).
+   * Whether the Station serves this device's Territory (false until registered,
+   * or when probing without a local Territory).
    */
   servesTerritory: boolean;
   latencyMs: number | null;
@@ -230,73 +230,70 @@ export type StationStatus = {
 };
 
 /**
- *  One sighted device (Vessel) from the Station's device registry, with its
- *  attribution verified client-side against the claimed identity.
+ * One sighted device (Vessel) from the Station's device registry, with its
+ * attribution verified client-side against the claimed identity.
  */
 export type SyncDevice = {
-  /**  The identity behind the device, as hex `MemberID`. */
+  /** The identity behind the device, as hex `MemberID`. */
   memberId: string;
-  /**  The device's public key (its VesselID), as hex. */
+  /** The device's public key (its VesselID), as hex. */
   deviceKey: string;
-  /**  Belongs to this device's identity. */
+  /** Belongs to this device's identity. */
   mine: boolean;
-  /**  Is this very device. */
+  /** Is this very device. */
   thisDevice: boolean;
   /**
-   *  Station-attested unix seconds — presence metadata, not verified.
-   *  `f64` because specta forbids `u64` at the IPC boundary.
+   * Station-attested unix seconds — presence metadata, not verified. `f64`
+   * because specta forbids `u64` at the IPC boundary.
    */
   firstSeen: number | null;
   lastSeen: number | null;
   /**
-   *  Live-session presence: true only while the device holds an open
-   *  session with the Station.
+   * Live-session presence: true only while the device holds an open session
+   * with the Station.
    */
   connected: boolean;
 };
 
 /**
- *  Live sync state for the UI: what moved, what is waiting, and whether the
- *  live session is up. Complements [`SyncStatus`] (lifecycle) with runtime
- *  observability — including the log-growth measurement and the
- *  deferred-operation count, so a permanently unresolved reference is
- *  visible rather than silent.
+ * Live sync state for the UI: what moved, what is waiting, and whether the live
+ * session is up. Complements [`SyncStatus`] (lifecycle) with runtime
+ * observability — including the log-growth measurement and the
+ * deferred-operation count, so a permanently unresolved reference is visible
+ * rather than silent.
  */
 export type SyncState = {
-  /**  Milliseconds since epoch of the last completed sync, if any. */
+  /** Milliseconds since epoch of the last completed sync, if any. */
   lastSyncMs: number | null;
-  /**  Locally applied op batches still queued for publication. */
+  /** Locally applied op batches still queued for publication. */
   pendingPublications: number;
-  /**  Ops deferred on a Mark whose creation has not folded. */
+  /** Ops deferred on a Mark whose creation has not folded. */
   deferredOps: number;
-  /**  Notices held in the Territory (log-growth measurement). */
+  /** Notices held in the Territory (log-growth measurement). */
   notices: number;
-  /**  On-disk size of the Territory hold in bytes. */
+  /** On-disk size of the Territory hold in bytes. */
   holdBytes: number | null;
-  /**  Whether the maintained live subscription is currently connected. */
+  /** Whether the maintained live subscription is currently connected. */
   liveConnected: boolean;
 };
 
 /**
- *  Where this device stands in the sync lifecycle — the UI's single source
- *  for gating onboarding vs. settings surfaces.
+ * Where this device stands in the sync lifecycle — the UI's single source for
+ * gating onboarding vs. settings surfaces.
  */
 export type SyncStatus = {
   hasIdentity: boolean;
-  /**
-   *  The identity's `MemberID` as hex (the user ID — the key *is* the
-   *  account).
-   */
+  /** The identity's `MemberID` as hex (the user ID — the key _is_ the account). */
   memberId: string | null;
-  /**  This device's key-derivation index under the identity. */
+  /** This device's key-derivation index under the identity. */
   deviceIndex: number | null;
   hasTerritory: boolean;
-  /**  The sync Territory's ID as hex. */
+  /** The sync Territory's ID as hex. */
   territoryId: string | null;
   stationConfigured: boolean;
   /**
-   *  The configured Station address, as its JSON form (what `station-run`
-   *  publishes to `station.addr`).
+   * The configured Station address, as its JSON form (what `station-run`
+   * publishes to `station.addr`).
    */
   stationAddr: string | null;
 };
@@ -312,16 +309,16 @@ export type Territory = {
 
 export type TerritoryKind = "managed" | "external";
 
-/**  Result of an undo/redo operation. */
+/** Result of an undo/redo operation. */
 export type UndoRedoResult = UndoRedoResult_Serialize;
 
-/**  Result of an undo/redo operation. */
+/** Result of an undo/redo operation. */
 export type UndoRedoResult_Deserialize = {
   blocks: RenderNode_Deserialize[];
   cursor: CursorState | null;
 };
 
-/**  Result of an undo/redo operation. */
+/** Result of an undo/redo operation. */
 export type UndoRedoResult_Serialize = {
   blocks: RenderNode_Serialize[];
   cursor: CursorState | null;

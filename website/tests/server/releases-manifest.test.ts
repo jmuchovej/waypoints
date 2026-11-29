@@ -18,9 +18,7 @@ beforeAll(() => {
   vi.stubGlobal("createError", (error: { statusCode: number; statusMessage: string }) =>
     Object.assign(new Error(error.statusMessage), error),
   );
-  vi.stubGlobal("setResponseHeaders", (event: FakeEvent, headers: Headers) =>
-    Object.assign(event.headers, headers),
-  );
+  vi.stubGlobal("setResponseHeaders", (event: FakeEvent, headers: Headers) => Object.assign(event.headers, headers));
   vi.stubGlobal("setResponseHeader", (event: FakeEvent, name: string, value: string) => {
     event.headers[name] = value;
   });
@@ -62,9 +60,7 @@ const STORED = new TextEncoder().encode(
     {
       version: "v0.2.0-nightly.20261109",
       series: "v0.2.x",
-      targets: [
-        { os: "macos", arch: "arm64", extensions: ["dmg"], digests: { dmg: "ab".repeat(32) } },
-      ],
+      targets: [{ os: "macos", arch: "arm64", extensions: ["dmg"], digests: { dmg: "ab".repeat(32) } }],
     },
     null,
     2,

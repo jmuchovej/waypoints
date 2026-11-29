@@ -52,7 +52,9 @@ export function useCommandMenu() {
   /** Returns true if the overlay consumed the key event. */
   function handleKey(event: KeyboardEvent): boolean {
     if (!activeMenu.value) return false;
-    return ["ArrowUp", "ArrowDown", "Enter", "Tab", "Escape"].includes(event.key);
+    return ["ArrowUp", "ArrowDown", "Enter", "Tab", "Escape"].includes(
+      event.key,
+    );
   }
 
   const isOpen = computed(() => activeMenu.value !== null);

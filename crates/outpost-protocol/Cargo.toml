@@ -2,42 +2,18 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 
 [package]
-  name               = "outpost-protocol"
-  version            = "0.2.0"
-  edition.workspace  = true
-  description        = """
+  name          = "outpost-protocol"
+  version       = "0.2.0"
+  edition       = { workspace = true }
+  description   = """
 Outpost Protocol — the sync protocol for Outpost.
 """
-  documentation      = "https://docs.waypoints.so/outpost/protocol"
-  readme.workspace   = true
-  homepage.workspace = true
-  repository         = "https://github.com/waypoints-hq/waypoints/tree/main/crates/outpost-protocol"
-  license.workspace  = true
-  publish.workspace  = true
-
-[dependencies]
-  bip39.workspace            = true
-  blake3.workspace           = true
-  bytes.workspace            = true
-  chacha20poly1305.workspace = true
-  derive_more                = {
-    workspace = true,
-    features  = [ "debug", "display", "from", "into" ]
-  }
-  ed25519-dalek.workspace    = true
-  hmac.workspace             = true
-  postcard.workspace         = true
-  rand_core.workspace        = true
-  serde.workspace            = true
-  sha2.workspace             = true
-  thiserror.workspace        = true
-  x-wing.workspace           = true
-  zeroize.workspace          = true
-
-[dev-dependencies]
-  hex.workspace               = true
-  pretty_assertions.workspace = true
-  rand.workspace              = true
+  documentation = "https://docs.waypoints.so/outpost/protocol"
+  readme        = { workspace = true }
+  homepage      = { workspace = true }
+  repository    = "https://dev.waypoints.so/outpost/protocol"
+  license       = { workspace = true }
+  publish       = { workspace = true }
 
 # The app's flavors, so a gate can reach this crate. Exactly one shipped
 # flavor per build.
@@ -46,6 +22,30 @@ Outpost Protocol — the sync protocol for Outpost.
   nightly     = []
   preview     = []
   stable      = []
+
+[dependencies]
+  bip39            = { workspace = true }
+  blake3           = { workspace = true }
+  bytes            = { workspace = true }
+  chacha20poly1305 = { workspace = true }
+  derive_more      = {
+    workspace = true,
+    features  = [ "debug", "display", "from", "into" ]
+  }
+  ed25519-dalek    = { workspace = true }
+  hmac             = { workspace = true }
+  postcard         = { workspace = true }
+  rand_core        = { workspace = true }
+  serde            = { workspace = true }
+  sha2             = { workspace = true }
+  thiserror        = { workspace = true }
+  x-wing           = { workspace = true }
+  zeroize          = { workspace = true }
+
+[dev-dependencies]
+  hex               = { workspace = true }
+  pretty_assertions = { workspace = true }
+  rand              = { workspace = true }
 
 [lints]
   workspace = true

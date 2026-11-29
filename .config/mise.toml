@@ -7,7 +7,7 @@
 [env]
   PROJECT_ROOT = "{{ config_root }}"
   _.file       = { expand = true, path = ".env" }
-  _.path       = [ "{{ config_root }}/tooling/bin", "{{ env.CARGO_TARGET_DIR }}/debug" ]
+  _.path       = [ "{{ config_root }}/tooling/bin" ]
 
 [settings]
   experimental = true
@@ -18,7 +18,7 @@
   ]
 
   lockfile                 = true
-  locked                   = true
+  # locked                   = true
   locked_verify_provenance = true
   lockfile_platforms       = [
     "linux-x64",

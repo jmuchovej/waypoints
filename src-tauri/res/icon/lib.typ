@@ -7,8 +7,6 @@
 
 #import "@preview/xmlit:0.1.3": xml-to-string
 
-// --- trees -------------------------------------------------------------------
-
 #let load(path) = xml(path).filter(n => type(n) == dictionary).first()
 #let id-of(node) = if type(node) == dictionary { node.attrs.at("id", default: none) }
 
@@ -54,8 +52,6 @@
   let style = (namespace: root.namespace, tag: "style", attrs: (:), children: (stylesheet(rules),))
   root + (children: (style,) + root.children)
 }
-
-// --- rendering ---------------------------------------------------------------
 
 // One SVG: `mask` with the palette's logo spliced into `#inner`.
 // `background: none` leaves the mask's background transparent.

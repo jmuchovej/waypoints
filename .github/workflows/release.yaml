@@ -122,7 +122,7 @@ jobs:
         if: needs.build.outputs.tag != '' && needs.guard.outputs.dry_run != 'true'
         uses: $/.github/actions/setup-mise
         with:
-          mise-version: 2026.10.3
+          mise-version: 2026.10.17
       - id: gen-release-notes
         name: Generate release notes
         if: needs.build.outputs.tag != '' && needs.guard.outputs.dry_run != 'true'

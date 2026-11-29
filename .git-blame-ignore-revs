@@ -1,3 +1,6 @@
 # Treewide formatting passes, one full commit id per line.
 # A formatter's change amends the commit it belongs to; only a pass that stands
 # alone across the tree goes here.
+
+# style: sync tree-wide formatting
+e823a6dd01604d58d2da3628168c5b8d918d6bb8n

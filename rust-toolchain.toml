@@ -4,9 +4,17 @@
 
 [toolchain]
   channel    = "1.98.1"
-  # `llvm-objcopy`, which swift-rs uses to re-export the Swift plugins' @_cdecl
-  # symbols that Xcode 27 internalizes; without it a release iOS build cannot link.
-  components = [ "llvm-tools" ]
+  # `minimal` to drop `rust-docs` since its huge. also needs `rust-{src,analyzer}`
+  # so the LSP matches the compiler and finds library sources in its own sysroot.
+  profile    = "minimal"
+  components = [
+    "rustfmt",
+    "clippy",
+    "rust-analyzer",
+    "rust-src",
+    # includes `llvm-objcopy` which swift-rs uses; without it iOS builds can't link
+    "llvm-tools",
+  ]
   targets    = [
     # macOS
     "aarch64-apple-darwin",
@@ -30,7 +38,7 @@
     "aarch64-linux-android",
     "x86_64-linux-android",
 
-    # WebAssembly (importer plugins; `wasip1` is the proven target, `unknown-unknown` the experiment)
+    # WebAssembly (plugins)
     "wasm32-wasip1",
     "wasm32-unknown-unknown",
   ]

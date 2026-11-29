@@ -69,7 +69,9 @@
                 :key="release.tag"
                 :title="release.title"
                 :date="release.date ?? undefined"
-                :to="version ? undefined : `/releases/${channel}/${release.tag}`"
+                :to="
+                  version ? undefined : `/releases/${channel}/${release.tag}`
+                "
                 :indicator="false"
                 :ui="{
                   root: 'flex items-start',
@@ -77,7 +79,8 @@
                   header: 'border-b border-default pb-4',
                   title: 'text-3xl',
                   date: 'text-xs/9 text-highlighted font-mono',
-                  indicator: 'sticky top-0 pt-16 -mt-16 sm:pt-24 sm:-mt-24 lg:pt-32 lg:-mt-32',
+                  indicator:
+                    'sticky top-0 pt-16 -mt-16 sm:pt-24 sm:-mt-24 lg:pt-32 lg:-mt-32',
                   // root: 'flex',
                   // container: 'ms-0 min-w-0',
                   // header: 'border-b border-default pb-4',
@@ -88,7 +91,9 @@
                 }">
                 <template #body>
                   <MDC v-if="release.markdown" :value="release.markdown" />
-                  <p v-else class="text-muted italic">Release notes are unavailable.</p>
+                  <p v-else class="text-muted italic"
+                    >Release notes are unavailable.</p
+                  >
                 </template>
               </UChangelogVersion>
             </UChangelogVersions>

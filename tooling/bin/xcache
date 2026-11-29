@@ -32,7 +32,7 @@ def remote [key: string]: nothing -> string {
 }
 
 # The archive between tar and rclone, in the runner's temp directory.
-def archive [key: string]: nothing -> path {
+def archive [key: string]: nothing -> string {
   ($env.RUNNER_TEMP? | default ($env.TMPDIR? | default "/tmp")) | path join $"($key).tar.gz"
 }
 
@@ -46,32 +46,56 @@ def copyto [args: list<string>]: nothing -> record {
 def report [result: record, what: string] {
   if $result.exit_code != 0 {
     print $"($what): rclone exited ($result.exit_code)"
+
     print ($result.stderr | str trim)
   }
 }
 
 def publish [name: string, value: string] {
   let file = $env.GITHUB_OUTPUT? | default ""
-  if ($file | is-not-empty) { $"($name)=($value)\n" | save --append $file }
+
+  if ($file | is-not-empty) {
+    $"($name)=($value)\n" | save --append $file
+  }
 }
 
 # Restore the snapshot under `key` to `path`.
 def "main restore" [key: string, path: string] {
   let archive = archive $key
+
   let parent = $path | path dirname
-  let copied = copyto [(remote $key) $archive]
+
+  let copied = copyto [
+    (remote $key)
+    $archive
+  ]
+
   report $copied "restore"
+
   let hit = if $copied.exit_code == 0 and ($archive | path exists) {
     try {
       mkdir $parent
-      do { cd $parent; open --raw $archive | ^tar -xzf - }
+
+      do {
+        cd $parent
+
+        open --raw $archive | ^tar -xzf -
+      }
+
       true
-    } catch { |err| print $err.msg; false }
+    } catch {|err|
+      print $err.msg
+
+      false
+    }
   } else {
     false
   }
+
   rm --force $archive
+
   publish hit ($hit | into string)
+
   if $hit {
     print $"restored ($key) into ($path)"
   } else {
@@ -85,21 +109,41 @@ def "main restore" [key: string, path: string] {
 def "main save" [key: string, path: string] {
   if ($path | path type) != "dir" {
     print $"nothing at ($path) to save"
+
     return
   }
+
   let archive = archive $key
+
   let archived = try {
-    do { cd ($path | path dirname); ^tar -czf - ($path | path basename) } | save --raw --force $archive
+    do {
+      cd ($path | path dirname)
+
+      ^tar -czf - ($path | path basename)
+    } | save --raw --force $archive
+
     true
-  } catch { |err| print $err.msg; false }
+  } catch {|err|
+    print $err.msg
+
+    false
+  }
+
   let saved = if $archived {
-    let copied = copyto ["--ignore-existing" $archive (remote $key)]
+    let copied = copyto [
+      "--ignore-existing" $archive
+      (remote $key)
+    ]
+
     report $copied "save"
+
     $copied.exit_code == 0
   } else {
     false
   }
+
   rm --force $archive
+
   if $saved {
     print $"saved ($key)"
   } else {

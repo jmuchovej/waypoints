@@ -13,7 +13,8 @@
       return;
     }
     try {
-      const { BaseDirectory, readTextFile } = await import("@tauri-apps/plugin-fs");
+      const { BaseDirectory, readTextFile } =
+        await import("@tauri-apps/plugin-fs");
       notices.value = await readTextFile("licenses/THIRD-PARTY-NOTICES.md", {
         baseDir: BaseDirectory.Resource,
       });
@@ -33,6 +34,8 @@
     <p v-if="unavailable" class="text-muted text-sm">
       The notices ship with the installed application.
     </p>
-    <pre v-else-if="notices" class="text-xs break-words whitespace-pre-wrap">{{ notices }}</pre>
+    <pre v-else-if="notices" class="text-xs break-words whitespace-pre-wrap">{{
+      notices
+    }}</pre>
   </UPage>
 </template>

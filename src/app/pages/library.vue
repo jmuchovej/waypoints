@@ -8,6 +8,8 @@
   import { toRichText } from "@waypoints/domain";
   import type { Ref } from "vue";
 
+  definePageMeta({ layout: "app" });
+
   const sidebarOpen = inject<Ref<boolean>>("sidebar-open", ref(false));
   const newLandmarkOpen = ref(false);
 

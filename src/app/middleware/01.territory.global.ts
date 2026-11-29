@@ -11,7 +11,10 @@ export default defineNuxtRouteMiddleware(async (to) => {
   if (!("isTauri" in window) && !import.meta.dev) return;
 
   try {
-    const [territories, sync] = await Promise.all([ipc.territory.list(), ipc.sync.status()]);
+    const [territories, sync] = await Promise.all([
+      ipc.territory.list(),
+      ipc.sync.status(),
+    ]);
     const onboarded = territories.length > 0 && sync.hasIdentity;
 
     if (!onboarded && to.path !== "/onboarding") {

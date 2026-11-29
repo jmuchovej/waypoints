@@ -35,8 +35,14 @@
     position: OrderPosition;
   }>();
 
-  /** Compound parents inject their own depth so children indent relative to the container. */
-  const parentDepthOverride = inject<Ref<number> | number>("compound-parent-depth", -1);
+  /**
+   * Compound parents inject their own depth so children indent relative to the
+   * container.
+   */
+  const parentDepthOverride = inject<Ref<number> | number>(
+    "compound-parent-depth",
+    -1,
+  );
 
   const isSelected = computed(() => selection.isSelected(props.block.id));
   const isDragging = computed(() => dragDrop?.isDragging(props.block.id));
@@ -79,7 +85,8 @@
     if (isClosestTargetMark(e, props.block.id)) return;
 
     // Text-editable blocks without a handle yet: focus to start editing
-    const type = props.block.data.mark === "content" ? props.block.data.type : null;
+    const type =
+      props.block.data.mark === "content" ? props.block.data.type : null;
     if (type && isFocusableType(type)) {
       focus?.focusBlockAt(props.block.id, e);
       return;
@@ -91,7 +98,9 @@
   }
 
   const parentDepth = computed(() =>
-    typeof parentDepthOverride === "number" ? parentDepthOverride : parentDepthOverride.value,
+    typeof parentDepthOverride === "number"
+      ? parentDepthOverride
+      : parentDepthOverride.value,
   );
 
   const effectiveDepth = computed(() => {
@@ -153,7 +162,10 @@
       v-bind="ariaSemantics(block.data)"
       @pointerdown.capture="onPointerDown"
       @click="onClick">
-      <component :is="blockComponent(block.data)" :block="block" :enum-index="enumIndex" />
+      <component
+        :is="blockComponent(block.data)"
+        :block="block"
+        :enum-index="enumIndex" />
     </div>
     <DropIndicator position="after" />
   </div>

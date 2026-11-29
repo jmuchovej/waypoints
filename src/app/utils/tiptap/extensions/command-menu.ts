@@ -70,7 +70,12 @@ export const CommandMenu = Extension.create<CommandMenuOptions>({
             if (!selection.empty) return inactive;
 
             const $pos = selection.$from;
-            const textBefore = $pos.parent.textBetween(0, $pos.parentOffset, undefined, "\ufffc");
+            const textBefore = $pos.parent.textBetween(
+              0,
+              $pos.parentOffset,
+              undefined,
+              "\ufffc",
+            );
 
             for (const [kind, pattern] of entries) {
               const match = textBefore.match(pattern);
@@ -96,7 +101,9 @@ export const CommandMenu = Extension.create<CommandMenuOptions>({
                 // Build an onSelect callback that replaces the trigger text
                 // with the selected content (e.g., mention-marked text).
                 const onSelect: OnSelectCallback = (value) => {
-                  const currentState = key.getState(view.state) as MenuState | undefined;
+                  const currentState = key.getState(view.state) as
+                    | MenuState
+                    | undefined;
                   if (!currentState?.active) return;
 
                   // Find the trigger range: from the trigger character to the cursor
@@ -120,12 +127,18 @@ export const CommandMenu = Extension.create<CommandMenuOptions>({
                   // The match starts at this offset within the parent node
                   const matchStart = $pos.start() + match.index!;
                   // Skip leading whitespace if the match includes it
-                  const triggerStart = matchStart + (match[0].length - match[0].trimStart().length);
+                  const triggerStart =
+                    matchStart
+                    + (match[0].length - match[0].trimStart().length);
                   const triggerEnd = $pos.pos;
 
                   // Dispatch the replacement — the menu component provides the
                   // replacement content as a ProseMirror insertable value.
-                  if (typeof value === "object" && value !== null && "type" in value) {
+                  if (
+                    typeof value === "object"
+                    && value !== null
+                    && "type" in value
+                  ) {
                     // ProseMirror-compatible content node (e.g., text with marks)
                     const tr = view.state.tr.replaceWith(
                       triggerStart,

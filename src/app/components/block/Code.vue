@@ -15,7 +15,9 @@
   const langInfo = computed(() => {
     const lang = language.value;
     if (!lang) return { name: "Plain Text", icon: "i-lucide-file-code" };
-    const entry = (languages as Record<string, { name: string; icon: string }>)[lang];
+    const entry = (languages as Record<string, { name: string; icon: string }>)[
+      lang
+    ];
     return entry ?? { name: lang, icon: `i-vscode-icons-file-type-${lang}` };
   });
 
@@ -39,7 +41,9 @@
     <div class="code-header">
       <UIcon :name="langInfo.icon" class="size-4" />
       <button type="button" class="code-copy" @click.stop="copyCode">
-        <UIcon :name="copied ? 'i-lucide-check' : 'i-lucide-copy'" class="size-3.5" />
+        <UIcon
+          :name="copied ? 'i-lucide-check' : 'i-lucide-copy'"
+          class="size-3.5" />
       </button>
     </div>
     <div v-if="loading" class="code-loading">

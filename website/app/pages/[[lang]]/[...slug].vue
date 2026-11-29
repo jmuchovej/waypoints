@@ -4,7 +4,11 @@
 -->
 
 <script setup lang="ts">
-  import type { ContentNavigationItem, Collections, DocsCollectionItem } from "@nuxt/content";
+  import type {
+    ContentNavigationItem,
+    Collections,
+    DocsCollectionItem,
+  } from "@nuxt/content";
   import { findPageHeadline } from "@nuxt/content/utils";
   import { kebabCase } from "scule";
 
@@ -23,7 +27,10 @@
   const [{ data: page }, { data: surround }] = await Promise.all([
     useAsyncData(
       kebabCase(route.path),
-      () => queryCollection(collectionName).path(route.path).first() as Promise<DocsCollectionItem>,
+      () =>
+        queryCollection(collectionName)
+          .path(route.path)
+          .first() as Promise<DocsCollectionItem>,
     ),
     useAsyncData(`${kebabCase(route.path)}-surround`, () => {
       return queryCollectionItemSurroundings(collectionName, route.path, {
@@ -52,13 +59,15 @@
     title,
     description,
     type: "article",
-    modifiedAt: (page.value as unknown as Record<string, unknown>).modifiedAt as string | undefined,
+    modifiedAt: (page.value as unknown as Record<string, unknown>)
+      .modifiedAt as string | undefined,
     breadcrumbs,
   });
   watch(
     () => navigation?.value,
     () => {
-      headline.value = findPageHeadline(navigation?.value, page.value?.path) || headline.value;
+      headline.value =
+        findPageHeadline(navigation?.value, page.value?.path) || headline.value;
     },
   );
 

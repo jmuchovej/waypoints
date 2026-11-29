@@ -2,52 +2,16 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 
 [package]
-  name                    = "cartograph"
-  version                 = "0.2.0-nightly"
-  edition.workspace       = true
-  description.workspace   = true
-  documentation.workspace = true
-  readme.workspace        = true
-  homepage.workspace      = true
-  repository.workspace    = true
-  license.workspace       = true
-  publish.workspace       = true
-
-[dependencies]
-  domain.workspace = true
-  outpost          = { workspace = true, features = [ "vessel" ] }
-  store.workspace  = true
-
-  async-trait.workspace = true
-  base64.workspace      = true
-  chrono.workspace      = true
-  fast_qr.workspace     = true
-  hex.workspace         = true
-  rand.workspace        = true
-  serde.workspace       = true
-  serde_json.workspace  = true
-  specta.workspace      = true
-  thiserror.workspace   = true
-  tokio.workspace       = true
-  tracing.workspace     = true
-  uuid                  = { workspace = true, features = [ "v4" ] }
-
-[dev-dependencies]
-  cartograph = { workspace = true, features = [ "development" ] }
-  # The station role, for convergence tests that stand up a real Station.
-  outpost    = { workspace = true, features = [ "station", "vessel" ] }
-  store      = { workspace = true, features = [ "development", "test-utils" ] }
-
-  ed25519-dalek.workspace = true
-  image.workspace         = true
-  resvg.workspace         = true
-  rqrr.workspace          = true
-  rstest.workspace        = true
-  tempfile.workspace      = true
-  tokio                   = {
-    workspace = true,
-    features  = [ "macros", "rt-multi-thread" ]
-  }
+  name          = "cartograph"
+  version       = "0.2.0-nightly"
+  edition       = { workspace = true }
+  description   = { workspace = true }
+  documentation = { workspace = true }
+  readme        = { workspace = true }
+  homepage      = { workspace = true }
+  repository    = { workspace = true }
+  license       = { workspace = true }
+  publish       = { workspace = true }
 
 [features]
   default     = []
@@ -57,6 +21,39 @@
   nightly     = [ "domain/nightly", "outpost/nightly", "store/nightly" ]
   preview     = [ "domain/preview", "outpost/preview", "store/preview" ]
   stable      = [ "domain/stable", "outpost/stable", "store/stable" ]
+
+[dependencies]
+  domain  = { workspace = true }
+  outpost = { workspace = true, features = [ "vessel" ] }
+  store   = { workspace = true }
+
+  async-trait = { workspace = true }
+  base64      = { workspace = true }
+  chrono      = { workspace = true }
+  fast_qr     = { workspace = true }
+  hex         = { workspace = true }
+  rand        = { workspace = true }
+  serde       = { workspace = true }
+  serde_json  = { workspace = true }
+  specta      = { workspace = true }
+  thiserror   = { workspace = true }
+  tokio       = { workspace = true }
+  tracing     = { workspace = true }
+  uuid        = { workspace = true, features = [ "v4" ] }
+
+[dev-dependencies]
+  cartograph = { workspace = true, features = [ "development" ] }
+  # The station role, for convergence tests that stand up a real Station.
+  outpost    = { workspace = true, features = [ "station", "vessel" ] }
+  store      = { workspace = true, features = [ "development", "test-utils" ] }
+
+  ed25519-dalek = { workspace = true }
+  image         = { workspace = true }
+  resvg         = { workspace = true }
+  rqrr          = { workspace = true }
+  rstest        = { workspace = true }
+  tempfile      = { workspace = true }
+  tokio         = { workspace = true, features = [ "macros", "rt-multi-thread" ] }
 
 [lints]
   workspace = true

@@ -5,7 +5,11 @@
 
 <script setup lang="ts">
   import { Block } from "#components";
-  import { BlockOrchestratorKey, type OrchestratorContext, type ContentNode } from "#imports";
+  import {
+    BlockOrchestratorKey,
+    type OrchestratorContext,
+    type ContentNode,
+  } from "#imports";
 
   defineOptions({ inheritAttrs: false });
 
@@ -22,8 +26,11 @@
   const compoundDepth = computed(() => props.block.depth);
   provide("compound-parent-depth", compoundDepth);
 
-  /** All descendants of this compound block — rendered flat with depth-based indentation,
-   *  matching the same pattern DocumentBody uses at the root level. */
+  /**
+   * All descendants of this compound block — rendered flat with depth-based
+   * indentation, matching the same pattern DocumentBody uses at the root
+   * level.
+   */
   const childBlocks = computed(() => {
     if (!orchestrator) return [];
     const allBlocks = orchestrator.blocks.value;
@@ -46,6 +53,8 @@
   <div class="prefix" />
   <div class="body">
     <Block v-for="child in childBlocks" :key="child.id" :block="child" />
-    <p v-if="childBlocks.length === 0" class="text-dimmed text-sm italic">Empty quote</p>
+    <p v-if="childBlocks.length === 0" class="text-dimmed text-sm italic"
+      >Empty quote</p
+    >
   </div>
 </template>

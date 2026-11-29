@@ -5,9 +5,9 @@ import { Mark, mergeAttributes } from "@tiptap/core";
 import { InlineKind } from "@waypoints/domain";
 
 /**
- * Text color mark — applies a foreground color to selected text.
- * Stores a `color` attribute matching the domain `Color` enum (lowercase).
- * Renders with `data-theme` for CSS variable resolution.
+ * Text color mark — applies a foreground color to selected text. Stores a
+ * `color` attribute matching the domain `Color` enum (lowercase). Renders with
+ * `data-theme` for CSS variable resolution.
  */
 export const TextColor = Mark.create({
   name: InlineKind.Color,

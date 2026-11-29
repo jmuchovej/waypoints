@@ -5,6 +5,12 @@
 productName = "Waypoints Development Edition"
 identifier  = "so.waypoints.dev"
 
+[build.beforeBuildCommand]
+  script = "just app::generate development"
+
+[build.beforeDevCommand]
+  script = "just app::dev development"
+
 [plugins.updater]
   endpoints = []
 
@@ -34,3 +40,6 @@ identifier  = "so.waypoints.dev"
   [bundle.windows.nsis]
     installerIcon   = "assets/icons/app/dev.ico"
     uninstallerIcon = "assets/icons/app/dev.ico"
+
+  [bundle.android]
+    debugApplicationIdSuffix = ".dev.debug"

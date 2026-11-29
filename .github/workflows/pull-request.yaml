@@ -32,7 +32,7 @@ jobs:
         name: Set up mise
         uses: $/.github/actions/setup-mise
         with:
-          mise-version: 2026.10.3
+          mise-version: 2026.10.17
           cache: "true"
           free-disk: all
           rust-cache: "true"
@@ -73,7 +73,7 @@ jobs:
         name: Set up mise
         uses: $/.github/actions/setup-mise
         with:
-          mise-version: 2026.10.3
+          mise-version: 2026.10.17
       - id: zizmor
         name: Audit the workflows
         run: zizmor .github
@@ -97,7 +97,7 @@ jobs:
         name: Set up mise
         uses: $/.github/actions/setup-mise
         with:
-          mise-version: 2026.10.3
+          mise-version: 2026.10.17
           rust-cache: "true"
       - name: cargo ci-task check licenses
         run: cargo ci-task check licenses

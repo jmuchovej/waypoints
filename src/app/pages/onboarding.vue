@@ -4,11 +4,13 @@
 -->
 
 <script setup lang="ts">
+  import { useTemplateRef } from "vue";
+
   import { ipc, navigateTo, createLogger } from "#imports";
 
-  const logger = createLogger("Onboarding");
+  const logger = createLogger("onboarding");
 
-  definePageMeta({ layout: "onboarding" });
+  definePageMeta({ layout: "default" });
 
   type Step = "loading" | "identity" | "territory";
 
@@ -25,16 +27,26 @@
       step.value = "territory";
     }
   });
+
+  const onboarding = useTemplateRef("onboarding");
 </script>
 
 <template>
-  <div class="flex w-full max-w-lg flex-col items-center gap-8 px-4">
-    <h1 class="text-highlighted text-2xl font-semibold">Welcome to Waypoints</h1>
-    <UIcon
-      v-if="step === 'loading'"
-      name="i-lucide-loader-circle"
-      class="text-muted size-6 animate-spin" />
-    <SyncIdentitySetup v-else-if="step === 'identity'" @success="step = 'territory'" />
-    <TerritoryPicker v-else @success="navigateTo('/')" />
+  <div
+    ref="onboarding"
+    class="bg-default flex h-dvh items-center justify-center">
+    <div class="flex w-full max-w-lg flex-col items-center gap-8 px-4">
+      <h1 class="text-highlighted text-2xl font-semibold">
+        Welcome to Waypoints
+      </h1>
+      <UIcon
+        v-if="step === 'loading'"
+        name="i-lucide-loader-circle"
+        class="text-muted size-6 animate-spin" />
+      <SyncIdentitySetup
+        v-else-if="step === 'identity'"
+        @success="step = 'territory'" />
+      <TerritoryPicker v-else @success="navigateTo('/')" />
+    </div>
   </div>
 </template>

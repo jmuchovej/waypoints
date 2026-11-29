@@ -13,7 +13,10 @@
 </script>
 
 <template>
-  <UNavigationMenu :items="resourceLinks" orientation="vertical" variant="link" />
+  <UNavigationMenu
+    :items="resourceLinks"
+    orientation="vertical"
+    variant="link" />
 
   <USeparator class="py-4" />
 

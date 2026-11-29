@@ -92,21 +92,25 @@ export const Mention = Mark.create({
               return false;
             }
             if (
-              mentionRange &&
-              empty &&
-              mentionRange.from < $from.pos &&
-              $from.pos < mentionRange.to
+              mentionRange
+              && empty
+              && mentionRange.from < $from.pos
+              && $from.pos < mentionRange.to
             ) {
               // Cursor is inside a mention — skip to the nearest edge
               if (event.key === "ArrowLeft") {
                 view.dispatch(
-                  state.tr.setSelection(Selection.near(state.doc.resolve(mentionRange.from), -1)),
+                  state.tr.setSelection(
+                    Selection.near(state.doc.resolve(mentionRange.from), -1),
+                  ),
                 );
                 return true;
               }
               if (event.key === "ArrowRight") {
                 view.dispatch(
-                  state.tr.setSelection(Selection.near(state.doc.resolve(mentionRange.to))),
+                  state.tr.setSelection(
+                    Selection.near(state.doc.resolve(mentionRange.to)),
+                  ),
                 );
                 return true;
               }

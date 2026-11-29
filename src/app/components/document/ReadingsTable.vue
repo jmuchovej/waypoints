@@ -36,7 +36,10 @@
 
 <template>
   <div v-if="features.length > 0" class="readings-table">
-    <div v-for="[featureId, feature] in features" :key="featureId" class="reading-row">
+    <div
+      v-for="[featureId, feature] in features"
+      :key="featureId"
+      class="reading-row">
       <label :for="featureId" class="reading-label">
         {{ feature.name }}
         <span v-if="feature.required" class="text-error">*</span>

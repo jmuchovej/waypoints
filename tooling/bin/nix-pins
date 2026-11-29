@@ -72,13 +72,14 @@ def build-against-placeholder [root: string, attr: string]: nothing -> record {
 # The hash nix computed, taken from the mismatch block naming `drv`. Empty
 # when the build failed for any other reason.
 def reported-hash [output: string, drv: string]: nothing -> string {
-  let lines = ($output | lines)
+  let lines = $output | lines
 
   let mismatch = (
     $lines
     | enumerate
     | where {|row| ($row.item | str contains "hash mismatch") and ($row.item | str contains $drv) }
   )
+
   if ($mismatch | is-empty) { return "" }
 
   let reported = (
@@ -86,9 +87,11 @@ def reported-hash [output: string, drv: string]: nothing -> string {
     | skip ($mismatch | first | get index)
     | where {|line| $line =~ 'got:\s+sha256-' }
   )
+
   if ($reported | is-empty) { return "" }
 
-  let parsed = ($reported | first | parse --regex 'got:\s+(?<hash>sha256-[A-Za-z0-9+/=]+)')
+  let parsed = $reported | first | parse --regex 'got:\s+(?<hash>sha256-[A-Za-z0-9+/=]+)'
+
   if ($parsed | is-empty) { return "" }
 
   $parsed | first | get hash
@@ -99,33 +102,47 @@ def pins-path [root: string]: nothing -> string {
 }
 
 def refresh [root: string, pin: record, dry_run: bool] {
-  let pins = (open --raw (pins-path $root) | from json)
-  let current = ($pins | get $pin.key)
+  let pins = open --raw (pins-path $root) | from json
+
+  let current = $pins | get $pin.key
 
   print $"($pin.name): building ($pin.attr) against a placeholder…"
+
   let result = (build-against-placeholder $root $pin.attr)
 
   if $result.exit_code == 0 {
+
     # A placeholder cannot be the right hash, so a green build means the
     # attribute is no longer hashed the way this pin assumes.
     print -e $"($pin.name): build succeeded against the placeholder — does ($pin.attr) still carry a fixed-output hash?"
+
     exit 1
   }
 
   let found = (reported-hash ($result.stderr + $result.stdout) $pin.drv)
+
   if ($found | is-empty) {
     print -e $"($pin.name): no hash mismatch for ($pin.drv) in the build output. Last lines:"
-    print -e ($result.stderr | lines | last 20 | str join "\n")
+
+    print -e (
+            $result.stderr
+            | lines
+            | last 20
+            | str join "\n"
+        )
+
     exit 1
   }
 
   if $found == $current {
     print $"($pin.name): unchanged \(($current))"
+
     return
   }
 
   if $dry_run {
     print $"($pin.name): ($current) -> ($found) \(not written)"
+
     return
   }
 
@@ -133,9 +150,11 @@ def refresh [root: string, pin: record, dry_run: bool] {
   # shows up as a whitespace change.
   $"($pins | update $pin.key $found | to json --indent 2)\n"
   | save --force (pins-path $root)
+
   print $"($pin.name): ($current) -> ($found)"
 }
 
+# Refreshes the hashes nix cannot derive from the tree, after a lockfile change.
 def main [
   name?: string # refresh only this pin; default is every one
   --dry-run # report what each hash would become, writing nothing
@@ -145,11 +164,14 @@ def main [
   let selected = if ($name | is-empty) {
     $PINNED
   } else {
-    let matched = ($PINNED | where name == $name)
+    let matched = $PINNED | where name == $name
+
     if ($matched | is-empty) {
       print -e $"no pin named ($name). Known: ($PINNED | get name | str join ', ')"
+
       exit 1
     }
+
     $matched
   }
 

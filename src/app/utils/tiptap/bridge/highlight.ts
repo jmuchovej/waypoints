@@ -5,9 +5,9 @@ import { Mark, mergeAttributes } from "@tiptap/core";
 import { InlineKind } from "@waypoints/domain";
 
 /**
- * Highlight mark — applies a background color to selected text.
- * Stores a `color` attribute matching the domain `Color` enum (lowercase).
- * Renders with `data-theme` for CSS variable resolution.
+ * Highlight mark — applies a background color to selected text. Stores a
+ * `color` attribute matching the domain `Color` enum (lowercase). Renders with
+ * `data-theme` for CSS variable resolution.
  */
 export const Highlight = Mark.create({
   name: InlineKind.Highlight,
@@ -35,7 +35,8 @@ export const Highlight = Mark.create({
 
   addKeyboardShortcuts() {
     return {
-      "Mod-Shift-e": () => this.editor.commands.toggleMark(this.name, { color: "yellow" }),
+      "Mod-Shift-e": () =>
+        this.editor.commands.toggleMark(this.name, { color: "yellow" }),
     };
   },
 });

@@ -5,6 +5,12 @@
 productName = "Waypoints Preview"
 identifier  = "so.waypoints.preview"
 
+[build.beforeBuildCommand]
+  script = "just app::generate preview"
+
+[build.beforeDevCommand]
+  script = "just app::dev preview"
+
 [plugins.updater]
   endpoints = [ "https://waypoints.so/api/v1/update/preview.json" ]
 
@@ -32,3 +38,6 @@ identifier  = "so.waypoints.preview"
   [bundle.windows.nsis]
     installerIcon   = "assets/icons/app/preview.ico"
     uninstallerIcon = "assets/icons/app/preview.ico"
+
+  [bundle.android]
+    debugApplicationIdSuffix = ".preview.debug"
