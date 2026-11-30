@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 John Muchovej
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 import type { ContentNavigationItem } from "@nuxt/content";
 import { queryCollectionNavigation } from "@nuxt/content/server";
 import { defineEventHandler } from "h3";
