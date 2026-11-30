@@ -74,3 +74,25 @@ compatibility_flags = [ "nodejs_compat" ]
 
   [observability.issues]
     enabled = true
+
+[previews]
+  [[previews.r2_buckets]]
+    binding     = "BLOB"
+    bucket_name = "website"
+
+  [[previews.r2_buckets]]
+    binding     = "releases"
+    bucket_name = "releases"
+
+  [[previews.kv_namespaces]]
+    binding = "CACHE"
+    id      = "454f37f1b5084acb8cefb207fcd51e2f"
+
+  [[previews.kv_namespaces]]
+    binding = "KV"
+    id      = "454f37f1b5084acb8cefb207fcd51e2f"
+
+  [[previews.d1_databases]]
+    binding       = "DB"
+    database_name = "website"
+    database_id   = "8e1c3019-f43d-4a55-8c54-676e98b6ef6e"
