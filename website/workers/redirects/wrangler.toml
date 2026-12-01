@@ -1,0 +1,42 @@
+# SPDX-FileCopyrightText: 2026 John Muchovej
+# SPDX-License-Identifier: AGPL-3.0-or-later
+#:schema ./node_modules/wrangler/config-schema.json
+
+name = "redirects"
+main = "index.ts"
+
+workers_dev        = true
+upload_source_maps = true
+
+compatibility_date  = "2026-11-27"
+compatibility_flags = [ "nodejs_compat" ]
+
+[dev]
+  local_protocol = "http"
+  generate_types = true
+
+[placement]
+  mode = "smart"
+
+[[routes]]
+  pattern       = "go.waypoints.so"
+  custom_domain = true
+
+[observability]
+  enabled             = true
+  head_sampling_rate  = 1
+  redact_query_string = false
+
+  [observability.logs]
+    enabled            = true
+    head_sampling_rate = 1
+    invocation_logs    = true
+    persist            = true
+
+  [observability.traces]
+    enabled            = true
+    head_sampling_rate = 1
+    persist            = true
+
+  [observability.issues]
+    enabled = true

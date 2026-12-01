@@ -1,0 +1,98 @@
+# SPDX-FileCopyrightText: 2026 John Muchovej
+# SPDX-License-Identifier: AGPL-3.0-or-later
+#:schema ./node_modules/wrangler/config-schema.json
+
+name = "cloud"
+
+workers_dev        = true
+upload_source_maps = true
+
+compatibility_date  = "2026-11-27"
+compatibility_flags = [ "nodejs_compat" ]
+
+[dev]
+  local_protocol = "http"
+  generate_types = true
+
+[placement]
+  mode = "smart"
+
+[[routes]]
+  pattern       = "waypoints.so"
+  custom_domain = true
+
+[secrets]
+  required = [
+    "NUXT_APP_SECRET",
+    "NUXT_PUBLIC_GITHUB_APP_ID",
+    "NUXT_GITHUB_CLIENT_ID",
+    "NUXT_GITHUB_CLIENT_SECRET",
+    "NUXT_GITHUB_TOKEN",
+    "NUXT_PUBLIC_TURNSTILE_SITE_KEY",
+    "NUXT_TURNSTILE_SECRET_KEY",
+    "NUXT_HUB_CLOUDFLARE_ACCOUNT_ID",
+    "NUXT_HUB_CLOUDFLARE_DATABASE_ID",
+    "NUXT_HUB_CLOUDFLARE_API_TOKEN",
+  ]
+
+[[r2_buckets]]
+  binding     = "BLOB"
+  bucket_name = "website"
+
+[[r2_buckets]]
+  binding     = "releases"
+  bucket_name = "releases"
+
+[[kv_namespaces]]
+  binding = "CACHE"
+  id      = "454f37f1b5084acb8cefb207fcd51e2f"
+
+[[kv_namespaces]]
+  binding = "KV"
+  id      = "454f37f1b5084acb8cefb207fcd51e2f"
+
+[[d1_databases]]
+  binding       = "DB"
+  database_name = "website"
+  database_id   = "8e1c3019-f43d-4a55-8c54-676e98b6ef6e"
+
+[observability]
+  enabled             = false
+  head_sampling_rate  = 1
+  redact_query_string = false
+
+  [observability.logs]
+    enabled            = true
+    head_sampling_rate = 1
+    invocation_logs    = true
+    persist            = true
+
+  [observability.traces]
+    enabled            = true
+    head_sampling_rate = 1
+    persist            = true
+
+  [observability.issues]
+    enabled = true
+
+[previews]
+  [[previews.r2_buckets]]
+    binding     = "BLOB"
+    bucket_name = "website"
+
+  [[previews.r2_buckets]]
+    binding     = "releases"
+    bucket_name = "releases"
+
+  [[previews.kv_namespaces]]
+    binding = "CACHE"
+    id      = "454f37f1b5084acb8cefb207fcd51e2f"
+
+  [[previews.kv_namespaces]]
+    binding = "KV"
+    id      = "454f37f1b5084acb8cefb207fcd51e2f"
+
+  [[previews.d1_databases]]
+    binding       = "DB"
+    database_name = "website"
+    database_id   = "8e1c3019-f43d-4a55-8c54-676e98b6ef6e"

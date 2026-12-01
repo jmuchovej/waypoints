@@ -8,7 +8,7 @@
  * and cannot read this private repository.
  */
 
-export const REPO = "waypoints-hq/waypoints";
+export const REPO = "jmuchovej/waypoints";
 
 interface GitHubRelease {
   name: string;
