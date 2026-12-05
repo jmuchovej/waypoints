@@ -61,14 +61,12 @@ def entitlement-path [key: string]: nothing -> string {
 }
 
 # The entitlements the archive will carry, which the profile has to grant: the
-# keys committed in the Xcode target's entitlements file, plus the one the
-# deep-link plugin's build script inserts at build time for every
-# `[[plugins.deep-link.mobile]]` entry with a host (universal links). The
-# committed file is the pre-build state, so reading it alone would miss that.
+# keys `project.yml` declares (xcodegen writes the entitlements file from them),
+# plus the one the deep-link plugin's build script inserts at build time for
+# every `[[plugins.deep-link.mobile]]` entry with a host (universal links).
 def required-entitlements []: nothing -> list<string> {
-  let committed = open --raw ($env.TAURI_IOS_PROJECT_PATH | path join Waypoints_iOS Waypoints_iOS.entitlements)
-  | ^plutil -convert json -o - -
-  | from json
+  let committed = open ($env.TAURI_IOS_PROJECT_PATH | path join project.yml)
+  | get targets.Waypoints_iOS.entitlements.properties
   | columns
 
   let app_links = open ($env.TAURI_APP_PATH | path join Tauri.toml)
