@@ -31,6 +31,7 @@ mod devenv_update;
 mod distribution;
 mod pull_request;
 mod release;
+mod undo;
 mod version_integrity;
 
 pub(crate) mod _actions;
@@ -170,6 +171,7 @@ pub fn workflows() -> Vec<WorkflowFile> {
         WorkflowFile::waypoints("distribution", distribution::workflow),
         WorkflowFile::waypoints("pull_request", pull_request::workflow),
         WorkflowFile::waypoints("release", release::workflow),
+        WorkflowFile::waypoints("undo", undo::workflow),
         WorkflowFile::waypoints("version_integrity", version_integrity::workflow),
     ]
 }
@@ -494,6 +496,7 @@ mod tests {
             ("distribution".to_owned(), distribution::workflow(context)),
             ("pull_request".to_owned(), pull_request::workflow(context)),
             ("release".to_owned(), release::workflow(context)),
+            ("undo".to_owned(), undo::workflow(context)),
             (
                 "version_integrity".to_owned(),
                 version_integrity::workflow(context),
@@ -1184,8 +1187,8 @@ mod tests {
             }
         }
         assert_eq!(
-            opened, 5,
-            "devenv-update, a cut's two, the record, and the revert"
+            opened, 6,
+            "devenv-update, a cut's two, the record, the withdrawal's revert, and the dispatched one"
         );
     }
 

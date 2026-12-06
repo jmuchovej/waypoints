@@ -1289,6 +1289,20 @@ pub fn undo(tag: &str) -> Step<Run> {
     .add_env(("GH_TOKEN", GITHUB_TOKEN))
 }
 
+/// [`undo`] by dispatch, for a withdrawal whose revert never landed: the tag
+/// and the write's merge commit are the dispatch's inputs, and the revert
+/// stays on the series, so no ref is deleted and the step needs no token.
+pub fn undo_on_series() -> Step<Run> {
+    release_command(
+        "undo",
+        r#"--tag "${TAG}" --commit "${COMMIT}" --series-only"#,
+        Tools::Mise,
+    )
+    .id("undo")
+    .add_env(("TAG", "${{ inputs.tag }}"))
+    .add_env(("COMMIT", "${{ inputs.commit }}"))
+}
+
 pub(crate) struct Nextest(Step<Run>);
 
 /// The suite, under `flavor`: the channel flavor `test-plan` reads from the
