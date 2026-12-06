@@ -101,12 +101,12 @@ fn input(name: &str) -> String {
 }
 
 /// Frees the runner's disk as asked, installs the mise the lockfile was
-/// written by, and restores the compiled registry dependencies for a job that
-/// publishes nothing.
+/// written by, persists its trust of the workspace config, and restores the
+/// compiled registry dependencies for a job that publishes nothing.
 fn mise_action() -> CompositeAction {
     CompositeAction::new(
         SETUP_MISE,
-        "Sets up the mise toolchain: frees the runner's disk as asked, installs the mise release the lockfile was written by, and restores the compiled Rust dependencies for a job that publishes nothing",
+        "Sets up the mise toolchain: frees the runner's disk as asked, installs the mise release the lockfile was written by, trusts the workspace config where a cleared environment still finds it, and restores the compiled Rust dependencies for a job that publishes nothing",
     )
     .input(
         "mise-version",
@@ -129,6 +129,7 @@ fn mise_action() -> CompositeAction {
             .if_condition(Expression::new("inputs.free-disk != 'none'")),
     )
     .add_step(steps::setup_mise(&input("mise-version"), &input("cache")))
+    .add_step(steps::trust_mise_config())
     .add_step(steps::rust_cache().if_condition(Expression::new("inputs.rust-cache == 'true'")))
 }
 
@@ -286,9 +287,26 @@ mod tests {
         let mise = &steps[1];
         assert_eq!(mise["with"]["version"], "${{ inputs.mise-version }}");
         assert_eq!(mise["with"]["cache"], "${{ inputs.cache }}");
-        let rust = &steps[2];
+        let rust = &steps[3];
         assert_eq!(rust["if"], "inputs.rust-cache == 'true'");
-        assert_eq!(steps.len(), 3);
+        assert_eq!(steps.len(), 4);
+    }
+
+    /// The trust mise-action grants as a variable is persisted right after
+    /// the install, on every runner, so a launcher that clears the
+    /// environment — Tauri's xcodebuild — still finds it.
+    #[test]
+    fn the_mise_action_persists_its_trust() {
+        let steps = steps_of(&mise_action());
+        let setup = steps
+            .iter()
+            .position(|step| step["id"] == "setup-mise")
+            .expect("the mise install");
+        let trust = &steps[setup + 1];
+        assert_eq!(trust["id"], "trust-mise-config");
+        assert_eq!(trust["run"], "mise trust --quiet");
+        assert_eq!(trust["shell"], "bash");
+        assert!(trust.get("if").is_none(), "{trust}");
     }
 
     /// The package list reaches the install through the environment, so a
