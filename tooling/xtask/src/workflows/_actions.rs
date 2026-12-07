@@ -304,7 +304,7 @@ mod tests {
             .expect("the mise install");
         let trust = &steps[setup + 1];
         assert_eq!(trust["id"], "trust-mise-config");
-        assert_eq!(trust["run"], "mise trust --quiet");
+        assert_eq!(trust["run"], "mise trust --quiet .config/mise.toml");
         assert_eq!(trust["shell"], "bash");
         assert!(trust.get("if").is_none(), "{trust}");
     }
