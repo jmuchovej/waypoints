@@ -5,8 +5,10 @@
 //! release was minted from, leaving the revert in the working tree for the
 //! pull-request action and publishing its landing. For a cut's `-pre.1` it
 //! deletes the library tags minted at the cut's `main` write and the series
-//! itself, and reverts that write on `main`, where its landing goes. It
-//! deletes no `v*` tag: the workflow step does. See [`xtask::releases::undo`].
+//! itself, and reverts that write on `main`, where its landing goes; with
+//! `--series-only`, as for a resume, it reverts the `-pre.1` on its series
+//! and leaves the cut. It deletes no `v*` tag: the workflow step does. See
+//! [`xtask::releases::undo`].
 
 use anyhow::{Context as _, Result};
 use clap::Parser;
@@ -28,6 +30,11 @@ pub struct Options {
     /// The merge commit of the write that declared the tag's version.
     #[arg(long)]
     commit: String,
+
+    /// Revert the write on its series alone, even a `-pre.1`: a resume's
+    /// write reads as a cut, but the cut an earlier run made stays.
+    #[arg(long)]
+    series_only: bool,
 }
 
 /// Where the pull request's body was written: a summary's headers span
@@ -41,6 +48,11 @@ pub fn run(args: Options) -> Result<()> {
     let root = workspace::load()?.workspace_root.into_std_path_buf();
     let tags = git::remote_tags_at("*-v*")?;
     let undo = undo::plan(&root, &args.tag, &args.commit, &tags)?;
+    let undo = if args.series_only {
+        undo.series_only()
+    } else {
+        undo
+    };
 
     match &undo.kind {
         Kind::Series { branch } => {

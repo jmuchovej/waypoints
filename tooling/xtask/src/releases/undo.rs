@@ -150,6 +150,18 @@ impl Undo {
         };
         Landing::new(format!("{RELEASE_UNDO_HEAD_PREFIX}{base}"), title, paths)
     }
+
+    /// The same undo, reverting the write on its series alone. A resume's
+    /// `-pre.1` reads as a cut, since its first parent is the cut's `main`
+    /// write too, but the cut was made by an earlier run: its library tags,
+    /// its series, and its `main` write stay.
+    pub fn series_only(self) -> Self {
+        let kind = match self.kind {
+            Kind::Cut { series, .. } => Kind::Series { branch: series },
+            series => series,
+        };
+        Self { kind, ..self }
+    }
 }
 
 /// A `-pre.1`: the first preview of a series, which only a cut mints.
@@ -358,6 +370,51 @@ mod tests {
         let landing = undo.landing("main", &paths, &headers);
         assert_eq!(landing.head, "botswain/release-undo/main");
         assert_eq!(landing.title, "summary: revert the cut of 0.2.0-pre.1");
+    }
+
+    /// A resume's `-pre.1` lands on a series a cut opened in an earlier run,
+    /// so it reads as that cut; series-only, it is reverted on the series and
+    /// names no library tag, no series to delete, and no `main` write.
+    #[test]
+    fn a_resume_is_reverted_on_its_series_alone() {
+        let repo = Repo::new();
+        declare(&repo, "0.2.0-nightly", "0.1.0", "feat: first");
+        land(
+            &repo,
+            "main",
+            "0.3.0-nightly",
+            "0.1.1",
+            "summary: cut 0.2.0-pre.1",
+        );
+        repo.tag("bedrock-v0.1.1");
+        repo.branch("v0.2.x");
+        let write = land(
+            &repo,
+            "v0.2.x",
+            "0.2.0-pre.1",
+            "0.1.1",
+            "chore(release): v0.2.x preview 0.2.0-pre.1",
+        );
+
+        let undo = plan(repo.root(), "v0.2.0-pre.1", &write, &tags(&repo))
+            .unwrap()
+            .series_only();
+        assert_eq!(
+            undo.kind,
+            Kind::Series {
+                branch: "v0.2.x".to_owned()
+            }
+        );
+        assert_eq!(undo.commit, write);
+
+        let paths = revert(repo.root(), &write).unwrap();
+        assert_eq!(paths, [APP_MANIFEST, GROUP_FILE]);
+        let file = GroupFile::parse(&repo.read(GROUP_FILE)).unwrap();
+        assert_eq!(file.app_version().unwrap().to_string(), "0.3.0-nightly");
+        assert_eq!(
+            undo.landing("v0.2.x", &paths, &[]).title,
+            "chore(release): revert 0.2.0-pre.1 on v0.2.x"
+        );
     }
 
     /// A nightly has no write to revert; it is withdrawn by deleting its tag.
