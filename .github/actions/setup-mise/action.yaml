@@ -40,7 +40,7 @@ runs:
         cache: ${{ inputs.cache }}
     - id: trust-mise-config
       name: Trust the workspace's mise config
-      run: mise trust --quiet
+      run: mise trust --quiet .config/mise.toml
       shell: bash
     - id: rust-cache # zizmor: ignore[cache-poisoning] written only from main (save-if), restored by test jobs that publish nothing
       name: Cache Rust dependencies

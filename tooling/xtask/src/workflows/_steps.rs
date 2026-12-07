@@ -424,9 +424,11 @@ pub fn setup_mise(version: &str, cache: &str) -> Step<Use> {
 /// `HOME`, where a launcher that clears the environment cannot drop it: Tauri
 /// runs xcodebuild with `HOME` and `PATH` alone. mise keys trust by config
 /// root, so this is the surface `MISE_TRUSTED_CONFIG_PATHS` already grants.
+/// The config is named: under that variable a bare `mise trust` finds the
+/// workspace already trusted and records the home directory instead.
 pub(crate) fn trust_mise_config() -> Step<Run> {
     Step::new("Trust the workspace's mise config")
-        .run("mise trust --quiet")
+        .run("mise trust --quiet .config/mise.toml")
         .shell("bash")
         .id("trust-mise-config")
 }
