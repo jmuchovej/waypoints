@@ -37,6 +37,19 @@ const SCRUBBED = [macos ios android]
 const SYSTEM_PATH = ["/usr/bin" "/bin" "/usr/sbin" "/sbin"]
 const SYSTEM_FIRST = [macos ios android]
 
+# Ahead even of those, from wherever the ambient PATH finds them: Gradle must
+# be the release the Android project's verification metadata was written by,
+# and the Ubuntu runner image links its latest into /usr/bin.
+const PINNED_FIRST = [gradle]
+
+def pinned-dirs []: nothing -> list<string> {
+  $PINNED_FIRST
+    | each { |tool| which $tool | get -o 0.path }
+    | compact
+    | each { path dirname }
+    | uniq
+}
+
 # Carried into the build when set. The tool manager's own state crosses the
 # scrub: under mise, `cargo` is a shim that refuses an untrusted config, and the
 # trust mise-action granted travels as MISE_TRUSTED_CONFIG_PATHS. The secretspec
@@ -204,7 +217,7 @@ def run-build [
   let command = [secretspec run --profile release --scope $target -- ...$wrapped]
 
   if $target in $SCRUBBED {
-    let system = if $target in $SYSTEM_FIRST { $SYSTEM_PATH } else { [] }
+    let system = if $target in $SYSTEM_FIRST { [...(pinned-dirs) ...$SYSTEM_PATH] } else { [] }
     let path = [...$system ...$path_prefix ...$env.PATH] | str join (char esep)
     let pairs = $vars
       | merge { HOME: $env.HOME, USER: $env.USER, PATH: $path }

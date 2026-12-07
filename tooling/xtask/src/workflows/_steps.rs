@@ -420,6 +420,17 @@ pub fn setup_mise(version: &str, cache: &str) -> Step<Use> {
     )
 }
 
+/// Persists mise-action's trust of the workspace config in mise's state under
+/// `HOME`, where a launcher that clears the environment cannot drop it: Tauri
+/// runs xcodebuild with `HOME` and `PATH` alone. mise keys trust by config
+/// root, so this is the surface `MISE_TRUSTED_CONFIG_PATHS` already grants.
+pub(crate) fn trust_mise_config() -> Step<Run> {
+    Step::new("Trust the workspace's mise config")
+        .run("mise trust --quiet")
+        .shell("bash")
+        .id("trust-mise-config")
+}
+
 /// Restores compiled registry dependencies between runs.
 ///
 /// Written only from `main`: caches are branch-scoped with fallback to the
