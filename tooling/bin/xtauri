@@ -37,6 +37,19 @@ const SCRUBBED = [macos ios android]
 const SYSTEM_PATH = ["/usr/bin" "/bin" "/usr/sbin" "/sbin"]
 const SYSTEM_FIRST = [macos ios android]
 
+# Ahead even of those, from wherever the ambient PATH finds them: Gradle must
+# be the release the Android project's verification metadata was written by,
+# and the Ubuntu runner image links its latest into /usr/bin.
+const PINNED_FIRST = [gradle]
+
+def pinned-dirs []: nothing -> list<string> {
+  $PINNED_FIRST
+    | each { |tool| which $tool | get -o 0.path }
+    | compact
+    | each { path dirname }
+    | uniq
+}
+
 # Carried into the build when set. The tool manager's own state crosses the
 # scrub: under mise, `cargo` is a shim that refuses an untrusted config, and the
 # trust mise-action granted travels as MISE_TRUSTED_CONFIG_PATHS. The secretspec
@@ -147,9 +160,15 @@ def forwarded []: nothing -> record {
 # Tauri CLI forwards, which excludes CC_*. Its C compiles are cached anyway —
 # with no CC set, cc-rs wraps the compiler itself from the rustc wrapper cargo
 # hands every build script.
+#
+# The wrapper is resolved to a path first: a bare name is looked up again by
+# whatever runs it, and the cargo Xcode's script phase runs is mise's shim,
+# which sees only the base environment's tools.
 def wrap-c-compilers [target: string, vars: record]: nothing -> record {
-  let wrapper = $vars | get -o CARGO_BUILD_RUSTC_WRAPPER | default ""
-  if ($wrapper | is-empty) { return $vars }
+  let named = $vars | get -o CARGO_BUILD_RUSTC_WRAPPER | default ""
+  if ($named | is-empty) { return $vars }
+  let wrapper = which $named | get -o 0.path | default $named
+  let vars = $vars | merge { CARGO_BUILD_RUSTC_WRAPPER: $wrapper }
   let wrapped = $vars
     | items { |key, value|
         let value = if ($key =~ '^(CC|CXX)(_|$)') { $"($wrapper) ($value)" } else { $value }
@@ -204,7 +223,7 @@ def run-build [
   let command = [secretspec run --profile release --scope $target -- ...$wrapped]
 
   if $target in $SCRUBBED {
-    let system = if $target in $SYSTEM_FIRST { $SYSTEM_PATH } else { [] }
+    let system = if $target in $SYSTEM_FIRST { [...(pinned-dirs) ...$SYSTEM_PATH] } else { [] }
     let path = [...$system ...$path_prefix ...$env.PATH] | str join (char esep)
     let pairs = $vars
       | merge { HOME: $env.HOME, USER: $env.USER, PATH: $path }

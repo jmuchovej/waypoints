@@ -3,7 +3,7 @@
 
 # $schema: https://www.schemastore.org/github-action.json
 name: setup-mise
-description: "Sets up the mise toolchain: frees the runner's disk as asked, installs the mise release the lockfile was written by, and restores the compiled Rust dependencies for a job that publishes nothing"
+description: "Sets up the mise toolchain: frees the runner's disk as asked, installs the mise release the lockfile was written by, trusts the workspace config where a cleared environment still finds it, and restores the compiled Rust dependencies for a job that publishes nothing"
 inputs:
   mise-version:
     description: "The mise release to install: the one that writes `.config/mise/mise.lock`"
@@ -38,6 +38,10 @@ runs:
       with:
         version: ${{ inputs.mise-version }}
         cache: ${{ inputs.cache }}
+    - id: trust-mise-config
+      name: Trust the workspace's mise config
+      run: mise trust --quiet .config/mise.toml
+      shell: bash
     - id: rust-cache # zizmor: ignore[cache-poisoning] written only from main (save-if), restored by test jobs that publish nothing
       name: Cache Rust dependencies
       if: inputs.rust-cache == 'true'
