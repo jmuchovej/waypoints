@@ -380,7 +380,8 @@ def run-ios [flavor: string, rest: list<string>, --dev] {
 
   let ios_root = $env.TAURI_IOS_PROJECT_PATH
 
-  do {
+  # `project.yml` reads the flavor for the app icon set.
+  with-env { WAYPOINTS_FLAVOR: $flavor } {
     cd $env.TAURI_IOS_PROJECT_PATH
 
     ^xcodegen generate

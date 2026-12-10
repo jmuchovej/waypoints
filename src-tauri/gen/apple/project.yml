@@ -73,6 +73,8 @@ targets:
         RUST_LOG: info
     settings:
       base:
+        # the flavor's `.appiconset`; `xtauri` sets the variable before xcodegen runs.
+        ASSETCATALOG_COMPILER_APPICON_NAME: ${WAYPOINTS_FLAVOR}
         ENABLE_BITCODE: false
         ARCHS: [arm64]
         VALID_ARCHS: arm64

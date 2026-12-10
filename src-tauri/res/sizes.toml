@@ -36,7 +36,7 @@ macOS.members = [
 windows.file    = "assets/icons/app/{short}.ico"
 windows.members = [ { px = 16 }, { px = 32 }, { px = 48 }, { px = 256 } ]
 
-# AppIcon.appiconset (full modern set: iPhone + iPad + marketing).
+# one `.appiconset` per flavor (full modern set: iPhone + iPad + marketing).
 iOS.dir   = "gen/apple/Assets.xcassets/{flavor}.appiconset"
 iOS.slots = [
   { idiom = "iphone", size = "20x20", scale = "2x", px = 40 },
