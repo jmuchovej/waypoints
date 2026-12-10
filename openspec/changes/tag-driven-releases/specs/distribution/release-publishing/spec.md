@@ -81,24 +81,43 @@ A run that fails before submitting to an app store, or that falls short of its c
 - **WHEN** a run that uploaded objects to the store fails before submitting to an app store
 - **THEN** the run deletes those objects, and if a deletion fails the objects remain unreferenced and unadvertised rather than the withdrawal being treated as incomplete
 
-### Requirement: A withdrawal undoes the bump that minted the tag
+### Requirement: A withdrawal reverts only the write its tag was minted from
 
-When a withdrawal deletes the tag, it SHALL also undo the bump that minted it, so no branch declares a version no tag names: it SHALL revert the version write's merge commit through a pull request the bot opens and merges unattended, and for the first preview of a series it SHALL also delete the series branch and the library tags the cut minted and revert the cut's write on `main`. A run that leaves the tag SHALL leave the write.
+When a withdrawal deletes a preview or stable tag, it SHALL revert the merge of the write declaring the tag's version, on the series it landed on, by a bot pull request that merges itself. It SHALL revert nothing else: whatever that merge's first parent, it SHALL NOT delete a library tag or a branch or write on `main`, so a withdrawn first preview leaves its cut in place. A nightly's withdrawal SHALL end at its tag. A run that leaves the tag SHALL leave the write.
 
 #### Scenario: The write is reverted
 
-- **WHEN** a run started by a tag push fails or falls short before submitting to an app store
-- **THEN** the tag is deleted and a pull request reverting the write's merge commit is open on the branch it landed on, merging itself once its checks pass
+- **WHEN** a preview or stable run started by its tag's push fails or falls short before submitting to an app store
+- **THEN** the tag is deleted and a pull request reverting the write's merge commit is open on the series it landed on, merging itself once its checks pass
 
-#### Scenario: A failed first preview undoes the cut
+#### Scenario: A failed first preview leaves the cut to resume
 
 - **WHEN** the first preview of a new series fails or falls short before submitting to an app store
-- **THEN** the app tag, the library tags the cut minted, and the series branch are deleted, and a pull request reverting the cut's write is open on `main`
+- **THEN** the preview's tag is deleted and its series write is reverted on the series alone; the series branch, the library tags the cut minted, and the cut's write on `main` are untouched; and once the revert lands, the next preview bump resumes the cut and writes the `-pre.1` again
+
+#### Scenario: A nightly's withdrawal ends at its tag
+
+- **WHEN** a nightly run started by its tag's push fails or falls short before submitting to an app store
+- **THEN** the tag is deleted, nothing is reverted on any branch, and the withdrawal reports no failure of its own
 
 #### Scenario: A re-published tag's write stays
 
 - **WHEN** a run dispatched against an existing tag fails or falls short
 - **THEN** the write that tag was minted from is untouched
+
+### Requirement: A withdrawal's revert can be finished by dispatch
+
+A withdrawal whose revert never landed SHALL be finishable by a dispatched workflow taking the withdrawn tag and the merge of the write declaring its version. It SHALL revert that merge on the tag's series by a bot pull request that merges itself, since only the bot may write a version, and SHALL queue in the concurrency group the bump and release share. It SHALL refuse a nightly tag or a commit that is not that write's merge, and SHALL delete no ref and write nothing on `main`.
+
+#### Scenario: A stranded revert is finished by dispatch
+
+- **WHEN** a withdrawal deleted a preview's tag, its revert never landed, and the workflow is dispatched with that tag and the write's merge commit
+- **THEN** the bot opens a pull request reverting that merge on the series, it merges itself once its checks pass, and bumps stop refusing once it lands
+
+#### Scenario: A dispatch naming the wrong write is refused
+
+- **WHEN** the workflow is dispatched with a nightly tag, or with a commit whose tree does not declare the tag's version or whose first parent already declares it
+- **THEN** it refuses naming the tag or the commit, and no pull request opens
 
 ### Requirement: A failure past the point of no return is not withdrawn
 
