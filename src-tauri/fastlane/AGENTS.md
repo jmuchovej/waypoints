@@ -20,7 +20,7 @@ they ship the app, not describe it.
 | `lib/screen.typ`      | `brand-page`, `slab`, `device`, `screen`               |
 | `lib/surfaces.typ`    | the store surfaces, and the screens × surfaces fan-out |
 | `lib/devices.typ`     | each frame's image, screen rect, radius and scale      |
-| `lib/sheet.typ`       | the `index.html` contact sheet and its CSS             |
+| `lib/sheet.typ`       | the `<locale>.html` contact sheet and its CSS          |
 | `logo/{md,xs}.svg`    | the bare logo, quadrant ids painted at render time     |
 | `res/`                | device frames — in the tree, never in history          |
 | `flows/<screen>.yaml` | one Maestro flow per captured screen                   |
@@ -29,7 +29,7 @@ they ship the app, not describe it.
 | `<locale>.toml`       | listing copy, every store in one file                  |
 | `metadata/`           | generated — supply's tree, and deliver's `.txt`        |
 | `screenshots/`        | generated — deliver's screenshots                      |
-| `index.html`          | generated — the review sheet                           |
+| `<locale>.html`       | generated — that locale's review sheet                 |
 
 This _is_ the `fastlane` directory, so supply and deliver resolve their default
 paths against it and every path below is written relative to it.
@@ -204,12 +204,14 @@ Three things the recipe gets right that a bare `typst compile` does not:
 Each `<locale>.typ` ends with a single `assets` array — the fixed slots plus
 `phone-assets(screens)` — whose entries carry `group`, `path`, `spec`, an
 optional `todo`, and the `body`. A `for` loop emits the documents and
-`contact-sheet` builds `index.html` from the same array, so a slot cannot be
+`contact-sheet` builds `<locale>.html` from the same array, so a slot cannot be
 rendered without appearing on the sheet.
 
-Open `index-<locale>.html` to review a build: every asset linked and previewed
-on a chequerboard, with its store requirement beside it. It sits at the output
-root so its `<img src>` paths resolve against the same tree the stores read.
+Open `<locale>.html` (`en-US.html` today) to review a build: every asset linked
+and previewed on a chequerboard, with its store requirement beside it. It sits
+at the output root so its `<img src>` paths resolve against the same tree the
+stores read, and is named for its locale so one locale's sheet never replaces
+another's.
 
 ## Capture
 
@@ -342,8 +344,9 @@ occludes the capture as the hardware does.
 - **Gradients run SW→NE.** In Typst that is `angle: 315deg` — 0deg is W→E and
   angles wind clockwise, because y points down. Not 45deg.
 - **Colour comes from typewind**, never a literal hex. `lib.typ` binds
-  `ink`/`paper`/`muted`/`edge`/`accent`; `index.html` emits the same bindings as
-  `oklch()` custom properties, so the page cannot drift from the PNGs.
+  `ink`/`paper`/`muted`/`edge`/`accent`; the contact sheet emits the same
+  bindings as `oklch()` custom properties, so the page cannot drift from the
+  PNGs.
 - **Ask for emoji by name**, via `emoji-font` from `lib.typ` —
   `text(font: emoji-font)[📕]`. Two colour faces are on `TYPST_FONT_PATHS` and
   an unqualified glyph picks one by discovery order. Twemoji is the default

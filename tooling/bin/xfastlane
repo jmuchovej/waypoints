@@ -96,7 +96,7 @@ def "main watch" [locale: string = "en-US"]: nothing -> nothing {
 
 def "main clean" []: nothing -> nothing {
   cd (fastlane-root)
-  rm -rf metadata screenshots index.html .transporter .prepared
+  rm -rf metadata screenshots ...(glob "*.html") .transporter .prepared
 }
 
 # FLAVOR only picks the listing name — preview and nightly ship under their own
