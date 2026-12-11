@@ -85,6 +85,14 @@ pub fn run(args: Options) -> Result<()> {
     if let Some(in_flight) =
         planner::withdrawal_in_flight(&series, &tags, &main_declared, last_stable.as_ref())?
     {
+        // No withdrawal reverts `main`: only a cut unwound by hand and left
+        // half-done leaves it past the newest series.
+        if in_flight.branch == MAIN {
+            bail!(
+                "{MAIN} declares {}, more than one minor past the newest series: a cut was unwound and {MAIN}'s write was not reverted; nothing moves until it is",
+                in_flight.version
+            );
+        }
         let revert = match planner::open_revert(&in_flight)? {
             Some(number) => format!("its revert is pull request #{number}"),
             None => format!(
