@@ -9,8 +9,12 @@
 //! reads; only a person's upload writes them.
 
 use crate::releases::distributables;
-use anyhow::Result;
-use std::path::{Path, PathBuf};
+use anyhow::{Context as _, Result, bail};
+use opendal::{ErrorKind, Operator};
+use std::{
+    fs,
+    path::{Path, PathBuf},
+};
 
 /// The device frames: keyed frames at the top, their sources beneath
 /// `exports/`.
@@ -74,10 +78,79 @@ pub fn upload_candidates(root: &Path) -> Result<Vec<(PathBuf, String)>> {
     Ok(candidates)
 }
 
+/// Downloads what a fetch takes from `client` into the fastlane directory at
+/// `root`, replacing what is there, and returns the keys fetched. Fails when
+/// the frames prefix holds no frame; a single missing frame or capture is
+/// left to the render, which names it.
+pub async fn fetch(client: &Operator, root: &Path) -> Result<Vec<String>> {
+    let mut keys = Vec::new();
+    for entry in client
+        .list(FRAMES_PREFIX)
+        .await
+        .with_context(|| format!("listing {FRAMES_PREFIX}"))?
+    {
+        keys.push(entry.path().to_owned());
+    }
+    for entry in client
+        .list_with(CAPTURES_PREFIX)
+        .recursive(true)
+        .await
+        .with_context(|| format!("listing {CAPTURES_PREFIX}"))?
+    {
+        keys.push(entry.path().to_owned());
+    }
+    keys.retain(|key| fetched(key));
+    keys.sort();
+    if !keys.iter().any(|key| key.starts_with(FRAMES_PREFIX)) {
+        bail!("no frame under {FRAMES_PREFIX}; upload them with `just tauri::upload-assets`");
+    }
+
+    for key in &keys {
+        let path = root.join(path_for(key).expect("a fetched key sits under an input prefix"));
+        let bytes = client
+            .read(key)
+            .await
+            .with_context(|| format!("reading {key}"))?
+            .to_vec();
+        let parent = path.parent().expect("a fetched path has a parent");
+        fs::create_dir_all(parent).with_context(|| format!("creating {}", parent.display()))?;
+        fs::write(&path, bytes).with_context(|| format!("writing {}", path.display()))?;
+    }
+    Ok(keys)
+}
+
+/// What an upload did with one file.
+#[derive(Debug, PartialEq, Eq)]
+pub enum Outcome {
+    Written,
+    /// The store already held the key, and the upload was not told to
+    /// replace it.
+    Kept,
+}
+
+/// Writes `bytes` to `key`, keeping an object already there unless
+/// `replace`. `If-None-Match: *` makes the keep atomic, as for releases.
+pub async fn upload(
+    client: &Operator,
+    key: &str,
+    bytes: Vec<u8>,
+    replace: bool,
+) -> Result<Outcome> {
+    let written = if replace {
+        client.write(key, bytes).await
+    } else {
+        client.write_with(key, bytes).if_not_exists(true).await
+    };
+    match written {
+        Ok(_) => Ok(Outcome::Written),
+        Err(error) if error.kind() == ErrorKind::ConditionNotMatch => Ok(Outcome::Kept),
+        Err(error) => Err(error).with_context(|| format!("uploading to {key}")),
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
-    use std::fs;
 
     #[test]
     fn a_tree_path_maps_to_its_key_and_back() {
@@ -180,5 +253,84 @@ mod tests {
                 "{key}"
             );
         }
+    }
+
+    fn memory() -> Operator {
+        Operator::new(opendal::services::Memory::default()).unwrap()
+    }
+
+    fn block_on<F: std::future::Future>(future: F) -> F::Output {
+        tokio::runtime::Runtime::new().unwrap().block_on(future)
+    }
+
+    /// A fetch writes the keyed frames and every capture where the render
+    /// reads them, and nothing from `exports/`.
+    #[test]
+    fn a_fetch_writes_what_the_render_reads_where_it_reads_it() {
+        let store = memory();
+        let root = tempfile::tempdir().unwrap();
+        let keys = block_on(async {
+            for key in [
+                "assets/frames/apple-iphone-17-pro.png",
+                "assets/frames/exports/backdrop.png",
+                "assets/frames/exports/apple-iphone-17-pro/silver.png",
+                "assets/captures/ios/en-US/library.png",
+                "assets/captures/android/en-US/library.png",
+            ] {
+                store.write(key, key.as_bytes().to_vec()).await.unwrap();
+            }
+            fetch(&store, root.path()).await.unwrap()
+        });
+
+        assert_eq!(
+            keys,
+            [
+                "assets/captures/android/en-US/library.png",
+                "assets/captures/ios/en-US/library.png",
+                "assets/frames/apple-iphone-17-pro.png",
+            ]
+        );
+        for key in &keys {
+            let path = root.path().join(path_for(key).unwrap());
+            assert_eq!(fs::read_to_string(path).unwrap(), *key);
+        }
+        assert!(!root.path().join("res/exports").exists());
+    }
+
+    #[test]
+    fn a_fetch_with_no_frame_names_the_upload() {
+        let store = memory();
+        let root = tempfile::tempdir().unwrap();
+        let error = block_on(async {
+            for key in [
+                "assets/frames/exports/backdrop.png",
+                "assets/captures/ios/en-US/library.png",
+            ] {
+                store.write(key, vec![0]).await.unwrap();
+            }
+            fetch(&store, root.path()).await.unwrap_err()
+        });
+        let message = error.to_string();
+        assert!(
+            message.contains(FRAMES_PREFIX) && message.contains("just tauri::upload-assets"),
+            "{message}"
+        );
+    }
+
+    #[test]
+    fn an_upload_keeps_an_existing_object_unless_told_to_replace_it() {
+        let store = memory();
+        let key = "assets/captures/ios/en-US/library.png";
+        block_on(async {
+            let first = upload(&store, key, b"first".to_vec(), false).await;
+            assert_eq!(first.unwrap(), Outcome::Written);
+            let again = upload(&store, key, b"second".to_vec(), false).await;
+            assert_eq!(again.unwrap(), Outcome::Kept);
+            assert_eq!(store.read(key).await.unwrap().to_vec(), b"first");
+
+            let replaced = upload(&store, key, b"third".to_vec(), true).await;
+            assert_eq!(replaced.unwrap(), Outcome::Written);
+            assert_eq!(store.read(key).await.unwrap().to_vec(), b"third");
+        });
     }
 }
