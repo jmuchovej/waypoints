@@ -42,6 +42,12 @@ mod tasks {
 
     /// The pipeline: planning, distributing, publishing, and landing.
     pub mod release {
+        /// The store listing's inputs, kept in the releases bucket.
+        pub mod assets {
+            pub mod fetch;
+            #[cfg(feature = "local-dev")]
+            pub mod upload;
+        }
         pub mod bump;
         /// What a run does to what it distributes.
         pub mod distributables {
@@ -129,6 +135,9 @@ enum Command {
 
 #[derive(Subcommand)]
 enum Release {
+    /// The store listing's frames and captures, kept in the releases bucket.
+    #[command(subcommand)]
+    Assets(Assets),
     /// Plans a channel's or a library group's next release, inferring the transition from the open series.
     Bump(tasks::release::bump::Options),
     /// Reads a tag, or a tree, into the version, channel, flavor, and store build codes a build stamps.
@@ -146,6 +155,15 @@ enum Release {
     OpenSeries(tasks::release::open_series::Options),
     /// Reverts the bump a withdrawn release was minted from, for the pull-request action to land.
     Undo(tasks::release::undo::Options),
+}
+
+#[derive(Subcommand)]
+enum Assets {
+    /// Fetches the frames and captures the listing's render reads into `src-tauri/fastlane/`.
+    Fetch(tasks::release::assets::fetch::Options),
+    /// Uploads every frame, export, and capture under `src-tauri/fastlane/`, keeping what the store holds.
+    #[cfg(feature = "local-dev")]
+    Upload(tasks::release::assets::upload::Options),
 }
 
 #[derive(Subcommand)]
@@ -199,6 +217,11 @@ fn main() -> Result<()> {
     match Args::parse().command {
         Command::TestPlan(args) => tasks::test_plan::run(args),
         Command::Release(command) => match command {
+            Release::Assets(command) => match command {
+                Assets::Fetch(args) => release::assets::fetch::run(args),
+                #[cfg(feature = "local-dev")]
+                Assets::Upload(args) => release::assets::upload::run(args),
+            },
             Release::Bump(args) => release::bump::run(args),
             Release::Describe(args) => release::describe::run(args),
             Release::Distributables(command) => match command {
@@ -231,5 +254,26 @@ fn main() -> Result<()> {
         Command::Dev(args) => tasks::dev::run(args),
         Command::Dist(args) => tasks::dist::run(args),
         Command::List(List::Managed(args)) => ls::managed::run(args),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use clap::CommandFactory as _;
+
+    /// A run reads the listing's inputs; only a workstation build writes them.
+    #[test]
+    fn only_a_local_build_uploads_the_listing_s_inputs() {
+        let command = Args::command();
+        let assets = command
+            .find_subcommand("release")
+            .and_then(|release| release.find_subcommand("assets"))
+            .expect("`release assets` exists in every build");
+        assert!(assets.find_subcommand("fetch").is_some());
+        assert_eq!(
+            assets.find_subcommand("upload").is_some(),
+            cfg!(feature = "local-dev")
+        );
     }
 }

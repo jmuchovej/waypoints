@@ -99,6 +99,12 @@
   uuid.workspace                 = true
 
 [dev-dependencies]
+  # The store's conditional writes and listings, exercised in memory.
+  opendal            = {
+    version          = "0.59.5",
+    default-features = false,
+    features         = [ "services-memory" ]
+  }
   tempfile.workspace = true
 
 [features]
