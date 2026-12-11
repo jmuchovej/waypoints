@@ -10107,7 +10107,7 @@ SOFTWARE.
 
 #### MIT License
 
-Used by cfg-expr 0.15.8, tame-index 0.26.3, toml-span 0.7.2.
+Used by cargo-config2 0.1.45, cfg-expr 0.15.8, tame-index 0.26.3, toml-span 0.7.2.
 
 ~~~~text
 Copyright (c) 2019 Embark Studios

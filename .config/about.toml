@@ -72,3 +72,27 @@ private                 = { ignore = true }
     path     = "LICENSE-APACHE.md"
     license  = "Apache-2.0"
     checksum = "0d542e0c8804e39aa7f37eb00da5a762149dc682d7829451287e11b938e94594"
+
+# The crate's notice, and Embark's for the cfg-expr code it vendors.
+[cargo-config2.clarify]
+  license = "Apache-2.0 OR MIT"
+
+  [[cargo-config2.clarify.files]]
+    path     = "LICENSE-MIT"
+    license  = "MIT"
+    checksum = "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3"
+
+  [[cargo-config2.clarify.files]]
+    path     = "src/cfg_expr/LICENSE-MIT"
+    license  = "MIT"
+    checksum = "090a294a492ab2f41388252312a65cf2f0e423330b721a68c6665ac64766753b"
+
+  [[cargo-config2.clarify.files]]
+    path     = "LICENSE-APACHE"
+    license  = "Apache-2.0"
+    checksum = "0d542e0c8804e39aa7f37eb00da5a762149dc682d7829451287e11b938e94594"
+
+  [[cargo-config2.clarify.files]]
+    path     = "src/cfg_expr/LICENSE-APACHE"
+    license  = "Apache-2.0"
+    checksum = "8173d5c29b4f956d532781d2b86e4e30f83e6b7878dce18c919451d6ba707c90"
