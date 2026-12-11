@@ -2,8 +2,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 //! One shared constructor for reaching the `releases` bucket: resolves the
-//! long-lived parent through secretspec's Rust API, derives a short-lived,
-//! channel-scoped session credential by local JWT signing, drops the
+//! long-lived parent through secretspec's Rust API, derives a short-lived
+//! session credential scoped to a [`Grant`] by local JWT signing, drops the
 //! parent, and returns an `opendal` S3 [`Operator`] built from the derived
 //! triple alone — see the design's "The store is reached through opendal
 //! in-process, from one client constructor" decision.
@@ -22,7 +22,7 @@
 //! access key. The derived secret is the hex SHA-256 digest of the signed
 //! JWT; the session token is `base64("jwt/" + <signed JWT>)`.
 
-use crate::Channel;
+use crate::{Channel, releases::assets};
 use anyhow::{Context as _, Result, bail};
 use base64::{
     Engine as _,
@@ -42,9 +42,67 @@ pub const DEFAULT_TTL_SECONDS: u64 = 3 * 60 * 60;
 
 const BUCKET: &str = "releases";
 
-/// Writes objects without administering the bucket — the job has no
+/// Writes objects without administering the bucket — no client has any
 /// business altering bucket configuration.
-const PERMISSION: &str = "object-read-write";
+const READ_WRITE: &str = "object-read-write";
+
+/// Lists and reads objects, and writes none.
+const READ_ONLY: &str = "object-read-only";
+
+/// What a store client may reach. Every grant names its prefixes and exact
+/// objects; nothing reaches the whole bucket.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Grant {
+    /// Read-write under `{channel}/` and on `{channel}.json`: a release's
+    /// distributables, its listing, and the manifest its publish step
+    /// writes last.
+    Channel(Channel),
+    /// Read-only under the listing's input prefixes: what every release run
+    /// fetches before the render.
+    AssetsRead,
+    /// Read-write under the listing's input prefixes: a person's upload.
+    AssetsWrite,
+}
+
+impl Grant {
+    fn permission(self) -> &'static str {
+        match self {
+            Self::Channel(_) | Self::AssetsWrite => READ_WRITE,
+            Self::AssetsRead => READ_ONLY,
+        }
+    }
+
+    fn prefixes(self) -> Vec<String> {
+        match self {
+            Self::Channel(channel) => vec![format!("{}/", channel.flavor())],
+            Self::AssetsRead | Self::AssetsWrite => assets::PREFIXES
+                .iter()
+                .map(|&prefix| prefix.to_owned())
+                .collect(),
+        }
+    }
+
+    /// Exact keys outside the prefixes. A channel's manifest key does not
+    /// start with the channel's own prefix, so without naming it the upload
+    /// credential could never write it — R2's local-signing scheme grants
+    /// prefixes and individual objects as two separate lists for exactly
+    /// this reason.
+    fn objects(self) -> Vec<String> {
+        match self {
+            Self::Channel(channel) => vec![manifest_key(channel)],
+            Self::AssetsRead | Self::AssetsWrite => Vec::new(),
+        }
+    }
+
+    /// What a secretspec reason says the parent is resolved for.
+    fn purpose(self) -> String {
+        match self {
+            Self::Channel(channel) => format!("{}-scoped release upload", channel.flavor()),
+            Self::AssetsRead => "read-only fetch of the store listing's assets".to_owned(),
+            Self::AssetsWrite => "upload of the store listing's assets".to_owned(),
+        }
+    }
+}
 
 /// The root-level key a channel's manifest lives at — `nightly.json`,
 /// `preview.json`, `stable.json`. Shared between the credential that must
@@ -75,7 +133,7 @@ struct ParentCredential {
     endpoint: String,
 }
 
-/// The derived, channel-scoped triple a store client is built from.
+/// The derived, grant-scoped triple a store client is built from.
 struct SessionCredential {
     access_key_id: String,
     secret_access_key: String,
@@ -98,30 +156,17 @@ fn install_http_stack() {
     });
 }
 
-/// Resolves the parent, derives a session credential scoped to `channel`'s
-/// key prefix, drops the parent, and returns an `opendal` `Operator` for the
-/// `releases` bucket built from the derived triple alone.
-///
-/// Scoped to two things: every key under `{channel}/` (the artifacts this
-/// run uploads or, on a shortfall, deletes) and the single root-level
-/// `{channel}.json` key (the manifest this channel's publish step writes
-/// last). The manifest's key does not start with the channel's own prefix,
-/// so without naming it as an exact object path the upload credential could
-/// never write it — R2's local-signing scheme grants prefixes and
-/// individual objects as two separate lists for exactly this reason.
-pub fn create_r2_client(channel: Channel, ttl_seconds: u64) -> Result<Operator> {
+/// Resolves the parent, derives a session credential scoped to `grant`,
+/// drops the parent, and returns an `opendal` `Operator` for the `releases`
+/// bucket built from the derived triple alone.
+pub fn create_r2_client(grant: Grant, ttl_seconds: u64) -> Result<Operator> {
     install_http_stack();
 
     let credential = {
-        let parent = resolve_parent()?;
-        let prefix = format!("{}/", channel.flavor());
-        let manifest_key = manifest_key(channel);
-        derive_session_credential(
+        let parent = resolve_parent(grant)?;
+        derive_for_grant(
             &parent,
-            BUCKET,
-            &prefix,
-            &[&manifest_key],
-            PERMISSION,
+            grant,
             Duration::from_secs(ttl_seconds),
             SystemTime::now(),
         )?
@@ -130,6 +175,27 @@ pub fn create_r2_client(channel: Channel, ttl_seconds: u64) -> Result<Operator> 
     };
 
     build_operator(&credential)
+}
+
+/// The session credential `grant` names: its prefixes, its exact objects,
+/// and its permission.
+fn derive_for_grant(
+    parent: &ParentCredential,
+    grant: Grant,
+    ttl: Duration,
+    issued_at: SystemTime,
+) -> Result<SessionCredential> {
+    let prefixes = grant.prefixes();
+    let objects = grant.objects();
+    derive_session_credential(
+        parent,
+        BUCKET,
+        &prefixes.iter().map(String::as_str).collect::<Vec<_>>(),
+        &objects.iter().map(String::as_str).collect::<Vec<_>>(),
+        grant.permission(),
+        ttl,
+        issued_at,
+    )
 }
 
 /// Builds the `Operator` from an already-derived session credential. Split
@@ -164,13 +230,14 @@ fn build_operator(credential: &SessionCredential) -> Result<Operator> {
 /// Resolves the three `releases` scope secrets through secretspec's Rust
 /// API — in-process, so the parent never becomes an OS environment variable
 /// even transiently, unlike every other credential this repo's CI resolves.
-fn resolve_parent() -> Result<ParentCredential> {
+fn resolve_parent(grant: Grant) -> Result<ParentCredential> {
     let mut spec = Secrets::load().context("loading secretspec.toml")?;
     spec.set_profile("release");
     spec.set_scope("releases");
-    let spec = spec.with_reason(
-        "xtask mints a short-lived, channel-scoped R2 session credential for this release upload",
-    );
+    let spec = spec.with_reason(format!(
+        "xtask mints a short-lived, prefix-scoped R2 session credential for a {}",
+        grant.purpose()
+    ));
 
     Ok(ParentCredential {
         access_key_id: resolve_named(&spec, "R2_RELEASES_ACCESS_KEY_ID")?,
@@ -225,7 +292,7 @@ fn account_id(host: &str) -> Result<&str> {
 fn derive_session_credential(
     parent: &ParentCredential,
     bucket: &str,
-    prefix: &str,
+    prefix_paths: &[&str],
     object_paths: &[&str],
     permission: &str,
     ttl: Duration,
@@ -249,7 +316,7 @@ fn derive_session_credential(
         "exp": expires_at,
         "bucket": bucket,
         "scope": permission,
-        "paths": { "prefixPaths": [prefix], "objectPaths": object_paths },
+        "paths": { "prefixPaths": prefix_paths, "objectPaths": object_paths },
     });
 
     let signing_input = format!(
@@ -316,7 +383,7 @@ mod tests {
         let credential = derive_session_credential(
             &parent(),
             "releases",
-            "nightly/",
+            &["nightly/"],
             &["nightly.json"],
             "object-read-write",
             Duration::from_secs(10_800),
@@ -373,7 +440,7 @@ mod tests {
             let credential = derive_session_credential(
                 &parent(),
                 "releases",
-                prefix,
+                &[prefix],
                 &[manifest],
                 "object-read-write",
                 Duration::from_secs(60),
@@ -400,7 +467,7 @@ mod tests {
         let credential = derive_session_credential(
             &parent(),
             "releases",
-            "nightly/",
+            &["nightly/"],
             &["nightly.json"],
             "object-read-write",
             Duration::from_secs(60),
@@ -413,7 +480,49 @@ mod tests {
         assert_eq!(exp - iat, 60);
     }
 
-    /// The default lifetime a bare `create_r2_client(channel,
+    /// Each grant names its prefixes, its exact objects, and its permission:
+    /// a channel's prefix and manifest, read-write; the listing's input
+    /// prefixes alone, read-only to fetch and read-write to upload.
+    #[test]
+    fn each_grant_scopes_its_prefixes_objects_and_permission() {
+        for (grant, scope, prefixes, objects) in [
+            (
+                Grant::Channel(Channel::Nightly),
+                "object-read-write",
+                serde_json::json!(["nightly/"]),
+                serde_json::json!(["nightly.json"]),
+            ),
+            (
+                Grant::Channel(Channel::Preview),
+                "object-read-write",
+                serde_json::json!(["preview/"]),
+                serde_json::json!(["preview.json"]),
+            ),
+            (
+                Grant::AssetsRead,
+                "object-read-only",
+                serde_json::json!(["assets/frames/", "assets/captures/"]),
+                serde_json::json!([]),
+            ),
+            (
+                Grant::AssetsWrite,
+                "object-read-write",
+                serde_json::json!(["assets/frames/", "assets/captures/"]),
+                serde_json::json!([]),
+            ),
+        ] {
+            let credential =
+                derive_for_grant(&parent(), grant, Duration::from_secs(60), SystemTime::now())
+                    .unwrap();
+            let (_, claims, ..) = decode(&credential);
+            assert_eq!(claims["bucket"], "releases", "{grant:?}");
+            assert_eq!(claims["scope"], scope, "{grant:?}");
+            assert_eq!(claims["paths"]["prefixPaths"], prefixes, "{grant:?}");
+            assert_eq!(claims["paths"]["objectPaths"], objects, "{grant:?}");
+        }
+    }
+
+    /// The default lifetime a bare `create_r2_client(grant,
     /// DEFAULT_TTL_SECONDS)` call carries is the same 3 hours the design
     /// settles on; every caller passes it explicitly, so there is no CLI
     /// default to drift from this constant.
@@ -461,7 +570,7 @@ mod tests {
     /// by default — run it explicitly:
     ///
     /// ```sh
-    /// SECRETSPEC_PROVIDER="onepassword://wp-prod" cargo test -p xtask --lib \
+    /// SECRETSPEC_PROVIDER=op cargo test -p xtask --lib \
     ///   releases::store::tests::live_credential_is_scoped_atomic_and_expiring \
     ///   -- --ignored --nocapture
     /// ```
@@ -477,8 +586,8 @@ mod tests {
             let own_key = "nightly/manual-verification/live-check.txt";
             let other_channel_key = "stable/manual-verification/live-check.txt";
 
-            let client =
-                create_r2_client(Channel::Nightly, 300).expect("mint a nightly-scoped client");
+            let client = create_r2_client(Grant::Channel(Channel::Nightly), 300)
+                .expect("mint a nightly-scoped client");
 
             client
                 .write_with(own_key, b"live verification".to_vec())
@@ -509,8 +618,8 @@ mod tests {
                 .await
                 .expect("cleans up the key this test wrote");
 
-            let short_lived =
-                create_r2_client(Channel::Nightly, 2).expect("mint a short-lived client");
+            let short_lived = create_r2_client(Grant::Channel(Channel::Nightly), 2)
+                .expect("mint a short-lived client");
             tokio::time::sleep(std::time::Duration::from_secs(3)).await;
             let expired_write = short_lived
                 .write_with(
@@ -523,6 +632,145 @@ mod tests {
                 expired_write.is_err(),
                 "a credential outliving its configured TTL must be refused"
             );
+        });
+    }
+
+    /// A refusal for scope, not a missing object: a read that found
+    /// nothing would prove nothing about the grant.
+    fn assert_refused<T>(result: opendal::Result<T>, what: &str) {
+        match result {
+            Ok(_) => panic!("{what} must be refused, and was allowed"),
+            Err(error) => assert_eq!(
+                error.kind(),
+                opendal::ErrorKind::PermissionDenied,
+                "{what}: {error}"
+            ),
+        }
+    }
+
+    /// `store-listing-assets` task 1.2: the listing's grants hold against
+    /// the live bucket, listing included, which nothing else in `xtask` had
+    /// done under a prefix-scoped credential. The assets reader lists the
+    /// frames prefix without descending and the captures prefix
+    /// recursively, as the fetch does, and reads under both, but cannot
+    /// write there or read under `nightly/`; the assets writer cannot write
+    /// under `nightly/`; and the channel grant lists and deletes under its
+    /// listing prefix, as the withdrawal does. Run it explicitly:
+    ///
+    /// ```sh
+    /// SECRETSPEC_PROVIDER=op cargo test -p xtask --lib \
+    ///   releases::store::tests::live_grants_list_and_read_within_their_prefixes \
+    ///   -- --ignored --nocapture
+    /// ```
+    ///
+    /// Cleans up the three keys it writes, all under `manual-verification/`;
+    /// a failure partway through may leave them behind, where no fetch,
+    /// manifest, or render reads them.
+    #[test]
+    #[ignore = "requires network access and a real vault credential"]
+    fn live_grants_list_and_read_within_their_prefixes() {
+        let runtime = tokio::runtime::Runtime::new().expect("build a tokio runtime");
+        runtime.block_on(async {
+            let frame_key = "assets/frames/manual-verification/live-check.txt";
+            let capture_key = "assets/captures/manual-verification/live-check.txt";
+            let listing_prefix = "nightly/manual-verification/listing/";
+            let listing_key = "nightly/manual-verification/listing/live-check.txt";
+            let body = b"live verification".to_vec();
+
+            let writer =
+                create_r2_client(Grant::AssetsWrite, 300).expect("mint an assets-write client");
+            for key in [frame_key, capture_key] {
+                writer
+                    .write(key, body.clone())
+                    .await
+                    .unwrap_or_else(|error| panic!("the assets writer writes {key}: {error}"));
+            }
+            assert_refused(
+                writer
+                    .write("nightly/manual-verification/assets-write.txt", body.clone())
+                    .await,
+                "the assets writer writing under nightly/",
+            );
+
+            let channel = create_r2_client(Grant::Channel(Channel::Nightly), 300)
+                .expect("mint a nightly-scoped client");
+            channel
+                .write(listing_key, body.clone())
+                .await
+                .expect("the channel grant writes under its listing prefix");
+
+            let reader =
+                create_r2_client(Grant::AssetsRead, 300).expect("mint an assets-read client");
+            let frames: Vec<String> = reader
+                .list(assets::FRAMES_PREFIX)
+                .await
+                .expect("the assets reader lists the frames prefix")
+                .iter()
+                .map(|entry| entry.path().to_owned())
+                .collect();
+            assert!(
+                frames.contains(&"assets/frames/manual-verification/".to_owned()),
+                "{frames:?}"
+            );
+            assert!(
+                !frames.contains(&frame_key.to_owned()),
+                "a list without descending stops at the frames prefix's top: {frames:?}"
+            );
+            let captures: Vec<String> = reader
+                .list_with(assets::CAPTURES_PREFIX)
+                .recursive(true)
+                .await
+                .expect("the assets reader lists the captures prefix recursively")
+                .iter()
+                .map(|entry| entry.path().to_owned())
+                .collect();
+            assert!(captures.contains(&capture_key.to_owned()), "{captures:?}");
+            for key in [frame_key, capture_key] {
+                let read = reader
+                    .read(key)
+                    .await
+                    .unwrap_or_else(|error| panic!("the assets reader reads {key}: {error}"));
+                assert_eq!(read.to_vec(), body, "{key}");
+            }
+            assert_refused(
+                reader.write(frame_key, b"should fail".to_vec()).await,
+                "the assets reader writing under assets/frames/",
+            );
+            assert_refused(
+                reader.read(listing_key).await,
+                "the assets reader reading under nightly/",
+            );
+
+            let listed: Vec<String> = channel
+                .list(listing_prefix)
+                .await
+                .expect("the channel grant lists its listing prefix")
+                .iter()
+                .filter(|entry| entry.metadata().is_file())
+                .map(|entry| entry.path().to_owned())
+                .collect();
+            assert_eq!(listed, [listing_key]);
+            for key in &listed {
+                channel
+                    .delete(key)
+                    .await
+                    .unwrap_or_else(|error| panic!("the channel grant deletes {key}: {error}"));
+            }
+            let left = channel
+                .list(listing_prefix)
+                .await
+                .expect("the channel grant lists its listing prefix again");
+            assert!(
+                left.iter().all(|entry| !entry.metadata().is_file()),
+                "{left:?}"
+            );
+
+            for key in [frame_key, capture_key] {
+                writer
+                    .delete(key)
+                    .await
+                    .unwrap_or_else(|error| panic!("the assets writer cleans up {key}: {error}"));
+            }
         });
     }
 }

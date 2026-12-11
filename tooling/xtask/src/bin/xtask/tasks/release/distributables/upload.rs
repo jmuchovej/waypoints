@@ -38,7 +38,7 @@ pub fn run(args: Options) -> Result<()> {
     let channel = args.tag.parse::<Version>()?.channel();
     let files = distributables::staged_files(&args.from, channel, &args.tag)?;
 
-    let client = store::create_r2_client(channel, args.ttl_seconds)?;
+    let client = store::create_r2_client(store::Grant::Channel(channel), args.ttl_seconds)?;
 
     let runtime = tokio::runtime::Builder::new_multi_thread()
         .enable_all()
