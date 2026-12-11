@@ -216,6 +216,14 @@ jobs:
           pattern: waypoints-*-${{ needs.build.outputs.channel }}
           merge-multiple: "true"
           path: release
+      - id: fetch-assets
+        name: Fetch the listing assets
+        run: devenv shell -- cargo ci-task release assets fetch
+        shell: bash
+        env:
+          SECRETSPEC_REASON: release assets fetch derives a short-lived, read-only credential on the listing's inputs
+          OP_SERVICE_ACCOUNT_TOKEN: ${{ secrets.OP_SERVICE_ACCOUNT_TOKEN }}
+          CARGO_BUILD_RUSTC_WRAPPER: sccache
       - id: prepare-listing
         name: Prepare the store listings
         run: devenv shell -- xfastlane prepare "${FLAVOR}"
@@ -223,6 +231,13 @@ jobs:
         env:
           FLAVOR: ${{ needs.build.outputs.flavor }}
           SECRETSPEC_REASON: xfastlane prepare renders store assets; no secret values are read
+      - id: stage-listing
+        name: Stage the listing
+        run: devenv shell -- cargo ci-task release distributables rename --listing
+        shell: bash
+        env:
+          SECRETSPEC_REASON: release distributables rename stages the rendered listing; no secret values are read
+          CARGO_BUILD_RUSTC_WRAPPER: sccache
       - id: upload-to-store
         name: Upload the distributables
         if: needs.guard.outputs.dry_run != 'true'
@@ -274,6 +289,15 @@ jobs:
           TAG: ${{ needs.build.outputs.tag }}
           SECRETSPEC_REASON: release distributables commit derives a short-lived, channel-scoped store credential
           OP_SERVICE_ACCOUNT_TOKEN: ${{ secrets.OP_SERVICE_ACCOUNT_TOKEN }}
+          CARGO_BUILD_RUSTC_WRAPPER: sccache
+      - id: dry-upload
+        name: Name what the upload writes (dry run)
+        if: needs.guard.outputs.dry_run == 'true'
+        run: devenv shell -- cargo ci-task release distributables upload --from release --tag "${TAG}" --dry-run --into "${RUNNER_TEMP}/dry-run"
+        shell: bash
+        env:
+          TAG: ${{ needs.build.outputs.tag }}
+          SECRETSPEC_REASON: release distributables upload names the keys a dry run would have written; no secret values are read
           CARGO_BUILD_RUSTC_WRAPPER: sccache
       - id: dry-notes
         name: Render the release notes (dry run)
