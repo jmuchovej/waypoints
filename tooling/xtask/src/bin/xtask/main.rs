@@ -38,6 +38,8 @@ use anyhow::Result;
 use clap::{Parser, Subcommand};
 
 mod tasks {
+    #[cfg(feature = "local-dev")]
+    pub mod demo_territory;
     pub mod test_plan;
 
     /// The pipeline: planning, distributing, publishing, and landing.
@@ -120,6 +122,9 @@ enum Command {
     /// Serves the Waypoints web UI's HTTP backend, so the app runs in a plain browser.
     #[cfg(feature = "local-dev")]
     Dev(tasks::dev::Options),
+    /// Writes the demo app-data directory store screenshots are captured against.
+    #[cfg(feature = "local-dev")]
+    DemoTerritory(tasks::demo_territory::Options),
     /// Renders package manifests from a release manifest, and refuses stamped ones.
     Dist(tasks::dist::Options),
     /// Lists what the tree carries that is generated rather than written.
@@ -229,6 +234,8 @@ fn main() -> Result<()> {
         },
         #[cfg(feature = "local-dev")]
         Command::Dev(args) => tasks::dev::run(args),
+        #[cfg(feature = "local-dev")]
+        Command::DemoTerritory(args) => tasks::demo_territory::run(args),
         Command::Dist(args) => tasks::dist::run(args),
         Command::List(List::Managed(args)) => ls::managed::run(args),
     }
