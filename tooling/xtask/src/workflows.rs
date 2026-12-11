@@ -1029,7 +1029,8 @@ mod tests {
                     run.starts_with(&format!(
                         "devenv shell -- cargo ci-task release distributables {task} "
                     ))
-                });
+                }) || run
+                    .starts_with("devenv shell -- cargo ci-task release assets fetch");
                 let provider = step["env"].get("SECRETSPEC_PROVIDER").is_some()
                     || run.contains("--provider op")
                     || run.starts_with("devenv shell -- xcache ")
