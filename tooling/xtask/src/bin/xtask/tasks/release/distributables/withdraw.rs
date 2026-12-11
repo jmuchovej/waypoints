@@ -41,7 +41,7 @@ pub fn run(args: Options) -> Result<()> {
         .into_values()
         .collect();
 
-    let client = store::create_r2_client(channel, args.ttl_seconds)?;
+    let client = store::create_r2_client(store::Grant::Channel(channel), args.ttl_seconds)?;
 
     let runtime = tokio::runtime::Builder::new_multi_thread()
         .enable_all()
