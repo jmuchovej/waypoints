@@ -43,7 +43,7 @@ jobs:
           mise-version: 2026.10.3
       - id: undo
         name: cargo ci-task release undo
-        run: cargo ci-task release undo --tag "${TAG}" --commit "${COMMIT}" --series-only
+        run: cargo ci-task release undo --tag "${TAG}" --commit "${COMMIT}"
         shell: bash
         env:
           TAG: ${{ inputs.tag }}

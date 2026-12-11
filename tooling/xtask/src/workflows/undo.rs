@@ -2,13 +2,13 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 //! `undo.yaml`: reverts, by dispatch, the version write a withdrawn release
-//! declared on its series, when the withdrawal's own revert never landed.
-//! The withdraw job undoes a write only on its tag's push, and a resume's
-//! `-pre.1` reads there as the cut an earlier run made; until a revert lands,
-//! the series declares a version no tag names and every bump refuses. The
-//! revert is written by `release undo --series-only` and landed under the
-//! wp-botswain token, since only the bot writes a version. One queued
-//! concurrency group, shared with `bump` and the release.
+//! declared on its series, when the withdrawal's own revert never landed —
+//! a conflict with a commit that landed meanwhile, or a series still running
+//! an older `undo`. Until a revert lands, the series declares a version no
+//! tag names and every bump refuses. The revert is written by the same
+//! `release undo` the withdrawal runs and landed under the wp-botswain
+//! token, since only the bot writes a version. One queued concurrency group,
+//! shared with `bump` and the release.
 
 use super::{MiseEnv, WorkflowContext, WorkflowInput, actions, actions::MiseSetup};
 use super::{helpers, helpers::Environment, runners, steps, steps::Tools};
@@ -120,7 +120,7 @@ mod tests {
         let undo = &steps[position(&steps, "undo")];
         let run = undo["run"].as_str().unwrap();
         assert!(run.contains("release undo"), "{run}");
-        assert!(run.contains("--series-only"), "{run}");
+        assert!(!run.contains("--series-only"), "{run}");
         assert!(!run.contains("inputs."), "{run}");
         assert_eq!(undo["env"]["TAG"], "${{ inputs.tag }}");
         assert_eq!(undo["env"]["COMMIT"], "${{ inputs.commit }}");
