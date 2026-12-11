@@ -8,7 +8,8 @@
 //! `assets/captures/<path>`. Every release run fetches what the render
 //! reads; only a person's upload writes them.
 
-use anyhow::{Context as _, Result};
+use crate::releases::distributables;
+use anyhow::Result;
 use std::path::{Path, PathBuf};
 
 /// The device frames: keyed frames at the top, their sources beneath
@@ -64,22 +65,7 @@ pub fn fetched(key: &str) -> bool {
 pub fn upload_candidates(root: &Path) -> Result<Vec<(PathBuf, String)>> {
     let mut candidates = Vec::new();
     for (tree, _) in TREES {
-        let pattern = root.join(tree).join("**").join("*.png");
-        let pattern = pattern
-            .to_str()
-            .with_context(|| format!("{} is not UTF-8", pattern.display()))?;
-        for path in glob::glob(pattern).with_context(|| format!("reading {pattern}"))? {
-            let path = path.with_context(|| format!("walking {}", root.join(tree).display()))?;
-            if !path.is_file() {
-                continue;
-            }
-            let relative = path
-                .strip_prefix(root)
-                .expect("a glob under the root yields paths under it")
-                .components()
-                .map(|part| part.as_os_str().to_string_lossy())
-                .collect::<Vec<_>>()
-                .join("/");
+        for (path, relative) in distributables::matching(root, &format!("{tree}**/*.png"))? {
             let key = key_for(&relative).expect("a path under an input tree has a key");
             candidates.push((path, key));
         }
