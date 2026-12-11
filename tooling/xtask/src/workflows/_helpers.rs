@@ -7,6 +7,7 @@
 use crate::{
     Platform,
     constants::{RELEASE_BOT, RELEASE_BOT_EMAIL},
+    releases::version::NIGHTLY,
 };
 use gh_workflow::{
     Concurrency, Environment as WorkflowEnvironment, Expression, JobOutput, Permissions, Run, Step,
@@ -275,14 +276,24 @@ pub fn release_ref() -> String {
 }
 
 /// True when the run is a tag's own push: the one case a withdrawal deletes
-/// the tag and undoes the bump that minted it.
+/// the tag.
 pub fn pushed() -> Expression {
     Expression::new("github.event_name == 'push'")
 }
 
-/// The concurrency group the bump and the release share: one release cycle
-/// runs at a time, queued rather than cancelled, so a scheduled nightly waits
-/// out a release and cannot mint from a `main` that run is about to revert.
+/// True when the run is the push of a tag a version write declared — any
+/// tag but a nightly's: the case a withdrawal reverts that write on its
+/// series. Read from the pushed tag rather than the builder's outputs, since
+/// the builder may be what failed.
+pub fn pushed_with_a_write() -> Expression {
+    Expression::new(format!(
+        "github.event_name == 'push' && !contains(github.ref_name, '-{NIGHTLY}')"
+    ))
+}
+
+/// The concurrency group the bump, the release, and the undo dispatch share:
+/// one release cycle runs at a time, queued rather than cancelled, so no bump
+/// lands a write over one a running release may yet revert.
 pub const RELEASE_CYCLE: &str = "release-cycle";
 
 pub(crate) trait BotswainGitIdentity {

@@ -14,15 +14,15 @@
 //!
 //! A run that fails or falls short before a store holds the build withdraws:
 //! the draft, the objects it uploaded, and — when the run was the tag's own
-//! push — the tag and the bump that minted it, the write reverted through a
-//! pull request the bot opens and waits on, so the files and the tags
-//! disagree for no longer than a revert takes to land. A dispatched
-//! re-publication leaves the tag and its write, since that release may
-//! already be out.
+//! push — the tag, and for any tag but a nightly's the bump that minted it,
+//! the write reverted on its series through a pull request the bot opens
+//! and waits on, so the files and the tags disagree for no longer than a
+//! revert takes to land. A dispatched re-publication leaves the tag and its
+//! write, since that release may already be out.
 //!
-//! One queued concurrency group, shared with `bump`: one release cycle runs
-//! at a time, so a scheduled nightly waits out a release and cannot mint from
-//! a `main` that run is about to revert. The dispatch's inputs are read where
+//! One queued concurrency group, shared with `bump` and `undo`: one release
+//! cycle runs at a time, so no bump lands a write over one a running release
+//! may yet revert. The dispatch's inputs are read where
 //! the event is a dispatch; a caller's inputs are read on the same terms, so
 //! the first caller settles how its own event reads them.
 
@@ -270,16 +270,52 @@ mod tests {
         assert_eq!(writers, [jobs::PUBLISH_JOB]);
     }
 
-    /// Scenario _A failed first preview undoes the cut_, as the workflow
-    /// sees it: one `release undo` step with the tag and the commit the push
-    /// was for, whose own logic deletes the series and reverts `main` for a
-    /// `-pre.1`; the workflow wires nothing more for it.
+    /// Every string a step carries, however deep in its `with` or `env`.
+    fn strings(value: &Value) -> Vec<&str> {
+        match value {
+            Value::String(text) => vec![text.as_str()],
+            Value::Array(items) => items.iter().flat_map(strings).collect(),
+            Value::Object(map) => map.values().flat_map(strings).collect(),
+            _ => Vec::new(),
+        }
+    }
+
+    /// Scenarios _The write is reverted_, _A failed first preview leaves the
+    /// cut to resume_, and _A nightly's withdrawal ends at its tag_, as the
+    /// workflow sees them: the tag is deleted on any push, and the undo, its
+    /// credentials, its token, and its revert run only on the push of a tag
+    /// that is not a nightly's. One `release undo` step reverts the write the
+    /// push was for, with no token to delete anything, and no step names
+    /// `main` or deletes a ref but the run's own tag.
     #[test]
-    fn the_withdrawal_hands_the_cut_to_undo() {
+    fn the_withdrawal_reverts_a_written_tag_on_its_series_alone() {
         let value = rendered();
         let steps = value["jobs"]["withdraw-release"]["steps"]
             .as_array()
             .expect("steps");
+        let by_id = |id: &str| {
+            steps
+                .iter()
+                .find(|step| step["id"] == id)
+                .unwrap_or_else(|| panic!("no step `{id}`"))
+        };
+
+        assert_eq!(by_id("delete-tag")["if"], helpers::pushed().0);
+        let written = helpers::pushed_with_a_write().0;
+        assert!(written.contains("github.event_name == 'push'"), "{written}");
+        assert!(
+            written.contains("!contains(github.ref_name, '-nightly')"),
+            "{written}"
+        );
+        for id in ["undo", "app-token", "revert-pull-request"] {
+            assert_eq!(by_id(id)["if"], written, "{id}");
+        }
+        let credentials = steps
+            .iter()
+            .find(|step| step["name"] == "Resolve the botswain secrets")
+            .expect("the credentials step");
+        assert_eq!(credentials["if"], written);
+
         let undos: Vec<&Value> = steps
             .iter()
             .filter(|step| {
@@ -290,13 +326,26 @@ mod tests {
             .collect();
         assert_eq!(undos.len(), 1);
         assert_eq!(undos[0]["env"]["COMMIT"], "${{ github.sha }}");
-        assert!(
-            steps.iter().all(|step| {
-                let run = step["run"].as_str().unwrap_or("");
-                !run.contains("release open-series") && !run.contains("release tag")
-            }),
-            "the withdrawal mints nothing"
-        );
+        assert!(undos[0]["env"].get("GH_TOKEN").is_none(), "{}", undos[0]);
+
+        for step in steps {
+            let words = strings(step)
+                .into_iter()
+                .flat_map(|text| text.split(|c: char| !(c.is_alphanumeric() || c == '_')))
+                .collect::<Vec<_>>();
+            assert!(!words.contains(&"main"), "names `main`: {step}");
+            let run = step["run"].as_str().unwrap_or("");
+            assert!(
+                !run.contains("release open-series") && !run.contains("release tag"),
+                "mints something: {step}"
+            );
+            assert!(!run.contains("--delete"), "deletes a ref: {step}");
+            if run.contains("git/refs") {
+                assert_eq!(step["id"], "delete-tag", "deletes a ref: {step}");
+                assert!(run.contains("git/refs/tags/${TAG}"), "{run}");
+                assert_eq!(step["env"]["TAG"], helpers::triggering_tag());
+            }
+        }
     }
 
     /// Scenario _A library tag starts nothing_: a library's tag matches
