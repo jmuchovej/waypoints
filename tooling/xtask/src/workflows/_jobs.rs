@@ -661,11 +661,13 @@ pub fn record(run: &ReleaseRun, context: &WorkflowContext) -> NamedJob {
 /// undoes the bump that minted its tag: discards the drafted record,
 /// best-effort deletes the objects this run uploaded, and — when the run was
 /// the tag's own push, so the tag was minted for this publication minutes
-/// before and nothing has recorded it — deletes the tag and reverts the write
-/// it was minted from through a pull request the bot opens and merges, so no
-/// branch declares a version no tag names. A dispatched re-publication of an
-/// existing tag leaves both the tag and its write, since that release may
-/// already be out. Never on a dry run, which created nothing to withdraw.
+/// before and nothing has recorded it — deletes the tag. For any tag but a
+/// nightly's, which no write declared, it then reverts the write the tag was
+/// minted from on its series, through a pull request the bot opens and
+/// merges, so no branch declares a version no tag names. A dispatched
+/// re-publication of an existing tag leaves both the tag and its write, since
+/// that release may already be out. Never on a dry run, which created nothing
+/// to withdraw.
 ///
 /// Gated on the negation of the completeness count, ORed with `failure()`:
 /// a skipped build already leaves its target unrecorded, which the negated
@@ -688,14 +690,14 @@ pub fn withdraw_release(run: &ReleaseRun) -> NamedJob {
         real = helpers::not_rehearsing(&run.dry_run).0,
     );
 
-    let pushed = helpers::pushed;
-    let undo = steps::undo(&tag).if_condition(pushed());
-    let credentials = steps::botswain_credentials(Tools::Devenv).if_condition(pushed());
+    let written = helpers::pushed_with_a_write;
+    let undo = steps::undo(&tag).if_condition(written());
+    let credentials = steps::botswain_credentials(Tools::Devenv).if_condition(written());
     let app_token = steps::app_token(&[("contents", "write"), ("pull-requests", "write")])
-        .if_condition(pushed());
+        .if_condition(written());
     let token = StepOutput::new_trusted(&app_token, "token");
     let revert =
-        steps::land_write_from_file(&undo, &token, "revert-pull-request").if_condition(pushed());
+        steps::land_write_from_file(&undo, &token, "revert-pull-request").if_condition(written());
     // Waited for: the shared concurrency group holds the cycle until the
     // tree is consistent again.
     let merge = steps::merge(
@@ -724,7 +726,7 @@ pub fn withdraw_release(run: &ReleaseRun) -> NamedJob {
     let job = with_devenv(job)
         .add_step(steps::discard_release(&tag))
         .add_step(steps::withdraw_from_store(&tag))
-        .add_step(steps::delete_tag(&tag).if_condition(pushed()))
+        .add_step(steps::delete_tag(&tag).if_condition(helpers::pushed()))
         .add_step(undo)
         .add_step(credentials)
         .add_step(app_token)
@@ -1517,9 +1519,10 @@ mod tests {
 
     /// Scenarios _A pushed tag is withdrawn_, _The write is reverted_, and
     /// _A re-published tag survives_: the drafted record and the store
-    /// objects go on every withdrawal; the tag, and the bump that minted it,
-    /// go only when the run was the tag's own push — the revert as a pull
-    /// request the bot opens, signs, and waits on.
+    /// objects go on every withdrawal; the tag goes only when the run was the
+    /// tag's own push, and the bump that minted it only when that tag is not
+    /// a nightly's — the revert as a pull request the bot opens, signs, and
+    /// waits on.
     #[test]
     fn a_pushed_tag_is_withdrawn_with_its_write_and_a_dispatched_one_is_not() {
         let named = withdraw_release(&run());
@@ -1533,14 +1536,19 @@ mod tests {
             assert!(step.get("if").is_none(), "{id}: {step}");
             assert_eq!(step["env"]["TAG"], triggering, "{id}");
         }
-        for id in ["delete-tag", "undo", "app-token", "revert-pull-request"] {
-            assert_eq!(step(steps, id)["if"], "github.event_name == 'push'", "{id}");
+        assert_eq!(
+            step(steps, "delete-tag")["if"],
+            "github.event_name == 'push'"
+        );
+        let written = "github.event_name == 'push' && !contains(github.ref_name, '-nightly')";
+        for id in ["undo", "app-token", "revert-pull-request"] {
+            assert_eq!(step(steps, id)["if"], written, "{id}");
         }
         let credentials = steps
             .iter()
             .find(|step| step["name"] == "Resolve the botswain secrets")
             .expect("the credentials step");
-        assert_eq!(credentials["if"], "github.event_name == 'push'");
+        assert_eq!(credentials["if"], written);
 
         let undo = step(steps, "undo");
         assert_eq!(
