@@ -1,0 +1,15 @@
+set default-list
+just := just_executable() + " --justfile " + source_file()
+root := source_directory() / ".." / ".." / ".."
+
+[private]
+via-nuxt profile cmd *ARGS:
+    secretspec run --profile {{ profile }} -- pnpm -C {{ root }} exec nuxt db {{ cmd }} {{ ARGS }}
+
+[no-cd]
+generate profile="development":
+    @{{ just }} via-nuxt {{ profile }} generate
+
+[no-cd]
+apply profile="development":
+    @{{ just }} via-nuxt {{ profile }} migrate

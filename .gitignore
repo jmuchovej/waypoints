@@ -359,9 +359,8 @@ data/
 !.env
 !.envrc
 
-# Local development stores for secretspec (via `sops`). Encrypt with your own age key.
+# Local development store for secretspec (via `sops`). Encrypt with your own age key.
 secrets.sops.yaml
-website/secrets.sops.yaml
 
 # Apple signing material that may be downloaded into the tree on its way to
 # 1Password (`sync-mobileprovision` renames profiles in place).

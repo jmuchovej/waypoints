@@ -4,27 +4,55 @@
 /**
  * Channel, target, and object-key modeling for the `releases` R2 store.
  *
- * Mirrors `tooling/xtask/src/tasks/workflows/_types.rs` and
- * `tooling/xtask/src/tasks/release_store.rs` by convention — nothing here is
+ * Mirrors `tooling/xtask/src/platform.rs` and
+ * `tooling/xtask/src/releases/manifest.rs` by convention — nothing here is
  * generated, so a change to the Rust shape has to be carried over by hand.
+ * The schemas below are what catches a drift: the manifest is parsed against
+ * them at the store boundary, so a shape this file doesn't know fails there
+ * rather than somewhere downstream.
  */
+import { z } from "zod";
 
-export type Channel = "nightly" | "preview" | "stable";
-export const CHANNELS: Channel[] = ["nightly", "preview", "stable"];
+export const ChannelSchema = z.enum(["nightly", "preview", "stable"]);
+export type Channel = z.infer<typeof ChannelSchema>;
+export const CHANNELS: Channel[] = [...ChannelSchema.options];
 
 export function isChannel(value: string): value is Channel {
-  return (CHANNELS as string[]).includes(value);
+  return ChannelSchema.safeParse(value).success;
 }
 
-export interface ReleaseTarget {
-  os: string;
-  arch: string;
-  extensions: string[];
+const DesktopSchema = z.enum(["macos", "linux", "windows"]);
+const MobileSchema = z.enum(["android", "ios"]);
+/** The `{os}/{arch}` key segments — `Platform::slug` and `Arch`. */
+export const SystemSchema = z.enum([...DesktopSchema.options, ...MobileSchema.options]);
+export type System = z.infer<typeof SystemSchema>;
+export const ArchSchema = z.enum(["arm64", "amd64"]);
+export type Arch = z.infer<typeof ArchSchema>;
+
+/** Every installer extension a target publishes — `Platform::published_target`. */
+export const InstallerExtensionSchema = z.enum([
+  "dmg",
+  "AppImage",
+  "deb",
+  "rpm",
+  "exe",
+  "apk",
+  "aab",
+  "ipa",
+]);
+export type InstallerExtension = z.infer<typeof InstallerExtensionSchema>;
+
+/** One row of a channel's manifest — `ManifestTarget`. */
+export const ReleaseTargetSchema = z.object({
+  os: SystemSchema,
+  arch: ArchSchema,
+  extensions: z.array(InstallerExtensionSchema).nonempty(),
   /** Extension → SHA-256 hex of every file the target published, updater
    * payloads and signatures included. Absent from manifests written before
    * digests were recorded. */
-  digests?: Record<string, string>;
-}
+  digests: z.record(z.string(), z.string()).optional(),
+});
+export type ReleaseTarget = z.infer<typeof ReleaseTargetSchema>;
 
 /** Every target a channel's manifest can name — see `Channel::required_targets`. */
 export const REQUIRED_TARGETS: ReleaseTarget[] = [
@@ -40,8 +68,8 @@ export const REQUIRED_TARGETS: ReleaseTarget[] = [
  * store and is archived in the bucket without ever being linked here — see
  * the design's "Published formats are the bundler's installers" decision.
  */
-export const DOWNLOADABLE_TARGETS = REQUIRED_TARGETS.filter((target) =>
-  ["macos", "linux", "windows"].includes(target.os),
+export const DOWNLOADABLE_TARGETS = REQUIRED_TARGETS.filter(
+  (target) => DesktopSchema.safeParse(target.os).success,
 );
 
 /** The user-facing `{os}-{arch}` target spelling the download routes take. */
@@ -49,9 +77,15 @@ export function targetSlug(target: Pick<ReleaseTarget, "os" | "arch">): string {
   return `${target.os}-${target.arch}`;
 }
 
+export const UpdaterTargetSchema = z.object({
+  os: SystemSchema,
+  arch: ArchSchema,
+  /** The extension of the file the updater downloads and installs. */
+  extension: InstallerExtensionSchema,
+});
 export interface UpdaterTarget {
-  os: string;
-  arch: string;
+  os: System;
+  arch: Arch;
   /** The extension of the file the updater downloads and installs. */
   payload: string;
   /** The extension of that file's updater signature. */
@@ -156,12 +190,19 @@ export function versionFromKey(key: string): string | null {
   return null;
 }
 
-export interface ReleaseManifest {
-  version: string;
-  series: string;
-  targets: ReleaseTarget[];
-}
+/** `{channel}.json` at the bucket root — `Manifest`, the wire format every reader agrees on. */
+export const ReleaseManifestSchema = z.object({
+  version: z.string(),
+  series: z.string(),
+  targets: z.array(ReleaseTargetSchema),
+});
+export type ReleaseManifest = z.infer<typeof ReleaseManifestSchema>;
 
+export const CurrentReleaseSchema = z.object({
+  tag: z.string().regex(/^v\d+\.\d+\.\d+/),
+  title: z.string(),
+  date: z.date().optional(),
+});
 /** The channel's current version and its display metadata — the light read
  * the download page's heading needs, distinct from a full enumeration. */
 export interface CurrentRelease {
@@ -218,4 +259,144 @@ export function compareVersionsDescending(a: string, b: string): number {
   if (left.minor !== right.minor) return right.minor - left.minor;
   if (left.patch !== right.patch) return right.patch - left.patch;
   return right.rest.localeCompare(left.rest);
+}
+
+/**
+ * What every outlet shows on its card, and which channels offer it. A
+ * distribution is one way to get the app — a direct download, a store
+ * listing, a package manager, a testing-program invite — and sits on top of
+ * a release target rather than being one: a single Linux build fans out to
+ * an AppImage, a Flatpak, an AUR package, and so on, each its own card.
+ */
+const PresentationSchema = z.object({
+  icon: z.string().startsWith("i-dist-"),
+  title: z.string(),
+  description: z.string(),
+  channels: z.array(ChannelSchema).nonempty(),
+});
+
+/** An installer served from our own store; its link is the `latest` alias. */
+const DownloadDistributionSchema = PresentationSchema.extend({
+  kind: z.literal("download"),
+  os: SystemSchema,
+  arch: ArchSchema,
+  extension: InstallerExtensionSchema,
+});
+
+/** A public listing on a platform's app store. */
+const StoreDistributionSchema = PresentationSchema.extend({
+  kind: z.literal("store"),
+  store: z.enum(["google-play", "app-store"]),
+  to: z.httpUrl(),
+});
+
+/** A third-party package manager's entry for the app. */
+const PackageDistributionSchema = PresentationSchema.extend({
+  kind: z.literal("package"),
+  manager: z.enum(["homebrew", "nix", "flatpak", "aur", "snap", "scoop"]),
+  os: SystemSchema,
+  to: z.httpUrl(),
+  command: z.string().optional(),
+});
+
+/** An invitation into a pre-release testing program. */
+const InviteDistributionSchema = PresentationSchema.extend({
+  kind: z.literal("invite"),
+  program: z.enum(["testflight", "play-testing"]),
+  to: z.httpUrl(),
+});
+
+export const DistributionSchema = z.discriminatedUnion("kind", [
+  DownloadDistributionSchema,
+  StoreDistributionSchema,
+  PackageDistributionSchema,
+  InviteDistributionSchema,
+]);
+export type Distribution = z.infer<typeof DistributionSchema>;
+
+const DESKTOP_CHANNELS = ["stable", "preview", "nightly"] satisfies Channel[];
+
+// `satisfies` keeps the literal checked at compile time; the parse below adds
+// what the types can't express (URL shape, the `i-` icon prefix) and fails
+// at module load rather than on first render.
+const CATALOG = [
+  {
+    kind: "download",
+    os: "macos",
+    arch: "arm64",
+    extension: "dmg",
+    icon: "i-dist-apple",
+    title: "macOS",
+    description: "Apple Silicon",
+    channels: DESKTOP_CHANNELS,
+  },
+  {
+    kind: "download",
+    os: "linux",
+    arch: "amd64",
+    extension: "AppImage",
+    icon: "i-dist-appimage",
+    title: "Linux",
+    description: "AppImage (x86_64)",
+    channels: DESKTOP_CHANNELS,
+  },
+  {
+    kind: "download",
+    os: "windows",
+    arch: "amd64",
+    extension: "exe",
+    icon: "i-dist-microsoft-windows",
+    title: "Windows",
+    description: "64-bit installer",
+    channels: DESKTOP_CHANNELS,
+  },
+  // Per `fastlane/Fastfile`, stable on Play is the only publicly reachable
+  // listing: iOS is never submitted to the App Store (`skip_submission`), and
+  // preview/nightly are internal-track.
+  {
+    kind: "store",
+    store: "google-play",
+    to: "https://play.google.com/store/apps/details?id=so.waypoints",
+    icon: "i-dist-google-play",
+    title: "Android",
+    description: "Google Play",
+    channels: ["stable"],
+  },
+  {
+    kind: "store",
+    store: "app-store",
+    to: "https://play.google.com/store/apps/details?id=so.waypoints",
+    icon: "i-dist-app-store",
+    title: "iOS",
+    description: "App Store",
+    channels: ["stable"],
+  },
+] satisfies Distribution[];
+
+export const DISTRIBUTIONS: Distribution[] = DistributionSchema.array().parse(CATALOG);
+
+/** A stable `v-for` key: the fields that make one distribution distinct. */
+export function distributionKey(distribution: Distribution): string {
+  switch (distribution.kind) {
+    case "download":
+      return `${distribution.os}-${distribution.arch}-${distribution.extension}`;
+    case "store":
+      return `store-${distribution.store}`;
+    case "package":
+      return `${distribution.manager}-${distribution.os}`;
+    case "invite":
+      return `invite-${distribution.program}`;
+  }
+}
+
+/**
+ * Where a distribution's card points. Downloads resolve through the
+ * versionless alias so the page's markup never changes on a publish — see
+ * the design's "`latest` is a redirect to the versioned URL" decision; every
+ * other kind carries its own external URL.
+ */
+export function distributionLink(distribution: Distribution, channel: Channel): string {
+  return distribution.kind === "download"
+    ? latestUrl(channel, distribution.os, distribution.arch, distribution.extension)
+    : distribution.to;
 }

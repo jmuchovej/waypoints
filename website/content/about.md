@@ -32,60 +32,53 @@ orientation: vertical
 What we believe
 
 #features
-:::u-page-feature
----
-icon: i-lucide-hard-drive
----
-#title
-Your data stays on your device
-#description
-Waypoints stores everything in a local SQLite database. No cloud account is required to use the app. When sync is available, the relay servers store encrypted data — we cannot read your notes and do not want to.
-:::
-:::u-page-feature
----
-icon: i-lucide-cpu
----
-#title
-Compute happens locally
-#description
-Math rendering, search indexing, and — eventually — AI inference all run on your machine. Network calls are opt-in and transparent. If a feature can work offline, it does.
-:::
-:::u-page-feature
----
-icon: i-lucide-puzzle
----
-#title
-Extensibility is non-negotiable
-#description
-A knowledge tool you cannot extend is a knowledge tool you will outgrow. Waypoints is building toward an extension system on par with Obsidian's — but backed by a block-level data model and user-defined types.
-:::
-:::u-page-feature
----
-icon: i-lucide-blocks
----
-#title
-Blocks are the primitive
-#description
-Every piece of content is a block — addressable, draggable, linkable, and queryable. Not a line in a file. Not a row in a database. A first-class unit of thought that participates in a graph.
-:::
-:::u-page-feature
----
-icon: i-lucide-mic
----
-#title
-Voice and agents are local
-#description
-Speech recognition with speaker diarization. Local language models via MCP interfaces. Transcription as an input method, not just an afterthought. All running on your hardware.
-:::
-:::u-page-feature
----
-icon: i-lucide-shield
----
-#title
-No dark patterns
-#description
-No telemetry. No analytics. No "free tier" designed to convert you. The code is open source. The business model is sync and infrastructure — not your attention or your data.
-:::
+  :::u-page-feature{icon="i-lucide-hard-drive"}
+  #title
+    Your data stays on your device
+
+  #description
+    Waypoints stores everything in a local SQLite database. No cloud account is required to use the app. When sync is available, the relay servers store encrypted data — we cannot read your notes and do not want to.
+  :::
+
+  :::u-page-feature{icon="i-lucide-cpu"}
+  #title
+    Compute happens locally
+
+  #description
+    Math rendering, search indexing, and — eventually — AI inference all run on your machine. Network calls are opt-in and transparent. If a feature can work offline, it does.
+  :::
+
+  :::u-page-feature{icon="i-lucide-puzzle"}
+  #title
+    Extensibility is non-negotiable
+
+  #description
+    A knowledge tool you cannot extend is a knowledge tool you will outgrow. Waypoints is building toward an extension system on par with Obsidian's — but backed by a block-level data model and user-defined types.
+  :::
+
+  :::u-page-feature{icon="i-lucide-blocks"}
+  #title
+    Blocks are the primitive
+
+  #description
+    Every piece of content is a block — addressable, draggable, linkable, and queryable. Not a line in a file. Not a row in a database. A first-class unit of thought that participates in a graph.
+  :::
+
+  :::u-page-feature{icon="i-lucide-mic"}
+  #title
+    Voice and agents are local
+
+  #description
+    Speech recognition with speaker diarization. Local language models via MCP interfaces. Transcription as an input method, not just an afterthought. All running on your hardware.
+  :::
+
+  :::u-page-feature{icon="i-lucide-shield"}
+  #title
+    No dark patterns
+
+  #description
+    No telemetry. No analytics. No "free tier" designed to convert you. The code is open source. The business model is sync and infrastructure — not your attention or your data.
+  :::
 ::
 
 ::u-page-section

@@ -6,6 +6,7 @@ import type { H3Event } from "h3";
 
 import {
   manifestKey,
+  ReleaseManifestSchema,
   versionFromKey,
   type Channel,
   type ReleaseManifest,
@@ -41,13 +42,19 @@ function hasBody(object: R2ObjectBody | { text?: never } | null): object is R2Ob
   return object != null && typeof (object as R2ObjectBody).text === "function";
 }
 
+/**
+ * The channel's current manifest, parsed rather than cast: the uploader's
+ * Rust shape is mirrored in `#shared/utils/releases` by hand, and a manifest
+ * this reader doesn't recognise is a publisher bug, surfaced here as a 500
+ * instead of as a malformed redirect further down.
+ */
 export async function readManifest(
   event: H3Event,
   channel: Channel,
 ): Promise<ReleaseManifest | null> {
   const object = await releaseBucket(event).get(manifestKey(channel));
   if (!hasBody(object)) return null;
-  return object.json<ReleaseManifest>();
+  return ReleaseManifestSchema.parse(await object.json());
 }
 
 export async function readObject(event: H3Event, key: string): Promise<R2ObjectBody | null> {
