@@ -76,6 +76,7 @@ pub mod distribution {
 }
 
 pub mod releases {
+    pub mod assets;
     pub mod distributables;
     pub mod history;
     pub mod index;
