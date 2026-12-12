@@ -408,7 +408,7 @@ pub fn setup_mise(version: &str, cache: &str) -> Step<Use> {
     Action::new(
         "jdx",
         "mise-action",
-        "c2a87611a18de5b3828c5652fe268e992400cb5c", // v4.3.0
+        "7e2b3c3d1450331892809a84e22e30e3f52c1e92", // v5.5.0
     )
     .step("Setup mise")
     .id("setup-mise")
