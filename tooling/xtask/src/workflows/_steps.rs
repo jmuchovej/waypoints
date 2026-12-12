@@ -942,6 +942,35 @@ pub fn prepare_listing(flavor: &str) -> Step<Run> {
         .id("prepare-listing")
 }
 
+/// Fetches the frames and captures the listing's render reads, under a
+/// read-only grant on the asset prefixes, on every run, dry or real. Its own
+/// step, so the vault token is held for as long as the fetch takes and never
+/// by the render.
+pub fn fetch_assets() -> Step<Run> {
+    let step = Step::new("Fetch the listing assets")
+        .run(Tools::Devenv.command("cargo ci-task release assets fetch"))
+        .shell("bash")
+        .add_env((
+            "SECRETSPEC_REASON",
+            "release assets fetch derives a short-lived, read-only credential on the listing's inputs",
+        ))
+        .id("fetch-assets");
+    Tools::Devenv.resolving(step)
+}
+
+/// Stages the rendered listing beside the builds, for the upload to key under
+/// the release's listing prefix. Resolves nothing.
+pub fn stage_listing() -> Step<Run> {
+    Step::new("Stage the listing")
+        .run(Tools::Devenv.command("cargo ci-task release distributables rename --listing"))
+        .shell("bash")
+        .add_env((
+            "SECRETSPEC_REASON",
+            "release distributables rename stages the rendered listing; no secret values are read",
+        ))
+        .id("stage-listing")
+}
+
 /// Uploads the staged tree to the `releases` bucket; `release distributables
 /// upload` derives its own store credential. Stands down on a dry run.
 pub fn upload_to_store(tag: &JobOutput, dry_run: &JobOutput) -> Step<Run> {
@@ -1126,6 +1155,25 @@ pub fn write_manifest(tag: &JobOutput, dry_run: &JobOutput) -> Step<Run> {
 /// Where a dry run renders what the real run would have written: one
 /// directory, one upload.
 pub const DRY_RUN_DIR: &str = "${RUNNER_TEMP}/dry-run";
+
+/// A dry run's upload: `upload.txt`, naming every key the real upload would
+/// write, and a copy of the staged listing, the one staged tree no build
+/// already handed on as an artifact. Builds no store client, so the step
+/// resolves nothing.
+pub fn dry_upload(tag: &JobOutput, dry_run: &JobOutput) -> Step<Run> {
+    Step::new("Name what the upload writes (dry run)")
+        .run(Tools::Devenv.command(&format!(
+            r#"cargo ci-task release distributables upload --from {STAGE_DIR} --tag "${{TAG}}" --dry-run --into "{DRY_RUN_DIR}""#
+        )))
+        .shell("bash")
+        .if_condition(helpers::rehearsing(dry_run))
+        .add_env(("TAG", helpers::tag(tag)))
+        .add_env((
+            "SECRETSPEC_REASON",
+            "release distributables upload names the keys a dry run would have written; no secret values are read",
+        ))
+        .id("dry-upload")
+}
 
 /// A dry run's release notes. For a tag that does not exist yet, everything
 /// since the latest tag under the would-be tag's name; for one that does — a
