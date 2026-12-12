@@ -64,6 +64,8 @@ pub enum CiScope {
     Cache,
     /// The wp-botswain GitHub App a run authenticates as.
     Botswain,
+    /// The token that writes the Nix binary cache.
+    Cachix,
 }
 
 impl CiScope {
@@ -71,6 +73,7 @@ impl CiScope {
         match self {
             CiScope::Cache => "cache",
             CiScope::Botswain => "botswain",
+            CiScope::Cachix => "cachix",
         }
     }
 }

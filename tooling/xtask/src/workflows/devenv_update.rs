@@ -70,6 +70,7 @@ pub fn workflow(context: &WorkflowContext) -> Workflow {
         // devenv provides us with secretspec already.
         .add_step(actions::setup_nix(&["devenv"]))
         .add_step(steps::devenv_update())
+        .add_step(steps::upload_lock())
         // Through the shell: `secretspec` and `op` are both devenv's here, and
         // nothing installs them any other way.
         .add_step(steps::botswain_credentials(Tools::Devenv))
@@ -89,5 +90,35 @@ pub fn workflow(context: &WorkflowContext) -> Workflow {
         // Queued rather than cancelled — a run killed between the push and the
         // pull request leaves the branch stranded.
         .concurrency(helpers::serialize("devenv-update"))
-        .add_job("devenv-update", update)
+        .add_job(UPDATE_JOB, update)
+        .add_job("prebake-linux", prebake("Linux", runners::LINUX))
+        .add_job("prebake-macos", prebake("macOS", runners::MACOS))
 }
+
+const UPDATE_JOB: &str = "devenv-update";
+
+/// What the prebake builds: the shell's derivations no public cache carries.
+/// `mbx` is built from its own flake with the overrides in `devenv.nix`, so
+/// every lock move changes its store path.
+const PREBAKED: &[&str] = &["waypoints.mise.tools.mbx.package"];
+
+/// Builds [`PREBAKED`] for one runner's system from the updated lock and pushes
+/// it to the dev binary cache, so the first shell entered after the update
+/// substitutes instead of compiling.
+fn prebake(system: &str, runner: runners::Runner) -> Job {
+    Job::new(format!("prebake the devenv closure for {system}"))
+        .permissions(Permissions::default().contents(Level::Read))
+        // The cachix token is resolved from the vault, whose credential comes
+        // from the automation environment.
+        .environment(GhEnvironment::from(Environment::Ci))
+        .runs_on(runner)
+        .add_needs(UPDATE_JOB)
+        .add_step(steps::checkout())
+        .add_step(actions::setup_nix(&["devenv"]))
+        // after the setup, which installs devenv without entering the shell.
+        .add_step(steps::download_lock())
+        .add_step(steps::prebake(DEV_CACHE, PREBAKED))
+}
+
+/// The binary cache `devenv.nix` pulls from and the prebake writes to.
+const DEV_CACHE: &str = "waypoints-dev";
