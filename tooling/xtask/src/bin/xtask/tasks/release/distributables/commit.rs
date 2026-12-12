@@ -59,7 +59,7 @@ pub fn run(args: Options) -> Result<()> {
         return Ok(());
     }
 
-    let client = store::create_r2_client(channel, args.ttl_seconds)?;
+    let client = store::create_r2_client(store::Grant::Channel(channel), args.ttl_seconds)?;
     let key = store::manifest_key(channel);
 
     let runtime = tokio::runtime::Builder::new_multi_thread()

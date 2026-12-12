@@ -14,7 +14,7 @@ they ship the app, not describe it.
 | --------------------- | ------------------------------------------------------ |
 | `Appfile`, `Fastfile` | the lanes, and the App Store privacy answers           |
 | `lib/lib.typ`         | facade; re-exports `lib/` so a locale has one import   |
-| `lib/palette.typ`     | colours and font families, all from typewind           |
+| `lib/palette.typ`     | colors and font families, all from typewind            |
 | `lib/logo.typ`        | the logo painter                                       |
 | `lib/parts.typ`       | chips, rows, callouts — every size in `em`             |
 | `lib/screen.typ`      | `brand-page`, `slab`, `device`, `screen`               |
@@ -22,9 +22,9 @@ they ship the app, not describe it.
 | `lib/devices.typ`     | each frame's image, screen rect, radius and scale      |
 | `lib/sheet.typ`       | the `<locale>.html` contact sheet and its CSS          |
 | `logo/{md,xs}.svg`    | the bare logo, quadrant ids painted at render time     |
-| `res/`                | device frames — in the tree, never in history          |
+| `res/`                | device frames — fetched from the store, not in history |
 | `flows/<screen>.yaml` | one Maestro flow per captured screen                   |
-| `captures/`           | generated — `xfastlane capture`'s PNGs, by hand only   |
+| `captures/`           | `xfastlane capture`'s PNGs — fetched from the store    |
 | `<locale>.typ`        | that locale's screens and fixed slots                  |
 | `<locale>.toml`       | listing copy, every store in one file                  |
 | `metadata/`           | generated — supply's tree, and deliver's `.txt`        |
@@ -208,7 +208,7 @@ optional `todo`, and the `body`. A `for` loop emits the documents and
 rendered without appearing on the sheet.
 
 Open `<locale>.html` (`en-US.html` today) to review a build: every asset linked
-and previewed on a chequerboard, with its store requirement beside it. It sits
+and previewed on a checkerboard, with its store requirement beside it. It sits
 at the output root so its `<img src>` paths resolve against the same tree the
 stores read, and is named for its locale so one locale's sheet never replaces
 another's.
@@ -216,19 +216,29 @@ another's.
 ## Capture
 
 Captured screens are minted by hand; nothing in CI calls it, and whether the
-PNGs are ever committed is undecided — `**/*.png` ignores them meanwhile.
+PNGs are ever committed is undecided — `**/*.png` ignores them meanwhile. They
+live in the releases bucket under `assets/captures/`, laid out as `captures/`
+is, and every release run fetches them with the frames, so a capture shows
+whatever was uploaded last. Mint from the build the next release ships, and
+send a re-minted capture up over the old one with `--replace`:
 
 ```bash
 xfastlane capture ios     [flavor] [locale] [--package Waypoints.app] [--device <udid>]
 xfastlane capture android [flavor] [locale] [--package app.apk]       [--device <serial>]
+just tauri::upload-assets --replace
 ```
 
-It writes the demo territory (`cargo xtask demo-territory`), installs a fresh
-build of the flavor, places the territory in the app's data directory before
-the app ever launches, then for each `flows/<screen>.yaml` opens the screen's
-link, runs the flow, and keeps `captures/<platform>/<locale>/<screen>.png`.
-`xfastlane build` frames them; a screen whose capture is missing fails the
-render by name.
+`--replace` overwrites every key it writes, frames included, so `res/` should
+hold only what the store already has; a frame whose geometry changed takes a
+new name instead (see "Device frames").
+
+`capture` writes the demo territory (`cargo xtask demo-territory`), installs a
+fresh build of the flavor, places the territory in the app's data directory
+before the app ever launches, then for each `flows/<screen>.yaml` opens the
+screen's link, runs the flow, and keeps
+`captures/<platform>/<locale>/<screen>.png`. `xfastlane build` frames them; a
+screen whose capture is missing fails the render by name, pointing at
+`cargo xtask release assets fetch`.
 
 **The territory is a returning user's app-data directory**, written on the host
 by the app's own code: `settings.json` (the territory registry),
@@ -298,42 +308,68 @@ devenv shell -P emulator -- avdmanager create avd -n pixel_10_pro \
 
 ## Device frames
 
-`res/` holds the frames the phone screenshots are composed into. They are in
-the tree and never in history: `**/*.png` ignores them, `res/.gitkeep` is the
-only tracked file, and whoever renders obtains the exports under their own
-plan.
+`res/` holds the frames the phone screenshots are composed into. None is in
+history: `**/*.png` ignores them, and `res/.gitkeep` and `res/alpha-key.nu` are
+the only tracked files. They live in the releases bucket under
+`assets/frames/`, laid out as `res/` is, where only John's vault and the
+`App Release` environment can read them. Every release run fetches the frames
+and the captures; to fetch them yourself, `cargo xtask release assets fetch`.
+
+| Path                                  | Holds                                        |
+| ------------------------------------- | -------------------------------------------- |
+| `res/<device>.png`                    | a keyed frame, as `lib/devices.typ` names it |
+| `res/exports/<device>/<colorway>.png` | an untouched export, one per colorway        |
+| `res/exports/backdrop.png`            | the screen fill the exports are rebuilt with |
+
+A fetch takes only the top level, which is exactly what the render reads. The
+exports stay in the store so a frame can be rebuilt from any machine.
 
 **Source.** Mockuuups Studio, straight-on template, one per device. The
-exports are licensed, not owned: the commercial licence (paid plan) permits
+exports are licensed, not owned: the commercial license (paid plan) permits
 editing them and incorporating them into marketing material, apps and online
 platforms with no attribution (§4.2, §4.3), and exports stay usable after the
 plan ends (§1.2, §6). It forbids redistributing a mockup standalone, modified
 or not (§5, §5.1) — which is what a committed PNG would be in any tree that
-could be published. The device makers' own rights in their hardware are
-separate from that licence and apply to any render from any vendor.
+could be published, and why the release's stage refuses anything under
+`res/`. The device makers' own rights in their hardware are separate from that
+license and apply to any render from any vendor.
 `https://mockuuups.studio/license/`, last updated 2025-04-24.
 
-**Export.** Mockuuups fills the screen with opaque black, so export with a
-white screen background and key the white out afterwards. Keep the export
-under `res/exports/<device>.png` and run `res/alpha-key.nu` on it:
+**Export.** Mockuuups fills the screen with opaque black, so export with
+`exports/backdrop.png`, a white fill, as the screen and key the white out
+afterwards. Keep each export at `res/exports/<device>/<colorway>.png` and key
+one into the frame with `res/alpha-key.nu`:
 
 ```bash
 cd src-tauri/fastlane/res
-./alpha-key.nu exports/apple-iphone-17-pro.png   # writes ./apple-iphone-17-pro.png
+./alpha-key.nu exports/<device>/<colorway>.png --out <device>.png
 ```
 
+**Adding a device** is an export per colorway, one keyed frame, a record in
+`lib/devices.typ` with the numbers the script prints, and then
+`just tauri::upload-assets`, which writes the new files and keeps every object
+the store already holds.
+
+**A frame's geometry is fixed for its name.** `lib/devices.typ` is in the tree
+and the image is not, so every tree a release can still build from reads the
+same stored image. A re-export whose size or screen rect differs takes a new
+device name and a new record; it never replaces the image an older record
+names.
+
 It keys in two passes, because the screen edge is anti-aliased against white:
-a flood fill from the screen's centre finds the pure-white interior (never key
-by colour — the bezel highlights are also pure white), then a white-matte
-removal on a 3px ring around it turns the grey edge pixels back into bezel
-colour at partial alpha instead of leaving a pale halo. Across the boundary
+a flood fill from the screen's center finds the pure-white interior (never key
+by color — the bezel highlights are also pure white), then a white-matte
+removal on a 3px ring around it turns the gray edge pixels back into bezel
+color at partial alpha instead of leaving a pale halo. Across the boundary
 alpha should ramp ≈0.97, 0.50, 0.03, 0. The script prints the screen rect and
-corner radius, which are what `lib/devices.typ` records.
+corner radius, which are what `lib/devices.typ` records. The radius is the
+largest whose rounded clip still covers the whole screen; a larger one shows
+backdrop in a corner.
 
 | device                | export    | screen rect          | radius | vs. native     |
 | --------------------- | --------- | -------------------- | ------ | -------------- |
-| `apple-iphone-17-pro` | 1317×2716 | 1202×2619 at 58,49   | 222 px | 1206×2622 — 1× |
-| `google-pixel-10-pro` | 2781×5854 | 2519×5615 at 121,120 | 338 px | 1280×2856 — 2× |
+| `apple-iphone-17-pro` | 1317×2716 | 1202×2619 at 58,49   | 178 px | 1206×2622 — 1× |
+| `google-pixel-10-pro` | 2781×5854 | 2519×5615 at 121,120 | 311 px | 1280×2856 — 2× |
 
 Composition layers the capture under the frame: clip the capture to the
 rounded screen rect, draw the frame over it, and the island or punch hole
@@ -343,18 +379,18 @@ occludes the capture as the hardware does.
 
 - **Gradients run SW→NE.** In Typst that is `angle: 315deg` — 0deg is W→E and
   angles wind clockwise, because y points down. Not 45deg.
-- **Colour comes from typewind**, never a literal hex. `lib.typ` binds
+- **Color comes from typewind**, never a literal hex. `lib.typ` binds
   `ink`/`paper`/`muted`/`edge`/`accent`; the contact sheet emits the same
   bindings as `oklch()` custom properties, so the page cannot drift from the
   PNGs.
 - **Ask for emoji by name**, via `emoji-font` from `lib.typ` —
-  `text(font: emoji-font)[📕]`. Two colour faces are on `TYPST_FONT_PATHS` and
+  `text(font: emoji-font)[📕]`. Two color faces are on `TYPST_FONT_PATHS` and
   an unqualified glyph picks one by discovery order. Twemoji is the default
   because it sits on the baseline at the surrounding size; Noto Color Emoji is
   CBDT bitmap and draws oversized and high.
 - **The logo is painted at render time.** `logo(variant: "md")` is the app
   icons' own painter (`/res/icon/lib.typ`), styling the exported SVG's quadrant
-  ids from `/res/palettes/stable.typ`. Do not commit a pre-coloured copy, and do
+  ids from `/res/palettes/stable.typ`. Do not commit a pre-colored copy, and do
   not read a palette's `background-inner`/`background-outer` as a radial: it is
   a flat fill plus an inner-shadow tint.
 

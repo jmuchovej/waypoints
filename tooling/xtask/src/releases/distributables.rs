@@ -19,16 +19,22 @@
 //! iOS also stages the [`APP_STORE_INFO`] its export wrote, beside the ipa:
 //! TestFlight needs it there to upload off macOS, but it is upload metadata,
 //! never a store object.
+//!
+//! The store listing `xfastlane prepare` rendered is staged too, as the one
+//! subdirectory, `listing/`, and stored beneath [`listing_prefix`] at its
+//! path under the fastlane directory. Only the PNGs under `metadata/` and
+//! the top-level `<locale>.html` sheets may sit there: the frames and
+//! captures the render reads are never a release's to publish.
 
 use crate::{
     Channel, Platform, PublishedTarget,
-    constants::{APP_STORE_INFO, STAGE_DIR},
+    constants::{APP_STORE_INFO, FASTLANE_DIR, STAGE_DIR},
     releases::version::Version,
 };
 use anyhow::{Context as _, Result, bail};
 use std::{
     collections::BTreeMap,
-    path::{Path, PathBuf},
+    path::{Component, Path, PathBuf},
 };
 
 /// Where `xcodebuild -exportArchive` writes it: beside the ipa.
@@ -79,6 +85,86 @@ pub fn published_keys(channel: Channel, tag: &str) -> Result<BTreeMap<String, St
                 .collect::<Vec<_>>()
         })
         .collect())
+}
+
+/// The stage's one subdirectory, and the key segment its files sit under.
+pub const LISTING: &str = "listing";
+
+/// `{channel}/{series}/listing/{tag}/`: where `tag`'s store listing is kept.
+pub fn listing_prefix(channel: Channel, tag: &str) -> Result<String> {
+    let series = tag.parse::<Version>()?.series();
+    Ok(format!(
+        "{channel}/{series}/{LISTING}/{tag}/",
+        channel = channel.flavor()
+    ))
+}
+
+/// Whether `path`, relative to the listing's root, belongs to the listing:
+/// a PNG under `metadata/`, or a top-level contact sheet.
+fn is_listing_file(path: &str) -> bool {
+    (path.starts_with("metadata/") && path.ends_with(".png"))
+        || (!path.contains('/') && path.ends_with(".html"))
+}
+
+/// Copies the listing rendered under the fastlane directory at `root` into
+/// the stage's `listing/`, returning the paths written. Reads nothing under
+/// `res/` or `captures/`.
+pub fn stage_listing(root: &Path) -> Result<Vec<PathBuf>> {
+    let fastlane = root.join(FASTLANE_DIR);
+    let mut sources = matching(&fastlane, "metadata/**/*.png")?;
+    sources.extend(matching(&fastlane, "*.html")?);
+    if sources.is_empty() {
+        bail!(
+            "no listing rendered under {}: run `xfastlane prepare` first",
+            fastlane.display()
+        );
+    }
+
+    let staged = root.join(STAGE_DIR).join(LISTING);
+    let mut written = Vec::new();
+    for (source, relative) in sources {
+        let destination = staged.join(&relative);
+        let parent = destination.parent().expect("a staged file has a parent");
+        std::fs::create_dir_all(parent)
+            .with_context(|| format!("creating {}", parent.display()))?;
+        std::fs::copy(&source, &destination).with_context(|| {
+            format!("copying {} to {}", source.display(), destination.display())
+        })?;
+        written.push(destination);
+    }
+    written.sort();
+    Ok(written)
+}
+
+/// Every file under `dir` matching `pattern`, with its path relative to
+/// `dir`, `/`-separated, in that path's order.
+pub(crate) fn matching(dir: &Path, pattern: &str) -> Result<Vec<(PathBuf, String)>> {
+    let full = format!(
+        "{}/{pattern}",
+        glob::Pattern::escape(&dir.to_string_lossy())
+    );
+    // What glob yields has lost a leading `./`.
+    let base = dir
+        .components()
+        .filter(|part| *part != Component::CurDir)
+        .collect::<PathBuf>();
+    let mut files = Vec::new();
+    for path in glob::glob(&full).with_context(|| format!("`{full}` is not a valid glob"))? {
+        let path = path.with_context(|| format!("walking {}", dir.display()))?;
+        if !path.is_file() {
+            continue;
+        }
+        let relative = path
+            .strip_prefix(&base)
+            .expect("a glob under a directory yields paths under it")
+            .components()
+            .map(|part| part.as_os_str().to_string_lossy())
+            .collect::<Vec<_>>()
+            .join("/");
+        files.push((path, relative));
+    }
+    files.sort_by(|a, b| a.1.cmp(&b.1));
+    Ok(files)
 }
 
 /// Pairs each of `platform`'s published and updater artifacts under `root`
@@ -140,12 +226,16 @@ pub fn stage(platform: Platform, tag: &str, root: &Path) -> Result<Vec<PathBuf>>
         .collect())
 }
 
-/// Every file in the flat directory `dir`, paired with the key it is stored
-/// at; [`APP_STORE_INFO`] is skipped. Refuses a subdirectory, a file not
-/// named for `tag` with an extension one of `channel`'s required targets
-/// publishes, and an empty directory.
+/// Every file in the staged directory `dir`, paired with the key it is
+/// stored at: the flat artifacts, then the listing beneath `listing/`;
+/// [`APP_STORE_INFO`] is skipped. Refuses any other subdirectory, a flat
+/// file not named for `tag` with an extension one of `channel`'s required
+/// targets publishes, a listing file that is neither a PNG under
+/// `metadata/` nor a top-level sheet, a stage with no artifacts, and one
+/// with no listing.
 pub fn staged_files(dir: &Path, channel: Channel, tag: &str) -> Result<Vec<(PathBuf, String)>> {
     let keys = published_keys(channel, tag)?;
+    let listing = dir.join(LISTING);
 
     let mut entries = std::fs::read_dir(dir)
         .with_context(|| format!("reading {}", dir.display()))?
@@ -156,6 +246,9 @@ pub fn staged_files(dir: &Path, channel: Channel, tag: &str) -> Result<Vec<(Path
 
     let mut files = Vec::new();
     for path in entries {
+        if path == listing && path.is_dir() {
+            continue;
+        }
         let name = path.file_name().and_then(|name| name.to_str());
         if path.is_dir() || name.is_none() {
             bail!("{} is not a staged file", path.display());
@@ -172,6 +265,25 @@ pub fn staged_files(dir: &Path, channel: Channel, tag: &str) -> Result<Vec<(Path
 
     if files.is_empty() {
         bail!("nothing staged in {}", dir.display());
+    }
+
+    let listed = if listing.is_dir() {
+        matching(&listing, "**/*")?
+    } else {
+        Vec::new()
+    };
+    if listed.is_empty() {
+        bail!(
+            "{} holds no listing; stage one with `release distributables rename --listing`",
+            dir.display()
+        );
+    }
+    let prefix = listing_prefix(channel, tag)?;
+    for (path, relative) in listed {
+        if !is_listing_file(&relative) {
+            bail!("{} is not a listing file", path.display());
+        }
+        files.push((path, format!("{prefix}{relative}")));
     }
     Ok(files)
 }
@@ -236,6 +348,24 @@ mod tests {
             }
             if platform.is_ios() {
                 self.build(APP_STORE_INFO_GLOB);
+            }
+        }
+
+        /// A fastlane directory after `xfastlane prepare`: the inputs it
+        /// read, the listing it rendered, and the copy beside it.
+        fn render_listing(&self) {
+            for path in [
+                "res/apple-iphone-17-pro.png",
+                "res/exports/backdrop.png",
+                "captures/ios/en-US/library.png",
+                "metadata/android/en-US/full_description.txt",
+                "metadata/android/en-US/images/icon.png",
+                "metadata/android/en-US/images/phoneScreenshots/01-overview.png",
+                "metadata/ios/screenshots/en-US/01-overview.png",
+                "en-US.html",
+                "en-US.toml",
+            ] {
+                self.touch(&format!("{FASTLANE_DIR}/{path}"));
             }
         }
 
@@ -452,8 +582,8 @@ mod tests {
         assert!(error.to_string().contains("AppStoreInfo.plist"), "{error}");
     }
 
-    /// Every platform's stage merges into one flat directory that is
-    /// exactly what `release distributables upload --from` accepts.
+    /// Every platform's stage, and the listing's, merge into one directory
+    /// that is exactly what `release distributables upload --from` accepts.
     #[test]
     fn the_merged_stage_uploads_as_staged() {
         let tree = Scratch::new();
@@ -461,15 +591,19 @@ mod tests {
             tree.build_platform(platform);
             stage(platform, "v0.1.1", &tree.0).unwrap();
         }
+        tree.render_listing();
+        let listing = stage_listing(&tree.0).unwrap();
+
         let staged = staged_files(&tree.0.join(STAGE_DIR), Channel::Stable, "v0.1.1").unwrap();
         let count = Platform::iter()
             .map(|p| p.published_target().extensions.len() + p.updater_extensions().len())
             .sum::<usize>();
-        assert_eq!(staged.len(), count);
+        assert_eq!(staged.len(), count + listing.len());
     }
 
     /// Each extension belongs to one platform, so a flat name files itself;
-    /// the App Store description beside the ipa is skipped.
+    /// the App Store description beside the ipa is skipped, and the
+    /// listing follows under its own prefix.
     #[test]
     fn a_staged_file_is_filed_by_its_extension() {
         let staged = Scratch::new();
@@ -477,6 +611,8 @@ mod tests {
         staged.touch("waypoints-v0.1.1.app.tar.gz.sig");
         staged.touch("waypoints-v0.1.1.aab");
         staged.touch(APP_STORE_INFO);
+        staged.touch("listing/metadata/ios/screenshots/en-US/01-overview.png");
+        staged.touch("listing/en-US.html");
 
         let keys = staged_files(&staged.0, Channel::Stable, "v0.1.1")
             .unwrap()
@@ -489,8 +625,112 @@ mod tests {
                 "stable/v0.1.x/android/arm64/waypoints-v0.1.1.aab",
                 "stable/v0.1.x/macos/arm64/waypoints-v0.1.1.app.tar.gz.sig",
                 "stable/v0.1.x/macos/arm64/waypoints-v0.1.1.dmg",
+                "stable/v0.1.x/listing/v0.1.1/en-US.html",
+                "stable/v0.1.x/listing/v0.1.1/metadata/ios/screenshots/en-US/01-overview.png",
             ]
         );
+    }
+
+    /// The stage takes what the render wrote for the stores, and nothing
+    /// it read: no frame, capture, or copy.
+    #[test]
+    fn the_listing_stage_takes_only_the_rendered_images_and_sheets() {
+        let tree = Scratch::new();
+        tree.render_listing();
+        let staged = stage_listing(&tree.0).unwrap();
+        assert_eq!(
+            tree.relative(staged),
+            [
+                "release/listing/en-US.html",
+                "release/listing/metadata/android/en-US/images/icon.png",
+                "release/listing/metadata/android/en-US/images/phoneScreenshots/01-overview.png",
+                "release/listing/metadata/ios/screenshots/en-US/01-overview.png",
+            ]
+        );
+    }
+
+    #[test]
+    fn an_unrendered_listing_fails_the_stage() {
+        let tree = Scratch::new();
+        tree.touch(&format!("{FASTLANE_DIR}/res/apple-iphone-17-pro.png"));
+        let error = stage_listing(&tree.0).unwrap_err();
+        assert!(error.to_string().contains("xfastlane prepare"), "{error}");
+    }
+
+    /// The commands walk from `.`, a prefix glob drops from what it yields.
+    #[test]
+    fn a_walk_from_the_working_directory_keeps_its_relative_paths() {
+        let found = matching(Path::new("./src/releases"), "distributables.rs").unwrap();
+        let relative = found.into_iter().map(|(_, r)| r).collect::<Vec<_>>();
+        assert_eq!(relative, ["distributables.rs"]);
+    }
+
+    /// A listing sits beneath its release's own prefix, deeper than any
+    /// artifact, and is never one of the keys a release publishes.
+    #[test]
+    fn the_listing_is_kept_under_its_release_s_prefix() {
+        let tag = "v0.1.0-pre.2";
+        let prefix = listing_prefix(Channel::Preview, tag).unwrap();
+        assert_eq!(prefix, "preview/v0.1.x/listing/v0.1.0-pre.2/");
+        for key in published_keys(Channel::Preview, tag).unwrap().into_values() {
+            assert!(!key.starts_with(&prefix), "{key}");
+        }
+    }
+
+    /// The structural guard on what leaves the runner: a frame or capture
+    /// staged by hand is refused by name, as is the listing's copy.
+    #[test]
+    fn a_hand_staged_input_is_refused_by_name() {
+        for foreign in [
+            "listing/res/x.png",
+            "listing/captures/ios/en-US/library.png",
+            "listing/metadata/android/en-US/full_description.txt",
+        ] {
+            let staged = Scratch::new();
+            staged.touch("waypoints-v0.1.1.dmg");
+            staged.touch("listing/en-US.html");
+            staged.touch(foreign);
+            let error = staged_files(&staged.0, Channel::Stable, "v0.1.1").unwrap_err();
+            assert!(
+                error
+                    .to_string()
+                    .contains(&format!("{foreign} is not a listing file")),
+                "{foreign}: {error}"
+            );
+        }
+    }
+
+    /// Every release ships its listing.
+    #[test]
+    fn a_stage_without_its_listing_is_refused() {
+        let staged = Scratch::new();
+        staged.touch("waypoints-v0.1.1.dmg");
+        let error = staged_files(&staged.0, Channel::Stable, "v0.1.1").unwrap_err();
+        assert!(error.to_string().contains("holds no listing"), "{error}");
+    }
+
+    /// The manifest hashes the artifacts it derives by name, so a listing
+    /// beside them changes nothing it advertises.
+    #[test]
+    fn the_manifest_never_names_the_listing() {
+        use crate::releases::manifest::{Manifest, fixture};
+
+        let tag = "v0.1.1";
+        let version = tag.parse::<Version>().unwrap();
+        let staged = Scratch::new();
+        fixture::stage(&staged.0, Channel::Stable, tag);
+        let without = Manifest::build(Channel::Stable, &version, &staged.0)
+            .unwrap()
+            .render()
+            .unwrap();
+
+        staged.touch("listing/en-US.html");
+        staged.touch("listing/metadata/ios/screenshots/en-US/01-overview.png");
+        let with = Manifest::build(Channel::Stable, &version, &staged.0)
+            .unwrap()
+            .render()
+            .unwrap();
+        assert_eq!(with, without);
     }
 
     #[test]

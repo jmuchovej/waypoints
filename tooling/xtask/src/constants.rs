@@ -121,6 +121,9 @@ pub const STAGE_DIR: &str = "release";
 /// Upload metadata the iOS build stages beside its ipa: TestFlight reads it
 /// off macOS, and it never becomes a store object.
 pub const APP_STORE_INFO: &str = "AppStoreInfo.plist";
+/// The store listing's root: its inputs under `res/` and `captures/`, and
+/// what `xfastlane prepare` renders from them.
+pub const FASTLANE_DIR: &str = "src-tauri/fastlane";
 
 // Scratch.
 
