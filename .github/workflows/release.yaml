@@ -321,6 +321,7 @@ jobs:
   record:
     needs:
       - publish
+      - build
       - guard
     if: needs.guard.outputs.dry_run != 'true'
     name: Record the release

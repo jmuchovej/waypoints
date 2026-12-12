@@ -649,9 +649,10 @@ pub fn record(run: &ReleaseRun, context: &WorkflowContext) -> NamedJob {
         .add_step(app_token)
         .add_step(pull_request)
         .add_step(auto_merge)
-        // Waits on the publication it records, and on the guard whose flag
-        // it reads.
+        // Waits on the publication it records, the builder whose tag it
+        // reads, and the guard whose flag it reads.
         .add_needs(PUBLISH_JOB.to_owned())
+        .add_needs(run.build.clone())
         .add_needs(run.guard.clone());
 
     NamedJob::new("record", job)
