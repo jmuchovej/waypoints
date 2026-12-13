@@ -33,7 +33,7 @@
 
 # the database backbone of Waypoints.
 [group.bedrock]
-  version  = "0.1.1"
+  version  = "0.1.2"
   members  = [ "crates/bedrock", "crates/bedrock-core", "crates/bedrock-derive" ]
   tag      = "bedrock-v{version}"
   fixtures = "covenant/fixtures/bedrock/"

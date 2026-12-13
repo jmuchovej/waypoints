@@ -3,7 +3,7 @@
 
 [package]
   name               = "bedrock-core"
-  version            = "0.1.1"
+  version            = "0.1.2"
   edition.workspace  = true
   description        = """
 Bedrock's core schema vocabulary.
