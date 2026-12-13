@@ -5,6 +5,7 @@ use crate::attr;
 use heck::ToSnakeCase;
 use proc_macro2::TokenStream;
 use quote::quote;
+use syn::ext::IdentExt as _;
 use syn::{Data, DataStruct, DeriveInput, Field, Fields, Ident, Type};
 
 struct FieldInfo<'a> {
@@ -283,7 +284,7 @@ fn field_name(field: &Field, ident: &Ident, rename_all: Option<&str>) -> syn::Re
     if let Some(rename) = attr::serde_rename(&field.attrs)? {
         return Ok(rename);
     }
-    let base = ident.to_string();
+    let base = ident.unraw().to_string();
     Ok(match rename_all {
         Some(rule) => attr::apply_rename_all(&base, rule),
         None => base,

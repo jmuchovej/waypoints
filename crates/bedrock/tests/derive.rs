@@ -129,3 +129,56 @@ fn from_row_rejects_wrong_column_count() {
         }
     ));
 }
+
+// serde names `r#type` "type", before any rename rule applies.
+#[derive(Debug, Clone, PartialEq, Serialize, Collection)]
+struct Tagged {
+    #[bedrock(id)]
+    id: i64,
+    r#type: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Collection)]
+#[serde(rename_all = "camelCase")]
+struct CamelTagged {
+    #[bedrock(id)]
+    id: i64,
+    r#type: String,
+    raw_note: String,
+}
+
+fn serde_names(value: &impl Serialize) -> Vec<String> {
+    let mut names: Vec<_> = serde_json::to_value(value)
+        .unwrap()
+        .as_object()
+        .unwrap()
+        .keys()
+        .cloned()
+        .collect();
+    names.sort_unstable();
+    names
+}
+
+#[test]
+fn a_raw_identifier_field_is_named_as_serde_names_it() {
+    let tagged = Tagged {
+        id: 1,
+        r#type: "a".into(),
+    };
+    let spec = Tagged::spec();
+    let mut columns: Vec<_> = spec.columns().map(|f| f.name.clone()).collect();
+    columns.sort_unstable();
+    assert_eq!(columns, ["id", "type"]);
+    assert_eq!(columns, serde_names(&tagged));
+
+    let camel = CamelTagged {
+        id: 1,
+        r#type: "a".into(),
+        raw_note: "n".into(),
+    };
+    let spec = CamelTagged::spec();
+    let mut columns: Vec<_> = spec.columns().map(|f| f.name.clone()).collect();
+    columns.sort_unstable();
+    assert_eq!(columns, ["id", "rawNote", "type"]);
+    assert_eq!(columns, serde_names(&camel));
+}
