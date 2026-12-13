@@ -1,11 +1,24 @@
-Device frames live here: in the tree, out of history.
+Device frames: fetched into the tree, never in history.
 
-`*.png` is ignored by `../.gitignore`, so this file is the only thing committed.
-Each frame is a straight-on Mockuuups Studio export of the real device with its
-screen keyed to transparent by `alpha-key.nu`, which also prints the screen
-rect and radius for `lib/devices.typ`. "Device frames" in `../AGENTS.md` has
-the export settings and the licence terms that keep them untracked.
-`exports/` holds the un-keyed originals.
+`*.png` is ignored by `../.gitignore`, so this file and `alpha-key.nu` are the
+only things committed. The frames live in the releases bucket under
+`assets/frames/`, laid out as this directory is, and every release run fetches
+the ones the render reads. To fetch them yourself:
+
+  cargo xtask release assets fetch
+
+  <device>.png                      a keyed frame, as `lib/devices.typ` names it
+  exports/<device>/<colorway>.png   an untouched Mockuuups Studio export
+  exports/backdrop.png              the screen fill the exports are rebuilt with
+
+A frame is an export with its screen keyed to transparent, from this directory:
+
+  ./alpha-key.nu exports/<device>/<colorway>.png --out <device>.png
+
+which also prints the screen rect and radius `lib/devices.typ` records. Adding
+a device ends with `just tauri::upload-assets`. "Device frames" in
+`../AGENTS.md` has the export settings, the license terms, and why a frame
+whose geometry changes takes a new name.
 
 Expected by `lib/devices.typ`:
 

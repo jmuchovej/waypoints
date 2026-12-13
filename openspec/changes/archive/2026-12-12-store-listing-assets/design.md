@@ -22,8 +22,8 @@ A run reaches the publish job only when every required target recorded completio
 
 `lib/devices.typ` records two frames:
 
-- `/fastlane/res/apple-iphone-17-pro.png`: 1317×2716, screen 1202×2619 at 58,49, radius 222, scale 1
-- `/fastlane/res/google-pixel-10-pro.png`: 2781×5854, screen 2519×5615 at 121,120, radius 338, scale 2
+- `/fastlane/res/apple-iphone-17-pro.png`: 1317×2716, screen 1202×2619 at 58,49, radius 178, scale 1
+- `/fastlane/res/google-pixel-10-pro.png`: 2781×5854, screen 2519×5615 at 121,120, radius 311, scale 2
 
 `en-US.typ`'s `local-first` screen names `capture: "library"`. `lib/surfaces.typ` resolves that to `/fastlane/captures/{android,ios}/en-US/library.png`. Captures are minted by hand with `xfastlane capture`, ignored by `**/*.png`, and present nowhere: neither in this worktree nor in John's default checkout, which has no `captures/` directory at all. Fetching frames alone would move the failure from the frame to the capture.
 
@@ -128,7 +128,7 @@ The cost is drift. A series' run renders whatever capture was uploaded last, whi
 - **Reading the frame names from `lib/devices.typ`.** That is a second parser of a Typst record. `typst eval` could make it tolerable, so it is kept as the fallback if R2 refuses a list under a scoped credential (Risks).
 - **An Actions cache of the frames.** That is a second copy outside the vault's control, readable by any workflow in the repository, and it would outlive the bucket's own state.
 
-**Gate** — generator tests show the fetch precedes `prepare-listing`, has no `if`, and is the only step between `download-staged` and `upload-to-store` that carries `OP_SERVICE_ACCOUNT_TOKEN`. The full dry run on `main` shows the fetch's key list in its log.
+**Gate** — generator tests show the fetch precedes `prepare-listing`, has no `if`, and is the only step between `download-staged` and `upload-to-store` that carries `OP_SERVICE_ACCOUNT_TOKEN`. The full dry run on the change's branch shows the fetch's key list in its log.
 
 ### D4 (2026-12-09): One derivation, three grants, resolved in-process
 
@@ -307,10 +307,11 @@ What leaves the runner is the composed listing: a frame with a capture and the b
 
 ## Migration Plan
 
-1. Land the change on `main` through a pull request: library, commands, recipe, generator, regenerated workflows, Typst hints, and docs. `main`'s nightly is unaffected until its next run renders. That run needs step 2 first, and fails at the fetch, before any write, if step 2 has not happened.
+1. Open the change's pull request against `main`, without auto-merge: library, commands, recipe, generator, regenerated workflows, Typst hints, and docs. The remaining steps and the archive ride on it, so the change and its archive merge together.
 2. John moves `res/backdrop.png` to `res/exports/backdrop.png` in his default checkout and uploads the frames and exports with `just tauri::upload-assets`. He then mints `library` on iOS and Android from a preview build of `v0.1.x` and uploads it the same way.
-3. A full dry run on `main` produces `dry-run-nightly` with the listing.
-4. The landed commits are cherry-picked to `v0.1.x` through a pull request, and the workflows are regenerated there.
+3. A full dry run, dispatched on the pull request's branch, produces `dry-run-nightly` with the listing.
+4. The change's commits are cherry-picked from that branch to `v0.1.x` through a pull request, and the workflows are regenerated there. If the change's pull request changes afterwards, the series takes the difference by another cherry-pick.
 5. The next real preview publishes its listing beside its builds.
+6. The change is archived on its pull request, which then merges to `main`. Step 2 precedes the merge, so `main`'s first nightly after it finds its inputs rather than failing at the fetch.
 
 **Rollback.** Revert on both branches. Objects under `assets/` are inert to everything else, and listing objects already under a channel prefix are unreferenced and retained like any other object.

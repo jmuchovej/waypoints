@@ -18,7 +18,7 @@ The frames are not the only gap. The `local-first` screen composes a capture (`c
   - On a dry run, `release distributables upload --dry-run --into` puts the staged listing, and every key the upload would write, in the run's artifact.
   - No manifest names the listing, and the website never serves it.
 - **The render names where to get a missing input.** The absent-frame and absent-capture hints in `lib/screen.typ` name the fetch command. `res/.gitkeep` and `src-tauri/fastlane/AGENTS.md` say where frames and captures live, and give the export layout really in use: `exports/<device>/<colorway>.png`, keyed with `alpha-key.nu --out`, beside `exports/backdrop.png`.
-- **The series gets it before its next preview.** The release runs from the tagged tree, so the change lands on `main` and is cherry-picked to `v0.1.x` through a pull request.
+- **The series gets it before its next preview.** The release runs from the tagged tree, so the change is cherry-picked to `v0.1.x` through a pull request from its open pull request on `main`, which merges once the change is archived.
 
 ## Capabilities
 
@@ -59,7 +59,7 @@ None.
 - **Workflow generator:** `workflows/_steps.rs` gains the fetch, the listing's stage, and the dry upload, which `workflows/_jobs.rs` places in `publish`. `workflows.rs`'s credential audit learns `release assets fetch`. `.github/workflows/release.yaml` is regenerated.
 - **Render and docs:** the hints in `src-tauri/fastlane/lib/screen.typ`; `lib/devices.typ`'s comment, `res/.gitkeep`, and `src-tauri/fastlane/AGENTS.md`; and an `upload-assets` recipe in `src-tauri/justfile`.
 - **Store:** objects under `assets/frames/` and `assets/captures/`, uploaded by John, and per-release objects under `{channel}/{series}/listing/`. No Tofu change: no domain, token, or lifecycle rule is added.
-- **Branches:** `main`, then `v0.1.x` by cherry-pick pull request.
+- **Branches:** `v0.1.x` by cherry-pick pull request while the change's pull request on `main` stays open, then `main` when it merges with the archive.
 
 ## Non-goals
 
