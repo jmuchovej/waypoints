@@ -543,7 +543,9 @@ pub fn publish(run: &ReleaseRun) -> NamedJob {
         .add_step(steps::sccache_stats(Tools::Devenv))
         .add_step(steps::cache_save(&registry, Tools::Devenv))
         .add_step(steps::download_staged(&channel))
+        .add_step(steps::with_sccache(steps::fetch_assets()))
         .add_step(steps::prepare_listing(&flavor))
+        .add_step(steps::with_sccache(steps::stage_listing()))
         .add_step(steps::with_sccache(steps::upload_to_store(tag, dry_run)))
         .add_step(steps::publish_release(tag, dry_run))
         .add_step(mark)
@@ -554,6 +556,7 @@ pub fn publish(run: &ReleaseRun) -> NamedJob {
         // running it again.
         .add_step(steps::with_sccache(steps::write_manifest(tag, dry_run)))
         // A dry run's counterparts, after the writes they stand in for.
+        .add_step(steps::with_sccache(steps::dry_upload(tag, dry_run)))
         .add_step(steps::dry_notes(tag, dry_run))
         .add_step(steps::with_sccache(steps::dry_manifest(tag, dry_run)))
         .add_step(steps::with_sccache(steps::dry_index(tag, dry_run)))
@@ -1089,8 +1092,22 @@ mod tests {
     ];
 
     /// What a dry run renders instead, in order, ending in the one upload.
-    const DRY_COUNTERPARTS: [&str; 4] =
-        ["dry-notes", "dry-manifest", "dry-index", "upload-dry-run"];
+    const DRY_COUNTERPARTS: [&str; 5] = [
+        "dry-upload",
+        "dry-notes",
+        "dry-manifest",
+        "dry-index",
+        "upload-dry-run",
+    ];
+
+    /// What every run does before any write: the staged builds, the listing's
+    /// inputs, its render, and its stage.
+    const PREPARATION: [&str; 4] = [
+        "download-staged",
+        "fetch-assets",
+        "prepare-listing",
+        "stage-listing",
+    ];
 
     /// Ordered by retractability: everything that only touches the runner,
     /// then the store, the record, the mark, the submissions, and the
@@ -1099,7 +1116,7 @@ mod tests {
     /// own job, which needs this one.
     #[test]
     fn the_publish_steps_run_in_order_of_retractability() {
-        let order: Vec<&str> = ["download-staged", "prepare-listing"]
+        let order: Vec<&str> = PREPARATION
             .into_iter()
             .chain(REAL_WRITES)
             .chain(DRY_COUNTERPARTS)
@@ -1212,7 +1229,7 @@ mod tests {
     #[test]
     fn a_dry_run_leaves_one_artifact() {
         let steps = publish_steps();
-        for id in ["dry-notes", "dry-manifest", "dry-index"] {
+        for id in ["dry-upload", "dry-notes", "dry-manifest", "dry-index"] {
             let run = step(&steps, id)["run"].as_str().unwrap();
             assert!(run.contains(steps::DRY_RUN_DIR), "{id}: {run}");
         }
@@ -1280,13 +1297,13 @@ mod tests {
         let github = |id: &str| step(&steps, id)["env"].get("GH_TOKEN").is_some();
         let run = |id: &str| step(&steps, id)["run"].as_str().unwrap().to_owned();
 
-        for id in ["prepare-listing", "mark-submitted"] {
+        for id in ["prepare-listing", "stage-listing", "mark-submitted"] {
             assert!(!vault(id) && !github(id), "{id} resolves nothing");
         }
         for id in DRY_COUNTERPARTS {
             assert!(!vault(id) && !github(id), "{id} resolves nothing");
         }
-        for id in ["upload-to-store", "write-manifest"] {
+        for id in ["fetch-assets", "upload-to-store", "write-manifest"] {
             assert!(vault(id) && !github(id), "{id}");
             assert!(
                 !run(id).contains("--scope"),
@@ -1303,6 +1320,30 @@ mod tests {
             assert!(run(id).contains(&format!("--scope {scope} ")), "{id}");
             assert!(!run(id).contains(&format!("--scope {other}")), "{id}");
         }
+    }
+
+    /// The fetch runs on every run, dry or real, and is the one step before
+    /// the store's upload that holds the vault token: the render and the
+    /// stage after it hold none.
+    #[test]
+    fn only_the_fetch_holds_the_vault_token_before_the_upload() {
+        let steps = publish_steps();
+        let fetch = step(&steps, "fetch-assets");
+        assert!(fetch.get("if").is_none(), "{fetch}");
+        assert!(
+            fetch["run"]
+                .as_str()
+                .unwrap()
+                .contains("cargo ci-task release assets fetch")
+        );
+
+        let ids = |id: &str| steps.iter().position(|step| step["id"] == id).unwrap();
+        let holding = steps[ids("download-staged")..ids("upload-to-store")]
+            .iter()
+            .filter(|step| step["env"].get("OP_SERVICE_ACCOUNT_TOKEN").is_some())
+            .map(|step| step["id"].as_str().unwrap())
+            .collect::<Vec<_>>();
+        assert_eq!(holding, ["fetch-assets"]);
     }
 
     /// fastlane's own variables — Transporter's and the staged package's —

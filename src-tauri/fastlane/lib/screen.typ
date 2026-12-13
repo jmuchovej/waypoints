@@ -41,8 +41,14 @@
 // to the frame's rounded screen and the frame drawn over it, so the island or
 // punch hole occludes the capture the way the hardware does.
 #let device(capture, profile, height) = {
-  let frame = require(profile.image, "export it into res/ as res/.gitkeep says")
-  let capture = require(capture, "mint it with `xfastlane capture`")
+  let frame = require(
+    profile.image,
+    "fetch it with `cargo xtask release assets fetch`, or export it as res/.gitkeep says",
+  )
+  let capture = require(
+    capture,
+    "fetch it with `cargo xtask release assets fetch`, or mint it with `xfastlane capture`",
+  )
   let px = height / profile.size.at(1)
   let screen = profile.screen
   box(width: profile.size.at(0) * px, height: height, {
