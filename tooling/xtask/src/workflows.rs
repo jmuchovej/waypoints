@@ -895,6 +895,53 @@ mod tests {
         }
     }
 
+    /// GitHub resolves `needs.<id>` to an empty string, not an error, for a
+    /// job the reader does not wait on. The record job read the builder's tag
+    /// that way and handed the task an empty one, which surfaced only on the
+    /// first real preview.
+    #[test]
+    fn every_job_needs_the_jobs_it_reads() {
+        let context = WorkflowContext::fixture();
+        for (name, workflow) in every_workflow(&context) {
+            assert_needs_what_it_reads(&name, &expanded(&name, &workflow));
+        }
+    }
+
+    fn assert_needs_what_it_reads(name: &str, value: &Value) {
+        for (job_name, job) in value["jobs"].as_object().into_iter().flatten() {
+            let needs: Vec<&str> = job["needs"]
+                .as_array()
+                .into_iter()
+                .flatten()
+                .filter_map(Value::as_str)
+                .collect();
+            let text = job.to_string();
+            for (at, prefix) in text.match_indices("needs.") {
+                let rest = &text[at + prefix.len()..];
+                let read = rest
+                    .split(|c: char| !(c.is_ascii_alphanumeric() || c == '-' || c == '_'))
+                    .next()
+                    .unwrap_or("");
+                assert!(
+                    needs.contains(&read),
+                    "{name}/{job_name}: reads needs.{read} without waiting on it"
+                );
+            }
+        }
+    }
+
+    #[test]
+    #[should_panic(expected = "reads needs.build without waiting on it")]
+    fn reading_a_job_not_waited_on_is_refused() {
+        assert_needs_what_it_reads(
+            "synthetic",
+            &json!({ "jobs": { "record": {
+                "needs": ["guard", "publish"],
+                "steps": [{ "env": { "TAG": "${{ needs.build.outputs.tag }}" } }]
+            }}}),
+        );
+    }
+
     /// The gate that flips a release public must count successful targets,
     /// never infer completeness from the absence of failure — see the
     /// design's "Completeness is counted, not inferred" decision. A skip

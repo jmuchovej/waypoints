@@ -207,8 +207,9 @@ mod tests {
 
     /// The jobs wait on what they read: the draft and the publication on the
     /// builder, the publication on the draft and the guard, the record on
-    /// the publication, and the withdrawal on everything the publication
-    /// waits on and the publication itself, for its point of no return.
+    /// the builder and the publication, and the withdrawal on everything the
+    /// publication waits on and the publication itself, for its point of no
+    /// return.
     #[test]
     fn the_jobs_wait_on_what_they_read() {
         let value = rendered();
@@ -235,7 +236,7 @@ mod tests {
         assert_eq!(publish, ["build", "create-release", "guard"]);
         let mut record = needs(&jobs["record"]);
         record.sort_unstable();
-        assert_eq!(record, ["guard", "publish"]);
+        assert_eq!(record, ["build", "guard", "publish"]);
         let mut withdraw = needs(&jobs["withdraw-release"]);
         withdraw.sort_unstable();
         assert_eq!(withdraw, ["build", "create-release", "guard", "publish"]);
