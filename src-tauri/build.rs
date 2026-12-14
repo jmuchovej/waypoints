@@ -160,6 +160,9 @@ fn main() {
         .or_else(|| git(["rev-parse", "--abbrev-ref", "HEAD"]))
         .unwrap_or_else(|| "unknown".into());
     let channel = env_var("WAYPOINTS_FLAVOR").unwrap_or_else(|| "development".into());
+    // The version the release was described as: the manifest's, which a
+    // nightly's tag extends with its date. Unstamped builds report the manifest's.
+    let version = env_var("WAYPOINTS_VERSION").unwrap_or_else(|| env!("CARGO_PKG_VERSION").into());
     let built_at = match env_var("WAYPOINTS_BUILD") {
         Some(_) => {
             let epoch = SystemTime::now()
@@ -175,6 +178,7 @@ fn main() {
 
     let groups = resolve_group_versions();
 
+    println!("cargo:rustc-env=WAYPOINTS_VERSION={version}");
     println!("cargo:rustc-env=WAYPOINTS_GIT_SHA={sha}");
     println!("cargo:rustc-env=WAYPOINTS_GIT_REF={ref}");
     println!("cargo:rustc-env=WAYPOINTS_CHANNEL={channel}");
@@ -182,6 +186,7 @@ fn main() {
     println!("cargo:rustc-env={}={groups}", group_versions::ENV);
 
     println!("cargo:rerun-if-changed=../../.git/HEAD");
+    println!("cargo:rerun-if-env-changed=WAYPOINTS_VERSION");
     println!("cargo:rerun-if-env-changed=GITHUB_SHA");
     println!("cargo:rerun-if-env-changed=GITHUB_REF_NAME");
     println!("cargo:rerun-if-env-changed=WAYPOINTS_FLAVOR");
