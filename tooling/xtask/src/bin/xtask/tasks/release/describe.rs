@@ -32,7 +32,7 @@ pub struct Description {
     pub version: String,
     pub channel: String,
     pub flavor: String,
-    /// Android's `versionCode`: a nightly's date, and empty off nightly.
+    /// Android's `versionCode`: see [`Version::build_numbers`].
     pub version_code: String,
     /// iOS's `CFBundleVersion`, as `version_code`.
     pub bundle_version: String,
@@ -68,11 +68,7 @@ fn describe(reference: &str, manifest: &str, today: NaiveDate) -> Result<Descrip
         }
     };
     let channel = version.channel();
-    let (version_code, bundle_version) = if version.is_nightly() {
-        version.build_numbers()?
-    } else {
-        (String::new(), String::new())
-    };
+    let (version_code, bundle_version) = version.build_numbers()?;
     Ok(Description {
         tag: version.tag(),
         version: version.to_string(),
@@ -135,8 +131,8 @@ mod tests {
         assert_eq!(described.bundle_version, "2026.11.25");
     }
 
-    /// Off nightly the tree's version is the build's as declared, and the
-    /// store build numbers are not this command's to fill.
+    /// Off nightly the tree's version is the build's as declared, and its
+    /// build numbers come from that version.
     #[test]
     fn a_preview_tree_keeps_its_declared_version() {
         let described = describe("v0.2.x", &manifest("0.2.0-pre.1"), day(2026, 11, 25)).unwrap();
@@ -144,7 +140,16 @@ mod tests {
         assert_eq!(described.version, "0.2.0-pre.1");
         assert_eq!(described.channel, "preview");
         assert_eq!(described.flavor, "preview");
-        assert_eq!(described.version_code, "");
-        assert_eq!(described.bundle_version, "");
+        assert_eq!(described.version_code, "200001");
+        assert_eq!(described.bundle_version, "1");
+    }
+
+    /// A stable tag numbers its build above every preview of its version.
+    #[test]
+    fn a_stable_tag_takes_its_build_numbers() {
+        let described = describe("v0.1.0", &manifest("0.1.0"), day(2026, 12, 13)).unwrap();
+        assert_eq!(described.channel, "stable");
+        assert_eq!(described.version_code, "100099");
+        assert_eq!(described.bundle_version, "99");
     }
 }
