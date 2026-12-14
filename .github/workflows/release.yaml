@@ -330,7 +330,7 @@ jobs:
         shell: bash
         env:
           TAG: ${{ needs.build.outputs.tag }}
-          REV: ${{ github.sha }}
+          REV: ${{ github.event_name == 'push' && github.ref_name || inputs.tag || github.sha }}
           SECRETSPEC_REASON: release record renders the entry a dry run would have recorded; no secret values are read
           CARGO_BUILD_RUSTC_WRAPPER: sccache
       - id: upload-dry-run

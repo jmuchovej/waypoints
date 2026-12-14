@@ -1227,8 +1227,9 @@ pub fn dry_manifest(tag: &JobOutput, dry_run: &JobOutput) -> Step<Run> {
         .id("dry-manifest")
 }
 
-/// A dry run's index entry for the tag it would have, from the commit the run
-/// is on — where a real tag would point. The channel-agreement check runs as
+/// A dry run's index entry for the tag it would have, at the ref the run
+/// rehearses — a dispatched tag's own commit, or the commit a rehearsal without
+/// one is on, where a real tag would point. The channel-agreement check runs as
 /// for a real write; the index itself is untouched, and no pull request opens.
 pub fn dry_index(tag: &JobOutput, dry_run: &JobOutput) -> Step<Run> {
     Step::new("Render the index entry (dry run)")
@@ -1238,7 +1239,7 @@ pub fn dry_index(tag: &JobOutput, dry_run: &JobOutput) -> Step<Run> {
         .shell("bash")
         .if_condition(helpers::rehearsing(dry_run))
         .add_env(("TAG", helpers::tag(tag)))
-        .add_env(("REV", "${{ github.sha }}"))
+        .add_env(("REV", helpers::release_ref()))
         .add_env((
             "SECRETSPEC_REASON",
             "release record renders the entry a dry run would have recorded; no secret values are read",

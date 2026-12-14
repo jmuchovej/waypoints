@@ -30,11 +30,11 @@ The `outpost` package SHALL build from the tree the flake is evaluated from and 
 
 The overlay SHALL expose one attribute set, `waypoints`, holding three packages: `waypoints.stable` builds the stable flavor, `waypoints.preview` the preview flavor, and `waypoints.nightly` the nightly flavor. The flake SHALL expose the same three as `stable`, `preview`, and `nightly`, plus `default`. Each package SHALL carry its flavor's product name, bundle identifier, icons, and update endpoint. Because flavors have distinct product names and identifiers, any combination of the three packages SHALL be installable side by side without file or identity collisions. The development flavor SHALL NOT be exposed as a package.
 
-Where a version comes from is governed by `distribution/release-planning`, not by this capability: it is read from the app manifest of the commit being built, and a flavor config SHALL NOT declare a `version`. What this capability adds is _which_ commit that is, and that a publish-time suffix carried by a recorded tag, which appears in no manifest, SHALL be preserved rather than recomputed.
+Where a version comes from is governed by `distribution/release-planning`, not by this capability: it is the version the group file (`tooling/release-groups.toml`) declares for the app at the commit being built, which that commit's app manifest projects, and a flavor config SHALL NOT declare a `version`. What this capability adds is _which_ commit that is, and that a publish-time suffix carried by a recorded tag, which appears in no manifest, SHALL be preserved rather than recomputed.
 
 #### Scenario: Version follows the manifest, not the flavor
 
-- **WHEN** a package is built from a commit whose app manifest declares version `X`
+- **WHEN** a package is built from a commit whose group file declares app version `X`, projected into its app manifest
 - **THEN** the resulting bundle reports version `X` — extended by any publish-time suffix the recorded tag carries — and no flavor config overrides it
 
 #### Scenario: Nightly date stamp survives the passage of time

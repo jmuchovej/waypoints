@@ -267,11 +267,14 @@ crane.buildPackage {
   # itself as `development`, whatever its cargo features say.
   # `WAYPOINTS_GROUP_VERSIONS` is what it reads for each library group's
   # version before anything else, since a fetched tree has no tags to
-  # describe. `WAYPOINTS_BUILD` stays unset on purpose: it only enables a
-  # wall-clock timestamp, and the store path already identifies the build.
+  # describe. `WAYPOINTS_VERSION` is the version it reports, the date of a
+  # published nightly included. `WAYPOINTS_BUILD` stays unset on purpose: it
+  # only enables a wall-clock timestamp, and the store path already
+  # identifies the build.
   env = {
     WAYPOINTS_FLAVOR = flavor;
     WAYPOINTS_GROUP_VERSIONS = group-versions;
+    WAYPOINTS_VERSION = app-version;
   }
   // lib.optionalAttrs (rev != null) {
     GITHUB_SHA = rev;

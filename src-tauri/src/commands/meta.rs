@@ -13,7 +13,7 @@ use cartograph::{BuildInfo, GroupVersion};
 /// without a display.
 pub fn info() -> BuildInfo {
     BuildInfo {
-        version: env!("CARGO_PKG_VERSION").to_string(),
+        version: env!("WAYPOINTS_VERSION").to_string(),
         channel: env!("WAYPOINTS_CHANNEL").to_string(),
         sha: env!("WAYPOINTS_GIT_SHA").to_string(),
         built_at: env!("WAYPOINTS_BUILT_AT").to_string(),
