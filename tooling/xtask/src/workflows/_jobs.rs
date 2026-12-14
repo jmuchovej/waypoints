@@ -1238,7 +1238,7 @@ mod tests {
                 .unwrap()
                 .contains(r#"--rev "${REV}""#)
         );
-        assert_eq!(step(&steps, "dry-index")["env"]["REV"], "${{ github.sha }}");
+        assert_eq!(step(&steps, "dry-index")["env"]["REV"], helpers::release_ref());
         let upload = step(&steps, "upload-dry-run");
         assert_eq!(
             upload["with"]["name"],
