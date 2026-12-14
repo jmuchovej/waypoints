@@ -309,8 +309,8 @@ A dry run SHALL reach the decision a real run would reach on the same tree, tags
 
 #### Scenario: A dry run builds when asked, whatever the decision
 
-- **WHEN** the nightly planner runs dry with building asked for, and no product work landed since the latest nightly
-- **THEN** it reports that a scheduled run would skip, and the day's version is built all the same
+- **WHEN** the release pipeline is dispatched dry from a nightly tree with building asked for, and no product work landed since the latest nightly
+- **THEN** the day's version is built all the same, and nothing is published
 
 #### Scenario: No-build without dry-run is refused
 
@@ -319,12 +319,12 @@ A dry run SHALL reach the decision a real run would reach on the same tree, tags
 
 #### Scenario: A nightly dispatch is always dry
 
-- **WHEN** the nightly workflow is dispatched by hand
-- **THEN** the planner runs dry; only the schedule publishes a nightly
+- **WHEN** the bump workflow is dispatched by hand with nightly as its target
+- **THEN** the planner runs dry; only the schedule mints a nightly
 
 #### Scenario: A dispatch defaults to dry
 
-- **WHEN** the preview, stable, release-plan, or release-index workflow is dispatched without choosing otherwise
+- **WHEN** the bump workflow or the release workflow is dispatched without choosing otherwise
 - **THEN** the run is a dry run, and a real run has to be asked for explicitly
 
 ### Requirement: A dry-run transition reports its refs and renders its writes
@@ -792,3 +792,27 @@ A release-cycle transition run dry SHALL render the group file's version write a
 
 - **WHEN** `patch` runs dry on `v0.2.x` from `0.2.0`
 - **THEN** the series patch carries the group file's hunk setting the app to `0.2.1` beside the app's manifests, and no library group's line
+
+### Requirement: One workflow bumps every channel and every group
+
+One workflow SHALL run every bump: its schedule SHALL bump nightly, and its dispatch SHALL take a target that is a channel or a library group, the major flag, the floor, and a rehearsal flag that defaults on. A nightly dispatch SHALL always rehearse. The workflow SHALL land each write through a pull request, wait for the merge in the run, and tag the merge commit. It SHALL share one queued concurrency group with the release workflow, so one release cycle runs at a time.
+
+#### Scenario: A nightly waits out a release
+
+- **WHEN** the schedule fires while a release run is in progress
+- **THEN** the nightly bump queues behind it and runs when it finishes
+
+#### Scenario: The schedule mints a nightly
+
+- **WHEN** the bump workflow runs on its schedule
+- **THEN** it bumps nightly for real, minting the day's tag when work landed
+
+#### Scenario: A dispatch names its target
+
+- **WHEN** the bump workflow is dispatched with `stable` as its target and the rehearsal flag off
+- **THEN** it runs the stable bump for real and lands the write
+
+#### Scenario: A group is a target
+
+- **WHEN** the bump workflow is dispatched with a library group as its target
+- **THEN** it runs the group bump with the chosen floor
