@@ -31,6 +31,15 @@ pub const PRE: &str = "pre";
 /// The prerelease identifier every nightly carries.
 pub const NIGHTLY: &str = "nightly";
 
+/// A stable's build counter, above every preview's.
+const STABLE_BUILD: u64 = 99;
+/// The last preview counter a version has build numbers for.
+const MAX_PREVIEW: u64 = 98;
+/// The last major with build numbers: one more would pass Android's ceiling.
+const MAX_MAJOR: u64 = 19;
+/// The last minor, and the last patch, with build numbers.
+const MAX_MINOR_PATCH: u64 = 999;
+
 /// The four ref-minting transitions of a release cycle, in the order a
 /// version meets them.
 ///
@@ -271,23 +280,59 @@ impl Version {
             .with_context(|| format!("{self}: `{date}` is not a calendar date"))
     }
 
-    /// The store build numbers a nightly's date yields, as `(android, ios)`.
+    /// The store build numbers this version yields, as `(android, ios)`.
     ///
-    /// Android's `versionCode` is one integer, so it is the identifier itself;
-    /// iOS's `CFBundleVersion` takes period-separated components, so the date
-    /// is rebuilt as `YYYY.MM.DD`. Both climb with the date, and 8 digits
-    /// stays far under Android's 2_100_000_000 ceiling.
+    /// A nightly's come from its date. Android's `versionCode` is one integer,
+    /// so it is the identifier itself; iOS's `CFBundleVersion` takes
+    /// period-separated components, so the date is rebuilt as `YYYY.MM.DD`.
+    ///
+    /// A preview's or stable's come from the version, with n the preview's
+    /// counter or 99 for a stable. Android's packs the version into fixed
+    /// fields, major·10⁸ + minor·10⁵ + patch·10² + n, so codes climb as the
+    /// versions do and stay under Android's 2_100_000_000 ceiling; iOS's is n,
+    /// which only has to climb within one short version. A version too wide
+    /// for those fields has no numbers.
     ///
     /// ```text
-    /// 0.2.0-nightly.20260829  ->  20260829   2026.08.29
-    /// 0.2.0-nightly.20260830  ->  20260830   2026.08.30
+    /// 0.2.0-nightly.20260829  ->  20260829    2026.08.29
+    /// 0.2.0-nightly.20260830  ->  20260830    2026.08.30
+    /// 0.1.0-pre.3             ->  100003      3
+    /// 0.1.0                   ->  100099      99
+    /// 19.999.999              ->  1999999999  99
     /// ```
     pub fn build_numbers(&self) -> Result<(String, String)> {
-        let date = self.nightly_date()?;
-        Ok((
-            date.format("%Y%m%d").to_string(),
-            date.format("%Y.%m.%d").to_string(),
-        ))
+        if self.is_nightly() {
+            let date = self.nightly_date()?;
+            return Ok((
+                date.format("%Y%m%d").to_string(),
+                date.format("%Y.%m.%d").to_string(),
+            ));
+        }
+        if !self.build.is_empty() {
+            bail!("{self} has no build numbers: it carries build metadata");
+        }
+        let n = if self.is_stable() {
+            STABLE_BUILD
+        } else {
+            match self.pre.as_str().split_once('.') {
+                Some((PRE, counter)) => counter.parse().ok(),
+                _ => None,
+            }
+            .filter(|counter| (1..=MAX_PREVIEW).contains(counter))
+            .with_context(|| {
+                format!(
+                    "{self} has no build numbers: a preview is `{PRE}.N`, N from 1 to {MAX_PREVIEW}"
+                )
+            })?
+        };
+        if self.major > MAX_MAJOR {
+            bail!("{self} has no build numbers: the major is at most {MAX_MAJOR}");
+        }
+        if self.minor > MAX_MINOR_PATCH || self.patch > MAX_MINOR_PATCH {
+            bail!("{self} has no build numbers: the minor and patch are at most {MAX_MINOR_PATCH}");
+        }
+        let code = self.major * 100_000_000 + self.minor * 100_000 + self.patch * 100 + n;
+        Ok((code.to_string(), n.to_string()))
     }
 }
 
@@ -521,5 +566,67 @@ mod tests {
         assert!(earlier.parse::<u64>().unwrap() < later.parse::<u64>().unwrap());
         // ...even across a target bump, and never near Android's ceiling.
         assert!(later.parse::<u64>().unwrap() < 2_100_000_000);
+    }
+
+    fn numbers(text: &str) -> (String, String) {
+        v(text).build_numbers().unwrap()
+    }
+
+    /// Scenario _A preview's build numbers_.
+    #[test]
+    fn a_preview_takes_its_counter() {
+        assert_eq!(numbers("0.1.0-pre.3"), ("100003".into(), "3".into()));
+    }
+
+    /// Scenario _A stable's build numbers_.
+    #[test]
+    fn a_stable_takes_99() {
+        assert_eq!(numbers("0.1.0"), ("100099".into(), "99".into()));
+    }
+
+    /// Scenario _Codes order as their versions_: a stable sits above its
+    /// previews and below the next patch's first.
+    #[test]
+    fn codes_order_as_their_versions() {
+        let ladder = [
+            "0.1.0-pre.98",
+            "0.1.0",
+            "0.1.1-pre.1",
+            "0.1.1",
+            "0.2.0-pre.1",
+        ];
+        assert!(ladder.windows(2).all(|pair| v(pair[0]) < v(pair[1])));
+        let codes: Vec<u64> = ladder
+            .iter()
+            .map(|text| numbers(text).0.parse().unwrap())
+            .collect();
+        assert_eq!(codes, [100_098, 100_099, 100_101, 100_199, 200_001]);
+    }
+
+    /// Scenario _The greatest version stays under Android's ceiling_.
+    #[test]
+    fn the_greatest_version_stays_under_the_ceiling() {
+        let code: u64 = numbers("19.999.999").0.parse().unwrap();
+        assert_eq!(code, 1_999_999_999);
+        assert!(code < 2_100_000_000);
+    }
+
+    /// Scenario _A version with no room is refused_, naming the version.
+    #[test]
+    fn a_version_with_no_room_is_refused() {
+        for text in [
+            "0.1.0-pre.99",
+            "0.1.0-pre.0",
+            "0.1.0-pre",
+            "0.1.0-rc.1",
+            "0.1.0-pre.1.1",
+            "0.1000.0",
+            "0.1.1000",
+            "20.0.0",
+            "0.1.0+build.5",
+        ] {
+            let error = v(text).build_numbers().unwrap_err().to_string();
+            assert!(error.contains(text), "{text}: {error}");
+        }
     }
 }
