@@ -9,6 +9,8 @@ import {
   DOWNLOADABLE_TARGETS,
   latestUrl,
   objectKey,
+  ReleaseManifestSchema,
+  REQUIRED_TARGETS,
   seriesOf,
   TAURI_UPDATER_TARGETS,
   versionedUrl,
@@ -122,6 +124,25 @@ describe("TAURI_UPDATER_TARGETS", () => {
       signature: "rpm.sig",
     });
     expect(TAURI_UPDATER_TARGETS["linux-x86_64"]?.payload).toBe("AppImage");
+  });
+});
+
+describe("ReleaseManifestSchema", () => {
+  // The shape `Manifest::build` serializes: every required target, in its
+  // published-target form. The TS mirror is maintained by hand, so this is
+  // the check that the two still agree.
+  it("accepts a manifest naming every required target", () => {
+    const manifest = { version: "v0.1.1", series: "v0.1.x", targets: REQUIRED_TARGETS };
+    expect(ReleaseManifestSchema.parse(manifest)).toEqual(manifest);
+  });
+
+  it("rejects a target this mirror does not know", () => {
+    const unknown = (target: object) =>
+      ReleaseManifestSchema.safeParse({ version: "v0.1.1", series: "v0.1.x", targets: [target] })
+        .success;
+    expect(unknown({ os: "freebsd", arch: "amd64", extensions: ["pkg"] })).toBe(false);
+    expect(unknown({ os: "linux", arch: "amd64", extensions: ["flatpak"] })).toBe(false);
+    expect(unknown({ os: "linux", arch: "amd64", extensions: [] })).toBe(false);
   });
 });
 

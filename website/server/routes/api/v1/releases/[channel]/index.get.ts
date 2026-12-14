@@ -1,10 +1,9 @@
 // SPDX-FileCopyrightText: 2026 John Muchovej
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import { fetchReleaseNotes } from "#server/utils/notes";
+import { listVersions } from "#server/utils/store";
 import { isChannel, compareVersionsDescending } from "#shared/utils/releases";
-
-import { fetchReleaseNotes } from "../../../../../utils/notes";
-import { listVersions } from "../../../../../utils/store";
 
 export interface Release {
   tag: string;

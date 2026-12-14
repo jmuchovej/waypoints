@@ -32,7 +32,7 @@
 
   function cycle() {
     const current = modes.indexOf(colorMode.preference as (typeof modes)[number]);
-    colorMode.preference = modes[(current + 1) % modes.length];
+    colorMode.preference = modes[(current + 1) % modes.length] ?? "system";
   }
 </script>
 

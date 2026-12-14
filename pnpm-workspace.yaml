@@ -1,34 +1,50 @@
 packages:
+  # keep-sorted start
+  - crates/cartograph
+  - crates/domain
   - src
   - website
-  - crates/domain
-  - crates/cartograph
+  - website/workers/redirects
+  # keep-sorted end
 
 allowBuilds:
+  # keep-sorted start
   better-sqlite3: true
   esbuild: true
   sharp: true
   unrs-resolver: true
   vue-demi: true
+  workerd: true
+  # keep-sorted end
+
+publicHoistPattern:
+  # `@nuxtjs/seo` installs these by bare name from the app root.
+  # keep-sorted start
+  - "@nuxtjs/robots"
+  - "@nuxtjs/sitemap"
+  - "hast-util-to-html"
+  - "nuxt-link-checker"
+  - "nuxt-og-image"
+  - "nuxt-schema-org"
+  - "nuxt-seo-utils"
+  - "nuxt-site-config"
+  # keep-sorted end
+  - "@shikijs/engine-oniguruma"
+  - "@nuxt/content"
 
 catalogs:
   app:
-    consola: "^3.4.2"
-    eslint: "^10.2.1"
+    # keep-sorted start
     "@fontsource-variable/dm-sans": "^5.2.8"
-    happy-dom: "^20.9.0"
     "@iconify-json/lucide": "^1.2.102"
     "@iconify-json/ph": "^1.2.2"
     "@iconify-json/simple-icons": "^1.2.79"
     "@iconify-json/tabler": "^1.2.33"
     "@iconify-json/vscode-icons": "^1.2.46"
     "@internationalized/date": "^3.12.1"
-    katex: "^0.16.45"
     "@myriaddreamin/typst-ts-renderer": "^0.7.0-rc2"
     "@myriaddreamin/typst-ts-web-compiler": "^0.7.0-rc2"
     "@myriaddreamin/typst.ts": "^0.7.0-rc2"
-    nuxt: "^4.4.2"
-    nuxt-mcp-dev: "^0.3.2"
     "@nuxt/content": "^3.13.0"
     "@nuxt/eslint": "^1.15.2"
     "@nuxt/fonts": "^0.14.0"
@@ -38,110 +54,147 @@ catalogs:
     "@nuxt/kit": "^4.4.2"
     "@nuxt/test-utils": "^4.0.3"
     "@nuxt/ui": "^4.6.1"
+    "@nuxtjs/color-mode": "^4.0.1"
     "@nuxtjs/i18n": "^10.3.0"
     "@nuxtjs/mdc": "^0.21.1"
-    "@nuxtjs/color-mode": "^4.0.1"
     "@pinia/nuxt": "^0.11.3"
+    "@types/node": "^25.9.5"
+    "@vue/devtools-api": "^8.1.1"
+    "@vue/test-utils": "^2.4.6"
+    "@vueuse/core": "^14.2.1"
+    "@vueuse/nuxt": "^14.2.1"
+    consola: "^3.4.2"
+    eslint: "^10.2.1"
+    happy-dom: "^20.9.0"
+    katex: "^0.16.45"
+    nuxt-mcp-dev: "^0.3.2"
+    nuxt: "^4.4.2"
     qr-scanner: "^1.4.2"
     rollup-license-plugin: "^3.2.1"
     scule: "^1.3.0"
     shiki: "^4.0.2"
     tailwindcss: "^4.2.2"
-    "@types/node": "^25.9.5"
     typescript: "^6.0.3"
     uuid: "^13.0.0"
     vitest: "^4.1.4"
-    vue: "^3.5.32"
     vue-router: "^5.0.4"
     vue-tsc: "^3.2.7"
-    "@vue/devtools-api": "^8.1.1"
-    "@vue/test-utils": "^2.4.6"
-    "@vueuse/core": "^14.2.1"
-    "@vueuse/nuxt": "^14.2.1"
+    vue: "^3.5.32"
     zod: "^4.4.3"
+    # keep-sorted end
 
   website:
-    "beautiful-mermaid": "^1.1.3"
-    better-auth: "^1.2.0"
-    "@better-auth/passkey": "^1.2.0"
-    better-sqlite3: "^12.9.0"
-    "@cloudflare/workers-types": "^5.20261019.1"
-    "comark": "^0.6.2"
-    "@comark/nuxt": "^0.6.2"
-    "@comark/vue": "^0.6.2"
-    docus: "5.12.3"
-    drizzle-kit: "^0.31.0"
-    drizzle-orm: "^0.44.0"
+    # keep-sorted start
+    "@better-auth/passkey": "1.7.19"
+    "@cloudflare/vitest-plugin": ^1.10.0
+    "@cloudflare/workers-types": "^5.20261128.1"
+    "@comark/nuxt": "^0.9.0"
+    "@comark/vue": "^0.9.0"
     "@fontsource-variable/albert-sans": "^5.3.0"
     "@fontsource/monaspace-argon": "^5.3.0"
     "@fontsource/monaspace-krypton": "^5.3.0"
     "@fontsource/monaspace-neon": "^5.3.0"
-    h3: "^1.15.11"
-    "@iconify-json/lucide": "^1.2.102"
-    "@iconify-json/simple-icons": "^1.2.79"
-    "@libsql/client": "^0.15.0"
-    nuxt: "^4.3.2"
-    nuxt-link-checker: "^5.1.3"
-    nuxt-schema-org: ^6.2.9
-    nuxt-site-config: ^4.2.3
+    "@iconify-json/lucide": "^1.2.152"
+    "@iconify-json/ph": ^1.2.2
+    "@iconify-json/simple-icons": "^1.2.101"
     "@nuxt/a11y": "^1.0.0-alpha.1"
-    "@nuxt/content": "^3.13.0"
-    "@nuxt/fonts": "^0.14.0"
-    "@nuxt/hints": "^1.0.3"
-    "@nuxt/icon": "^2.2.1"
-    "@nuxt/image": "^2.0.0"
-    "@nuxt/kit": "^4.4.2"
-    "@nuxt/scripts": "^1.0.3"
-    "@nuxt/test-utils": "^4.0.3"
-    "@nuxt/ui": "^4.6.1"
-    "@nuxtjs/color-mode": "^4.0.1"
-    "@nuxtjs/i18n": "^10.3.0"
-    "@nuxtjs/mcp-toolkit": "^0.15.0"
-    "@nuxtjs/mdc": "^0.21.1"
-    "@nuxtjs/plausible": "^3.0.2"
-    "@nuxtjs/seo": "^5.1.3"
-    "@nuxtjs/sitemap": ^8.3.4
-    "@nuxtjs/turnstile": "^1.1.2"
-    nuxtseo-layer-devtools: ^5.3.12
-    "@pinia/nuxt": "^0.11.3"
+    "@nuxt/content": "^3.16.2"
+    "@nuxt/fonts": "^1.2.0"
+    "@nuxt/hints": "^1.1.5"
+    "@nuxt/icon": "^2.6.2"
+    "@nuxt/image": "^2.2.1"
+    "@nuxt/kit": "^4.6.4"
+    "@nuxt/scripts": "^1.3.12"
+    "@nuxt/test-utils": "^4.4.0"
+    "@nuxt/ui": "^4.12.0"
+    "@nuxthub/core": ^0.10.12
+    "@nuxtjs/better-auth": ^0.3.16
+    "@nuxtjs/color-mode": "^4.1.0"
+    "@nuxtjs/i18n": "^10.6.0"
+    "@nuxtjs/mcp-toolkit": "^0.24.3"
+    "@nuxtjs/mdc": "^0.23.2"
+    "@nuxtjs/plausible": "^4.0.0"
+    "@nuxtjs/seo": "^6.0.1"
+    "@nuxtjs/sitemap": ^9.1.0
+    "@nuxtjs/turnstile": "^1.1.3"
+    "@pinia/nuxt": "^1.0.3"
+    "@takumi-rs/core": "^2.20.0"
+    "@takumi-rs/wasm": ^2.20.0
+    "@types/fs-extra": ^11.0.4
+    "@types/node": "^26.6.6"
+    "@types/seedrandom": ^3.0.8
+    "@valibot/to-json-schema": "^1.8.0"
+    "@vitejs/devtools-oxc": ^0.8.2
+    "@vitejs/devtools-rolldown": ^0.8.2
+    "@vitejs/devtools-vite": ^0.8.2
+    "@vitejs/devtools-vitest": ^0.8.2
+    "@vueuse/core": "^15.0.0"
+    "@vueuse/nuxt": "^15.0.0"
+    "comark": "^0.9.0"
+    # Pinned exactly: the CLI bundles its own better-auth, and the module
+    # rejects two copies, so this follows better-auth by hand.
+    auth: "1.7.19"
+    beautiful-mermaid: "^1.1.3"
+    better-auth: "1.7.19"
+    better-sqlite3: "^13.0.3"
+    drizzle-kit: "~0.31.11"
+    drizzle-orm: "~0.45.4"
+    fs-extra: ^11.4.1
+    globby: ^16.2.4
+    h3: "^2.0.8"
+    hono: ^4.13.23
+    motion-v: ^2.12.0
+    nuxt-link-checker: "^6.0.1"
+    nuxt-og-image: "^7.0.7"
+    nuxt-schema-org: ^7.0.1
+    nuxt-site-config: ^5.0.3
+    nuxt: "^4.6.4"
+    nuxtseo-devtools-host: ^1.0.2
+    nuxtseo-layer-devtools: ^6.0.2
+    pathe: ^2.0.3
     scule: "^1.3.0"
-    tailwindcss: "^4.2.2"
-    "@takumi-rs/core": "^1.1.2"
-    "@types/node": "^25.9.5"
+    seedrandom: ^3.0.5
+    shaders: ^4.0.7
+    simplex-noise: ^4.0.3
+    tailwind-variants: ^4.0.1
+    tailwindcss: "^4.3.5"
     typescript: "^6.0.3"
     ufo: "^1.6.4"
-    valibot: "^1.3.1"
-    "@valibot/to-json-schema": "^1.6.0"
-    vitest: "^4.1.4"
-    vue: "^3.5.32"
-    vue-router: "^5.0.4"
-    vue-tsc: "^3.2.7"
-    "@vue/devtools-core": ^8.2.1
-    "@vue/devtools-kit": ^8.2.1
-    "@vueuse/core": "^14.2.1"
-    "@vueuse/nuxt": "^14.2.1"
-    zod: "^4.4.3"
+    uqr: "^0.1.3"
+    valibot: "^1.5.0"
+    vitest: "^5.1.0"
+    vue-router: "^5.4.0"
+    vue-tsc: "^3.3.14"
+    vue: "^3.5.45"
+    wrangler: ^4.169.0
+    zod: "^4.6.7"
+    # keep-sorted end
 
   storybook:
+    # keep-sorted start
     "@nuxtjs/storybook": "^10.0.3"
     "@storybook/addon-a11y": "^10.6.8"
     "@storybook/addon-docs": "^10.6.8"
     eslint-plugin-storybook: "^10.6.8"
     storybook: "^10.6.8"
+    # keep-sorted end
 
   tauri:
+    # keep-sorted start
     "@tauri-apps/api": "^2.10.1"
     "@tauri-apps/plugin-barcode-scanner": "^2.4.5"
     "@tauri-apps/plugin-deep-link": "^2.4.9"
     "@tauri-apps/plugin-dialog": "^2.7.0"
     "@tauri-apps/plugin-fs": "^2.5.0"
+    "@tauri-apps/plugin-global-shortcut": "^2.4.1"
     "@tauri-apps/plugin-notification": "^2.3.3"
     "@tauri-apps/plugin-os": "^2.3.2"
     "@tauri-apps/plugin-shell": "^2.3.5"
     "@tauri-apps/plugin-store": "^2.4.2"
-    "@tauri-apps/plugin-global-shortcut": "^2.4.1"
+    # keep-sorted end
 
   tiptap:
+    # keep-sorted start
     "@tiptap/core": "^3.30.1"
     "@tiptap/extension-blockquote": "^3.30.1"
     "@tiptap/extension-bold": "^3.30.1"
@@ -165,46 +218,28 @@ catalogs:
     "@tiptap/extensions": "^3.30.1"
     "@tiptap/pm": "^3.30.1"
     "@tiptap/vue-3": "^3.30.1"
+    # keep-sorted end
 
+  workers:
+    hono: ^4.13.23
 minimumReleaseAgeExclude:
-  - "@cloudflare/workers-types@5.20261019.1"
+  - "@cloudflare/workers-types@5.20261019.1 || 5.20261109.1"
 
-onlyBuiltDependencies:
-  - "@parcel/watcher"
-  - "@tailwindcss/oxide"
-  - better-sqlite3
-  - esbuild
-  - sharp
-  - unrs-resolver
-  - vue-demi
+# Nuxt 4.x bundles DevTools v3; v4 is adopted the way its README prescribes,
+# by overriding nuxt's own dependency rather than listing a second module.
+overrides:
+  "@nuxt/devtools": ^4.1.0
 
-patchedDependencies:
-  # Five independent fixes; recheck all of them on each docus bump:
-  # 1. nuxt.config.ts type-check fixes — it references config keys
-  #    (content/mdc/icon/ogImage/robots) whose NuxtConfig augmentations aren't
-  #    loaded when consumed as a layer. Type-only — no runtime change. Upstream
-  #    fixed the modules/config.ts half in 5.12.x; the rest is still needed.
-  # 2. content.config.ts landing_* collection removal — the website owns its
-  #    landing page (index.vue + pages_* collections) and @nuxt/content has no
-  #    hook to delete a layer-merged collection. Pairs with website/modules/
-  #    routing.ts, which confines docus's catch-all to /docs.
-  # 3. app/composables/useSeo.ts — the local `links`/`scripts` arrays were typed
-  #    loosely enough to match no member of unhead's Link/Script unions. Narrowed
-  #    to the variants actually pushed. Type-only.
-  # 4. app/plugins/i18n.ts + modules/assistant/.../useAssistant.ts — both read
-  #    `public.i18n.defaultLocale`, but @nuxtjs/i18n is not enabled here so the
-  #    module contributes no runtime-config augmentation and the key widens to
-  #    `{}`. Both call sites already guard with `?.`; this only states the type.
-  #    Drop these two if @nuxtjs/i18n is ever switched on in website/nuxt.config.
-  # 5. app/plugins/i18n.ts middleware — dropped an explicit RouteLocationNormalized
-  #    annotation so `to` is typed contextually. The annotation pulled the type
-  #    from docus' own vue-router instance, which is a second copy of 5.2.0 and
-  #    so never matched the app's. Type-only; see also the `h3` catalog pin.
-  docus@5.12.3: tooling/patches/docus@5.12.3.patch
-  # Upstream bug, not a local workaround: plugins/devtools-connection.client.ts
-  # reads `client.host.*` off the value passed to onConnected, but the layer
-  # hands that callback its guarded DevtoolsHost adapter instead of the raw
-  # devtools-kit client. Every read resolved to undefined, so base/path/query
-  # silently fell back to '/'. Rewritten against the adapter. Drop on any bump
-  # that fixes it upstream.
-  nuxtseo-layer-devtools@5.3.12: tooling/patches/nuxtseo-layer-devtools@5.3.12.patch
+# @nuxt/ui imports `vue` but only lists it under devDependencies. The global
+# virtual store has no hoisting layer to paper over that, so without a peer
+# link next to the package TypeScript cannot resolve `vue` from its `.d.ts`
+# files and every HTML attribute Nuxt UI `Pick`s from Vue degrades to a
+# required property.
+packageExtensions:
+  "@nuxt/ui":
+    peerDependencies:
+      vue: "*"
+
+# devenv, mise, and the nix build each supply pnpm themselves; pnpm never
+# downloads a sibling, least of all in the fetch sandbox.
+pmOnFail: ignore

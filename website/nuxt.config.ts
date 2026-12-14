@@ -28,9 +28,15 @@ export default defineNuxtConfig({
   ssr: true,
 
   $development: {
-    debug: true,
+    // debug: true,
     devtools: {
       enabled: true,
+      vueDevTools: true,
+      disableAuthorization: true,
+      mcp: true,
+      timeline: {
+        enabled: true,
+      },
     },
     hints: {
       devtools: true,
@@ -38,6 +44,11 @@ export default defineNuxtConfig({
     site: {
       url: `http://localhost:${PORT}`,
       debug: true,
+    },
+    runtimeConfig: {
+      public: {
+        siteUrl: `http://localhost:${PORT}`,
+      },
     },
   },
 
@@ -47,15 +58,21 @@ export default defineNuxtConfig({
     },
     devtools: {
       enabled: false,
+      vueDevTools: false,
+    },
+    runtimeConfig: {
+      public: {
+        siteUrl: URL,
+      },
     },
   },
 
-  extends: ["docus", "nuxtseo-layer-devtools"],
-
-  // Docus provides: @nuxt/ui, @nuxt/content, @nuxt/image, @nuxtjs/mcp-toolkit,
-  // @nuxtjs/robots, nuxt-og-image, nuxt-llms
   modules: [
-    "@nuxtjs/sitemap",
+    "@nuxt/ui",
+    "@nuxt/content",
+    "@nuxt/image",
+    // "@nuxtjs/mcp-toolkit",
+    // "nuxt-llms",
     // "@nuxt/eslint",
     // "@nuxt/a11y",
     "@nuxt/hints",
@@ -66,21 +83,64 @@ export default defineNuxtConfig({
     "@nuxtjs/turnstile",
     "@vueuse/nuxt",
     "@nuxt/fonts",
+    "@nuxthub/core",
+    "@nuxtjs/better-auth",
     // "@nuxtjs/i18n",
-    "nuxt-schema-org",
-    "nuxt-link-checker",
     "nuxt-site-config",
+    "nuxt-schema-org",
+    "nuxt-seo-utils",
+    "nuxt-og-image",
+    "nuxt-link-checker",
+    "@nuxtjs/robots",
+    "@nuxtjs/sitemap",
   ],
 
   site: {
+    enabled: true,
     name: NAME,
     trailingSlash: true,
     defaultLocale: "en",
-    debug: true,
   },
 
   colorMode: {
     preference: "system",
+  },
+
+  content: {
+    experimental: { sqliteConnector: "better-sqlite3" },
+    build: {
+      markdown: {
+        highlight: {
+          langs: [
+            "bash",
+            "diff",
+            "json",
+            "js",
+            "ts",
+            "html",
+            "css",
+            "vue",
+            "shell",
+            "mdc",
+            "md",
+            "yaml",
+          ],
+        },
+        remarkPlugins: {
+          "remark-mdc": {
+            options: {
+              autoUnwrap: true,
+            },
+          },
+        },
+      },
+    },
+  },
+
+  mdc: {
+    highlight: {
+      shikiEngine: "javascript",
+    },
   },
 
   fonts: {
@@ -100,58 +160,59 @@ export default defineNuxtConfig({
       subsets: ["latin", "latin-ext"],
     },
     families: [
-      { name: "Albert Sans Variable", provider: "npm" },
-      { name: "Monaspace Argon", provider: "npm" },
+      { name: "Albert Sans Variable", provider: "npm", global: true },
+      { name: "Monaspace Argon", provider: "npm", global: true },
     ],
     experimental: {
       disableLocalFallbacks: true,
     },
   },
 
-  // i18n: {
-  //   baseUrl: URL,
-  //   strategy: "prefix_and_default",
-  //   locales: [
-  //     { code: "en", name: "English (United States)", language: "en-US" },
-  //     { code: "pt", name: "Português (Brasil)", language: "pt-BR" },
-  //   ],
-  //   customRoutes: "meta",
-  //   defaultLocale: "en",
-  //   detectBrowserLanguage: {
-  //     fallbackLocale: "en",
-  //     useCookie: true,
-  //   },
-  //   customBlocks: {
-  //     defaultSFCLang: "yaml",
-  //   },
-  //   experimental: {
-  //     compactRoutes: true,
-  //   },
-  // },
-
   icon: {
     clientBundle: {
       icons: ["simple-icons:discord"],
       scan: true,
+      includeCustomCollections: true,
     },
-  },
-
-  llms: {
-    domain: URL,
-    title: NAME,
-    description: "",
-    full: {
-      title: NAME,
-      description: "",
-    },
-  },
-
-  mcp: {
-    enabled: false,
+    customCollections: [{ prefix: "dist", dir: "./app/assets/icons/distribution" }],
   },
 
   ogImage: {
     enabled: true,
+  },
+
+  // Bindings and their ids live in `wrangler.toml`; hub only names the
+  // binding each driver reads (CACHE, KV, DB by default).
+  hub: {
+    db: {
+      dialect: "sqlite",
+      driver: "d1",
+      casing: "snake_case",
+    },
+    blob: {
+      driver: "cloudflare-r2",
+      binding: "BLOB",
+    },
+    cache: {
+      driver: "cloudflare-kv-binding",
+    },
+    kv: {
+      driver: "cloudflare-kv-binding",
+    },
+  },
+
+  auth: {
+    redirects: {
+      login: "/auth/sign-in",
+      guest: "/",
+      authenticated: "/account",
+    },
+    preserveRedirect: true,
+    redirectQueryKey: "redirect",
+    schema: {
+      usePlural: true,
+      casing: "snake_case",
+    },
   },
 
   runtimeConfig: {
@@ -160,7 +221,6 @@ export default defineNuxtConfig({
       clientId: "",
       clientSecret: "",
     },
-    betterAuthSecret: "",
     // App/site association (served by the /.well-known routes). Override
     // per-environment via NUXT_APP_ASSOCIATION_* env vars — the Android
     // fingerprints stay empty until the release signing cert is pinned.
@@ -169,35 +229,59 @@ export default defineNuxtConfig({
       // Comma-separated SHA-256 cert fingerprints.
       androidCertFingerprints: "",
     },
-    turso: {
-      databaseUrl: "",
-      authToken: "",
-    },
     public: {
       github: {
-        appId: "",
+        appId: 3633092,
+      },
+      turnstile: {
+        siteKey: "0x4AAAAAAF3nYyK65YE0q104",
       },
     },
   },
 
   routeRules: {
-    // "/": { prerender: true },
+    "/docs": { redirect: "/docs/getting-started" },
+
     "/download": { redirect: "/download/stable" },
     "/download/**": { prerender: true },
+
     "/releases": { redirect: "/releases/stable" },
     "/releases/**": { prerender: true, experimentalNoScripts: false },
-    // Not prerendered: each reads the live `releases` store through the R2
-    // binding, which exists only inside a deployed Worker — baking one
-    // answer in at build time would freeze the updater on whatever version
-    // happened to be current then.
-    "/api/v1/releases/**": { prerender: false },
-    "/api/v1/update/**": { prerender: false },
+
+    "/api/v1/update/**": { prerender: true },
+
+    "/app/**": { auth: { only: "user", redirectTo: "/auth/sign-in" } },
+    "/account/**": { auth: { only: "user", redirectTo: "/auth/sign-in" } },
+    "/auth/**": { auth: { only: "guest", redirectTo: "/account" } },
   },
 
   css: ["~/assets/css/main.css"],
 
+  ui: {
+    theme: {
+      colors: [
+        "primary",
+        "secondary",
+        "brand-sw",
+        "brand-nw",
+        "brand-se",
+        "brand-ne",
+        "info",
+        "success",
+        "warning",
+        "error",
+      ],
+    },
+  },
+
+  typescript: {
+    nodeTsConfig: {
+      include: ["./content/types.d.ts"],
+    },
+  },
+
   experimental: {
-    payloadExtraction: false,
+    asyncContext: true,
     defaults: {
       nuxtLink: {
         trailingSlash: "append",
@@ -208,33 +292,29 @@ export default defineNuxtConfig({
   vite: {
     optimizeDeps: {
       include: [
-        "@vue/devtools-core",
-        "@vue/devtools-kit",
-        "tailwindcss/colors",
-        "better-auth/vue",
-        "better-auth/client/plugins",
         "@better-auth/passkey/client",
+        "@nuxt/content > slugify", // CJS
+        "@vueuse/core",
+        "better-auth/client/plugins",
+        "better-auth/vue",
+        "tailwindcss/colors",
+        "zod",
         // "elkjs/lib/elk.bundled.js",
       ],
     },
   },
 
   nitro: {
-    preset: "cloudflare_module",
+    preset: "cloudflare-module",
+    moduleSideEffects: ["reflect-metadata"],
     cloudflare: {
       deployConfig: true,
       nodeCompat: true,
-      wrangler: {
-        // Read-only by convention, never by anything Cloudflare enforces on
-        // the binding itself — writes reach the bucket only through the S3
-        // endpoint `xtask` uses. See the design's "Write via the S3
-        // endpoint, read via a binding" decision.
-        r2_buckets: [{ binding: "RELEASES", bucket_name: "releases" }],
-      },
     },
     prerender: {
-      autoSubfolderIndex: true,
       crawlLinks: true,
+      failOnError: false,
+      autoSubfolderIndex: false,
     },
   },
 
@@ -245,5 +325,9 @@ export default defineNuxtConfig({
       logo: "/favicon.svg",
       sameAs: ["https://github.com/waypoints-hq", "https://bsky.app/profile/waypoints.so"],
     },
+  },
+
+  sitemap: {
+    zeroRuntime: true,
   },
 });
