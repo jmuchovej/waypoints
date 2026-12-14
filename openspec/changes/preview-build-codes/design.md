@@ -99,12 +99,14 @@ So a `versionCode` has to be unique and climb only within one channel's app. A `
 
 - [The encoding has bounds: `pre.99`, a minor or patch of 1000, a major of 20] → Each is refused by name before minting. The counter's two digits leave room for 98 previews of a version, and the major's bound keeps every code under Android's ceiling.
 - [The App Store compares `3` with pre.1's `0.1.0` as dotted integers] → 3 is above 0, so pre.3's build number climbs. If App Store Connect refuses it anyway, the refusal lands at "Submit to the App Store", after the Play submission, and pre.4 would need an iOS encoding that leads with a component above 0. The pre.3 release run is the check.
+- [No release can carry this fix on its own] → The fix lives in `tooling/`, which no release group owns, so a preview bump over it refuses as bookkeeping (_Bookkeeping alone moves no tag_). A `release.yaml` dry run on the series checks the numbers each build stamps. The stores see them first with the next counted cherry-pick's preview.
 
 ## Migration Plan
 
 1. Land both commits on `main` by pull request.
 2. Cherry-pick the first commit to `v0.1.x` by pull request.
-3. Bump the preview. The bump mints `0.1.0-pre.3`, and its release submits `100003` to Play and `3` to the App Store.
-4. `v0.1.0-pre.2` stays a GitHub-only prerelease.
+3. Dry-run `release.yaml` on `v0.1.x`. Its mobile builds stamp `100002` and `2` from the series' `0.1.0-pre.2` tree.
+4. The next counted cherry-pick lets a preview bump mint `0.1.0-pre.3`. Its release submits `100003` to Play and `3` to the App Store.
+5. `v0.1.0-pre.2` stays a GitHub-only prerelease.
 
 Rollback is a revert. A reverted tree falls back to Tauri's defaults, which both stores already refuse for 0.1.0, so a rollback ships nothing until the change is redone.

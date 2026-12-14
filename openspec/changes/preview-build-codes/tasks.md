@@ -31,12 +31,10 @@ Stays on `main` only, per design.md D4.
 
 ## 4. The series and its next preview
 
-- [ ] 4.1 Cherry-pick group 1's commit onto `v0.1.x` by pull request (design.md D4). Verify: it applies without touching `planners/release.rs`, and the series' required checks pass.
-- [ ] 4.2 Bump the preview to `0.1.0-pre.3` and read its release run. Verify:
-  - the Android build step's `WAYPOINTS_BUILD_CODE` is `100003` and the iOS build step's is `3`;
-  - "Submit to the Play Store" and "Submit to the App Store" both succeed;
-  - the record job completes.
+- [x] 4.1 (2026-12-14: #220 applied without conflicts, passed all eight required checks, and merged to `v0.1.x` as 0c6f813c.) Cherry-pick group 1's commit onto `v0.1.x` by pull request (design.md D4). Verify: it applies without touching `planners/release.rs`, and the series' required checks pass.
+- [x] 4.2 (2026-12-14: dry run 49254910523 described `0c6f813c` as `0.1.0-pre.2` on preview. Android's build step carried `WAYPOINTS_BUILD_CODE: 100002`, iOS's `2`, and fastlane set CFBundleVersion to 2. Both builds and the draft succeeded.) Dry-run `release.yaml` on `v0.1.x` for the mobile platforms and read its build steps. A preview bump cannot stand in here: this tooling-only fix is not counted work, so the bump refuses until a counted cherry-pick lands (design.md Migration Plan). Verify: the series' tree declares `0.1.0-pre.2`, so the Android build step's `WAYPOINTS_BUILD_CODE` is `100002`, the iOS build step's is `2`, and both builds succeed.
 
 ## Workflow follow-up
 
 - Archive the change once 4.2 holds, syncing _Previews and stables take their build numbers from the version_ and _A bump mints no version without build numbers_ into `distribution/release-planning`.
+- The next real preview of `v0.1.x`, `0.1.0-pre.3`, submits `100003` to Play and `3` to the App Store. Its submissions are the stores' own check of the numbers.
