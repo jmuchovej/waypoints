@@ -746,7 +746,6 @@ pub fn withdraw_release(run: &ReleaseRun) -> NamedJob {
 /// under the flavor, renames the distributables for the tag, and hands them
 /// on as one artifact named for the channel, recording its target.
 pub fn build(context: &WorkflowContext, platform: Platform, inputs: &BuildInputs) -> NamedJob {
-    // Absent off nightly, where the tag's own semver suffices.
     let build_code = build_code(inputs, platform);
     let version = app_version(inputs, platform);
 
