@@ -27,11 +27,15 @@ use strum::IntoEnumIterator as _;
 /// name; [`build_code`] decides which value fills it.
 pub const BUILD_CODE_ENV: &str = "WAYPOINTS_BUILD_CODE";
 
-/// The environment variable a mobile build reads the app version from. Tauri
-/// takes it as its config `version`, which the manifest leaves unset, so
-/// without this the stores see Gradle's and Xcode's fallbacks (`1.0`,
-/// `1.0.0`). iOS shows the release and the date as `0.1.0 (2026.10.10)`;
-/// the Gradle project renders Android's `versionName` the same way.
+/// The environment variable every build reads the app version from, as
+/// `release describe` stamped it, a nightly's date included: `build.rs` bakes
+/// it into the identity the build reports, and xtauri hands it to Tauri as
+/// its config `version`, which the manifest leaves unset. The bundles and the
+/// updater's own version follow it, so a nightly matches the version its
+/// update feed names, and the stores never see Gradle's and Xcode's fallbacks
+/// (`1.0`, `1.0.0`). iOS shows the release and the date as
+/// `0.1.0 (2026.10.10)`; the Gradle project renders Android's `versionName`
+/// the same way.
 pub const VERSION_ENV: &str = "WAYPOINTS_VERSION";
 
 /// What a build job reads from the job that described its run: whom to wait
@@ -83,13 +87,6 @@ fn build_code(inputs: &BuildInputs, platform: Platform) -> Option<&JobOutput> {
         Platform::iOS => Some(&inputs.bundle_version),
         _ => None,
     }
-}
-
-/// The output carrying the app version, for the platforms that stamp it: the
-/// mobile ones, whose stores reject Tauri's fallbacks. The desktop bundles
-/// take their version from the crate.
-fn app_version(inputs: &BuildInputs, platform: Platform) -> Option<&JobOutput> {
-    platform.is_mobile().then_some(&inputs.version)
 }
 
 /// Names the mise config environments a job installs. Additive: each one adds
@@ -747,7 +744,6 @@ pub fn withdraw_release(run: &ReleaseRun) -> NamedJob {
 /// on as one artifact named for the channel, recording its target.
 pub fn build(context: &WorkflowContext, platform: Platform, inputs: &BuildInputs) -> NamedJob {
     let build_code = build_code(inputs, platform);
-    let version = app_version(inputs, platform);
 
     // The mobile lanes need `xcodegen` and the nushell the `_build` recipes are
     // written in; the desktop ones do not.
@@ -843,9 +839,7 @@ pub fn build(context: &WorkflowContext, platform: Platform, inputs: &BuildInputs
                 .when_some(build_code, |step, code| {
                     step.add_env((BUILD_CODE_ENV, code.to_string()))
                 })
-                .when_some(version, |step, version| {
-                    step.add_env((VERSION_ENV, version.to_string()))
-                })
+                .add_env((VERSION_ENV, inputs.version.to_string()))
                 .when(platform.is_android(), |step| {
                     step.add_env((
                         "NDK_HOME",
@@ -943,24 +937,7 @@ mod tests {
             assert!(source.contains(BUILD_CODE_ENV), "{consumer}");
             assert!(source.contains(VERSION_ENV), "{consumer}");
         }
-    }
-
-    /// Only mobile builds stamp the version: the desktop bundles take theirs
-    /// from the crate, and the stores are what reject the fallbacks.
-    #[test]
-    fn only_mobile_builds_receive_the_version() {
-        let inputs = inputs(Platform::Linux);
-
-        for platform in [Platform::Android, Platform::iOS] {
-            assert_eq!(
-                app_version(&inputs, platform).map(JobOutput::expr),
-                Some(inputs.version.expr()),
-                "{platform}"
-            );
-        }
-        for platform in [Platform::macOS, Platform::Linux, Platform::Windows] {
-            assert!(app_version(&inputs, platform).is_none(), "{platform}");
-        }
+        assert!(read("src-tauri/build.rs").contains(VERSION_ENV));
     }
 
     /// `describe` republishes exactly the outputs `release describe` writes,
@@ -1238,7 +1215,10 @@ mod tests {
                 .unwrap()
                 .contains(r#"--rev "${REV}""#)
         );
-        assert_eq!(step(&steps, "dry-index")["env"]["REV"], helpers::release_ref());
+        assert_eq!(
+            step(&steps, "dry-index")["env"]["REV"],
+            helpers::release_ref()
+        );
         let upload = step(&steps, "upload-dry-run");
         assert_eq!(
             upload["with"]["name"],

@@ -337,6 +337,7 @@ jobs:
           SECRETSPEC_PROVIDER: op
           OP_SERVICE_ACCOUNT_TOKEN: ${{ secrets.OP_SERVICE_ACCOUNT_TOKEN }}
           CARGO_BUILD_RUSTC_WRAPPER: sccache
+          WAYPOINTS_VERSION: ${{ needs.describe.outputs.version }}
       - id: sccache-stats
         name: Report the compiler cache
         if: always()
@@ -469,6 +470,7 @@ jobs:
           SECRETSPEC_PROVIDER: op
           OP_SERVICE_ACCOUNT_TOKEN: ${{ secrets.OP_SERVICE_ACCOUNT_TOKEN }}
           CARGO_BUILD_RUSTC_WRAPPER: sccache
+          WAYPOINTS_VERSION: ${{ needs.describe.outputs.version }}
       - id: sccache-stats
         name: Report the compiler cache
         if: always()
@@ -608,6 +610,7 @@ jobs:
           SECRETSPEC_PROVIDER: op
           OP_SERVICE_ACCOUNT_TOKEN: ${{ secrets.OP_SERVICE_ACCOUNT_TOKEN }}
           CARGO_BUILD_RUSTC_WRAPPER: sccache
+          WAYPOINTS_VERSION: ${{ needs.describe.outputs.version }}
       - id: sccache-stats
         name: Report the compiler cache
         if: always()

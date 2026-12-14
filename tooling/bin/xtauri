@@ -57,7 +57,7 @@ def pinned-dirs []: nothing -> list<string> {
 # secretspec, so the profile default applies when the caller names nothing.
 # `build.rs` and the Android project stamp the GitHub and build-code values
 # into the binary, treating absence as "not a CI build"; the version is what
-# the mobile builds hand Tauri as its config `version`. CARGO_BUILD_RUSTC_WRAPPER
+# every release build hands Tauri as its config `version`. CARGO_BUILD_RUSTC_WRAPPER
 # names the compiler cache; its client talks to an already-running server over
 # a local port and carries no store configuration or credential, so nothing of
 # sccache's crosses. Cargo also reads the wrapper as RUSTC_WRAPPER, but the
@@ -71,10 +71,11 @@ const FORWARDED = [
   XDG_CONFIG_HOME XDG_DATA_HOME XDG_CACHE_HOME PNPM_HOME
 ]
 
-# The app version for a mobile build, as a `--config` fragment. Tauri writes
-# Android's versionName and iOS's CFBundleShortVersionString from its config
-# `version`, which the manifest leaves unset. Empty when the caller sets no
-# version, so a local build keeps Tauri's defaults.
+# The app version for a release build, as a `--config` fragment. Tauri takes
+# its config `version`, which the manifest leaves unset, for the bundles, the
+# updater's own version, Android's versionName, and iOS's
+# CFBundleShortVersionString, so a nightly's date reaches all of them. Empty
+# when the caller sets no version, so a local build keeps the crate's.
 #
 # iOS gets the bare release: CFBundleShortVersionString allows three dotted
 # integers, and Tauri's own handling of anything richer fails — it cannot
@@ -427,7 +428,7 @@ def "main build" [
   match $target {
     ios => (build-ios $flavor $rest)
     android => (build-android $flavor $rest)
-    _ => (run-build $target $flavor {} [] $rest)
+    _ => (run-build $target $flavor {} [] [...(version-config $target) ...$rest])
   }
 }
 
