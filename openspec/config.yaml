@@ -1,5 +1,7 @@
 schema: spec-driven
 
+skillsScope: project
+
 context: |
   Waypoints: a local-first, block-based knowledge management app (graph-native
   PKM). Rust backend is the source of truth; Nuxt/Vue frontend rendered via
