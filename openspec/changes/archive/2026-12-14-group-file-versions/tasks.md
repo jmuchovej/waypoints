@@ -166,26 +166,40 @@ now stands in front of; `library-minting` stays open until they run.
       branch is cut from it, and no release or index run started
       (`library-minting` 3.2). **AUDIT:** the merge, tags, and series
       branch read as above
-- [ ] 6.2 (the first cut ran 2026-11-26; its series pull request #184
+- [x] 6.2 (the first cut ran 2026-11-26; its series pull request #184
       failed on the pins it wrote and was closed, and `library-minting`
       D7 and D9 revise the series to build in-tree and the planner to
-      resume a half-finished cut) Finish the first cut with the resume:
-      dispatch `bump` with `target=preview` and `dry_run=true` and read
-      `refs.md` naming the resume of `v0.1.x` and `series.patch`
-      carrying the file's app hunk beside the app's manifests and
-      nothing else, then dispatch it for real; verify the series pull
-      request lands the file's app version with the app's manifests and
-      lockfile entries in one commit, `v0.1.0-pre.1` runs the release
-      workflow — which records it — as a tag push always has, and the
-      series' file states the library versions the cut minted
-      (`library-minting` 6.2). **AUDIT:** John signs off on the first
-      library bill of materials, as `v0.1.x`'s file states it
-- [ ] 6.3 Run one group-scoped cut and one series `patch` on the real
-      repository at low stakes: verify `bedrock-v0.1.2` lands on `main`
-      with the file and `bedrock`'s manifests written together, no
-      branch, and no app movement; cherry-pick that fix onto `v0.1.x`
-      and verify the series' `patch` writes the file's app version and
-      the app's manifests alone, leaving `bedrock` at `0.1.1` in the
-      series' file while the build describes the drift
-      (`library-minting` 6.3). **AUDIT:** the series' file still names
-      the cut's bill of materials
+      resume a half-finished cut; seen by 2026-12-14, as
+      `library-minting` 6.2 records: #211 landed the file's app version
+      with both app manifests and the lockfile in one pull request, and
+      `v0.1.0-pre.1` ran the release workflow from its tag, which
+      published and failed only at recording, fixed since; the series'
+      file states the cut's versions, `bedrock` 0.1.1, `domain` 0.1.1,
+      `outpost` 0.2.0, and `transload` 0.1.1. John signed off on
+      2026-12-14, accepting that the first recorded preview will be
+      `0.1.0-pre.3`) Finish the first cut with the resume: dispatch
+      `bump` with `target=preview` and `dry_run=true` and read `refs.md`
+      naming the resume of `v0.1.x` and `series.patch` carrying the
+      file's app hunk beside the app's manifests and nothing else, then
+      dispatch it for real; verify the series pull request lands the
+      file's app version with the app's manifests and lockfile entries
+      in one commit, `v0.1.0-pre.1` runs the release workflow — which
+      records it — as a tag push always has, and the series' file states
+      the library versions the cut minted (`library-minting` 6.2).
+      **AUDIT:** John signs off on the first library bill of materials,
+      as `v0.1.x`'s file states it
+- [x] 6.3 (seen 2026-12-13, as `library-minting` 6.3 records: #215 wrote
+      the file and `bedrock`'s manifests together on `main` with no
+      branch and no app movement; after #216's cherry-pick, #217's
+      preview write touched the file's app version and the app's
+      manifests alone, leaving `bedrock` at `0.1.1` in the series' file,
+      and the pre.2 build describes it as `bedrock-v0.1.1-36-g841cfe08`.
+      John signed off on 2026-12-14) Run one group-scoped cut and one
+      series `patch` on the real repository at low stakes: verify
+      `bedrock-v0.1.2` lands on `main` with the file and `bedrock`'s
+      manifests written together, no branch, and no app movement;
+      cherry-pick that fix onto `v0.1.x` and verify the series' `patch`
+      writes the file's app version and the app's manifests alone,
+      leaving `bedrock` at `0.1.1` in the series' file while the build
+      describes the drift (`library-minting` 6.3). **AUDIT:** the
+      series' file still names the cut's bill of materials

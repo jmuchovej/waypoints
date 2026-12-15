@@ -106,9 +106,8 @@ resource "github_repository_ruleset" "protected-main" {
 }
 
 # apply the same `main` protections to series branches. don't supply a creation rule since
-# cuts are made through the API with `xtask`, nor a deletion rule: a first preview that
-# fails to release withdraws the series its cut opened, and every commit on a series stays
-# reachable from its tags.
+# cuts are made through the API with `xtask`. the deletion rule stays: no withdrawal deletes
+# a series, since a failed first preview leaves its cut for the next preview bump to resume.
 resource "github_repository_ruleset" "protected-versions" {
   name        = "protected-versions"
   repository  = github_repository.waypoints.name
@@ -123,6 +122,7 @@ resource "github_repository_ruleset" "protected-versions" {
   }
 
   rules {
+    deletion            = true
     non_fast_forward    = true
     required_signatures = true
 

@@ -194,4 +194,4 @@
 }
 
 // Sits at the output root so the `<img src>` paths above resolve from it.
-#document("index.html", title: listing, contact-sheet(assets))
+#document(locale + ".html", title: listing, contact-sheet(assets))

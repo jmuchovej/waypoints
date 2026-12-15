@@ -218,7 +218,7 @@ fn the_hook_keeps_a_panics_message_and_location() {
     assert!(caught.is_err());
     let last = panic::last().unwrap();
     assert!(last.contains("asked to fail on `a.txt`"), "{last}");
-    assert!(last.contains("tests/sdk.rs"), "{last}");
+    assert!(last.contains(file!()), "{last}");
     panic::clear();
 }
 

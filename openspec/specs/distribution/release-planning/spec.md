@@ -12,55 +12,23 @@ release its tag names.
 
 ## Requirements
 
-### Requirement: The app manifest is the sole source of a build's version
-
-Every build's version SHALL be read from the app manifest
-(`src-tauri/Cargo.toml`) of the commit being built. No other file SHALL
-supply or override it — in particular, a flavor's Tauri config SHALL NOT
-declare a `version`, since a Tauri config `version` takes precedence
-over the manifest and would pin every branch's bundle to one value.
-
-This governs every distribution channel, not any single packaging
-mechanism: the bundler pipeline's platform artifacts, the store build
-numbers, the identity a build reports about itself, and the Nix packages
-alike.
-
-A publish MAY append a prerelease suffix that exists only at publish
-time — a nightly's date-stamped identifier is assigned by the planner
-and appears in no manifest. Such a suffix SHALL extend the manifest's
-version rather than replace it, so the base version of a published
-artifact always equals the manifest version of the commit it was built
-from.
-
-#### Scenario: Version comes from the built commit's manifest
-
-- **WHEN** a build is produced from a commit whose app manifest declares
-  version `X`
-- **THEN** the artifact reports version `X`, optionally extended by a
-  publish-time suffix, and no flavor config overrides it
-
-#### Scenario: Publish-time suffix extends rather than replaces
-
-- **WHEN** a nightly is published from a commit whose manifest declares
-  `X`
-- **THEN** its version is `X` plus the planner's date-stamped prerelease
-  identifier, and stripping that suffix yields exactly `X`
-
 ### Requirement: The manifest version names the channel
 
-Every tree's channel SHALL be readable from its app manifest's version
-alone: a version whose prerelease begins with `nightly` is the nightly
-line, a version with any other prerelease is a preview, and a version
-with no prerelease is stable. `main` SHALL declare `X.Y.Z-nightly`. A
-series branch SHALL declare `X.Y.Z-pre.N` from the commit that cuts it
-and a bare `X.Y.Z` from the commit that promotes it. No other file SHALL
-declare a channel.
+Every tree's channel SHALL be readable from its app's version alone —
+the version the group file declares for the app, which the app manifest
+projects: a version whose prerelease begins with `nightly` is the
+nightly line, a version with any other prerelease is a preview, and a
+version with no prerelease is stable. `main` SHALL declare
+`X.Y.Z-nightly`. A series branch SHALL declare `X.Y.Z-pre.N` from the
+commit that cuts it and a bare `X.Y.Z` from the commit that promotes it.
+No other file SHALL declare a channel.
 
 A versioned member of a release group other than the app SHALL mirror
-its group's anchor version exactly, prerelease included, and SHALL NOT
+its group's declared version exactly, prerelease included, and SHALL NOT
 be read as a version or channel source by anything. Mirroring the app's
-prerelease is therefore not a channel declaration: the app manifest
-remains the only manifest any build, planner, or package consults.
+prerelease is therefore not a channel declaration: the app's declared
+version, and the app manifest that projects it, remain the only sources
+any build, planner, or package consults.
 
 Because a tag is minted from the manifest it points at, a tag's version
 and its tree's manifest version SHALL classify as the same channel.
@@ -91,10 +59,10 @@ and its tree's manifest version SHALL classify as the same channel.
 
 #### Scenario: A lockstep member mirrors the app's prerelease
 
-- **WHEN** `main`'s app manifest declares `0.3.0-nightly` and
+- **WHEN** `main`'s group file declares `0.3.0-nightly` for the app and
   `crates/cartograph` mirrors it
-- **THEN** the tree's channel is still read from the app manifest alone,
-  and `cartograph`'s version declares nothing
+- **THEN** the tree's channel is still read from the app's version
+  alone, and `cartograph`'s version declares nothing
 
 ### Requirement: Version tracks the branch a commit sits on
 
@@ -252,21 +220,61 @@ SHALL fail the planner, naming the tag, rather than be read or ignored.
 - **THEN** Android's `versionCode` is `20260829` and iOS's
   `CFBundleVersion` is `2026.08.29`
 
+### Requirement: Previews and stables take their build numbers from the version
+
+A preview's or stable's store build numbers SHALL be derived from its
+version alone. Let n be the counter N of a preview `X.Y.Z-pre.N`, or 99
+for a stable. Android's `versionCode` SHALL be X·10⁸ + Y·10⁵ + Z·10² +
+n, and iOS's `CFBundleVersion` SHALL be n. A version outside this shape
+SHALL be refused by name:
+
+- a preview not counted as `pre.N` with N from 1 to 98;
+- a minor or patch above 999;
+- a major above 19;
+- build metadata.
+
+#### Scenario: A preview's build numbers
+
+- **WHEN** a build's version is `0.1.0-pre.3`
+- **THEN** Android's `versionCode` is `100003` and iOS's
+  `CFBundleVersion` is `3`
+
+#### Scenario: A stable's build numbers
+
+- **WHEN** a build's version is `0.1.0`
+- **THEN** Android's `versionCode` is `100099` and iOS's
+  `CFBundleVersion` is `99`
+
+#### Scenario: Codes order as their versions
+
+- **WHEN** `0.1.0-pre.98`, `0.1.0`, `0.1.1-pre.1`, `0.1.1`, and
+  `0.2.0-pre.1` are numbered
+- **THEN** their `versionCode`s are `100098`, `100099`, `100101`,
+  `100199`, and `200001`, climbing in the versions' order
+
+#### Scenario: The greatest version stays under Android's ceiling
+
+- **WHEN** `19.999.999` is numbered
+- **THEN** its `versionCode` is `1999999999`, under Android's ceiling of
+  `2100000000`
+
+#### Scenario: A version with no room is refused
+
+- **WHEN** build numbers are asked of `0.1.0-pre.99`, `0.1.0-pre`,
+  `0.1.0-rc.1`, `0.1000.0`, `0.1.1000`, `20.0.0`, or `0.1.0+build.5`
+- **THEN** each is refused naming the version, and no number is produced
+
 ### Requirement: Release-bookkeeping commits are not product work
 
-Commits that touch only the release index SHALL NOT count as product
-work in any planner decision. This holds for both planners:
-
-- the nightly planner's "did anything land?" determination, which is
-  also its version bump; and
-- the release planner's determination of the target a cut is heading
-  toward, which reads the same commit history.
-
-This requirement exists because the index necessarily lands on `main`
-after the tag it describes. Without it, each index commit would supply
-the justification for the next nightly, the quiet-repository skip would
-never trigger again, and a nightly would publish every day whether or
-not the product changed.
+Commits that touch only the release index, or only another path the
+group file's `[bookkeeping]` lists, SHALL NOT count as product work in
+any planner decision; nor SHALL a revision `.git-blame-ignore-revs`
+lists, a revision `[bookkeeping].ignore-revs` names by its full id, or a
+commit the release bot authored or whose subject the file reserves to
+it. A listed revision SHALL be a full commit id, and a file carrying a
+shorter one SHALL be refused. This holds for the nightly planner's "did
+anything land?" determination and for the target the release planner
+computes for a cut, which read the same history.
 
 #### Scenario: Index commit does not wake a quiet repository
 
@@ -287,6 +295,20 @@ not the product changed.
   index commit and at least one product commit
 - **THEN** a nightly publishes, exactly as if the index commit were not
   there
+
+#### Scenario: A listed revision counts for nothing
+
+- **WHEN** the group file's `[bookkeeping].ignore-revs` names a commit
+  by its full id and that commit changed a path a group owns
+- **THEN** no group counts it in any planner decision, the nightly
+  planner does not read it as work landed, and `git blame` still credits
+  its lines to it
+
+#### Scenario: A short id is refused
+
+- **WHEN** `[bookkeeping].ignore-revs` carries an id shorter than forty
+  hex digits
+- **THEN** the planner refuses to run and names the entry
 
 ### Requirement: The published version is unrecoverable unless recorded
 
@@ -392,10 +414,11 @@ Every workspace member outside `tooling/` SHALL be named in
 `tooling/release-groups.toml` as a versioned member of exactly one group
 or an unversioned internal of exactly one group. Members under
 `tooling/` build the repository, not the product, and SHALL NOT be
-named. Each group SHALL name an anchor whose `[package].version` is the
-group's version. A planner SHALL refuse to run while any member outside
-`tooling/` is unnamed, any member is named twice, or any member under
-`tooling/` is named.
+named. Each group SHALL declare its `version`, which every versioned
+member's `[package].version` projects. A planner SHALL refuse to run
+while any member outside `tooling/` is unnamed, any member is named
+twice, any member under `tooling/` is named, or any group declares no
+version.
 
 #### Scenario: Unnamed crate
 
@@ -420,6 +443,12 @@ group's version. A planner SHALL refuse to run while any member outside
 - **WHEN** a crate such as `crates/transload` becomes a workspace member
 - **THEN** every planner run refuses until the file names it
 
+#### Scenario: Group without a version
+
+- **WHEN** a group in the file declares no `version`, or one that is not
+  a semantic version
+- **THEN** the planner refuses to run and names the group
+
 ### Requirement: A dry run decides as a real run and mints nothing
 
 A dry run SHALL reach the decision a real run would reach on the same
@@ -438,10 +467,11 @@ dry run SHALL happen only by dispatch, never on a schedule.
 
 #### Scenario: A dry run builds when asked, whatever the decision
 
-- **WHEN** the nightly planner runs dry with building asked for, and no
-  product work landed since the latest nightly
-- **THEN** it reports that a scheduled run would skip, and the day's
-  version is built all the same
+- **WHEN** the release pipeline is dispatched dry from a nightly tree
+  with building asked for, and no product work landed since the latest
+  nightly
+- **THEN** the day's version is built all the same, and nothing is
+  published
 
 #### Scenario: No-build without dry-run is refused
 
@@ -452,23 +482,26 @@ dry run SHALL happen only by dispatch, never on a schedule.
 
 #### Scenario: A nightly dispatch is always dry
 
-- **WHEN** the nightly workflow is dispatched by hand
-- **THEN** the planner runs dry; only the schedule publishes a nightly
+- **WHEN** the bump workflow is dispatched by hand with nightly as its
+  target
+- **THEN** the planner runs dry; only the schedule mints a nightly
 
 #### Scenario: A dispatch defaults to dry
 
-- **WHEN** the preview, stable, release-plan, or release-index workflow
-  is dispatched without choosing otherwise
+- **WHEN** the bump workflow or the release workflow is dispatched
+  without choosing otherwise
 - **THEN** the run is a dry run, and a real run has to be asked for
   explicitly
 
 ### Requirement: A dry-run transition reports its refs and renders its writes
 
 A release-cycle transition run dry SHALL name the series branch, the
-tag, and each pull request it would open (head, title, body), SHALL
-render the version writes it would commit and the release notes for the
-would-be tag as artifacts of the run, and SHALL create no branch, pull
-request, or tag, leaving the working tree unchanged.
+tag, each library group's current and next version and the tag it would
+mint, and each pull request it would open (head, title, body), SHALL
+render the version writes it would commit — the app's and every changed
+group's — and the release notes for the would-be tag as artifacts of the
+run, and SHALL create no branch, pull request, or tag, leaving the
+working tree unchanged.
 
 #### Scenario: A dry cut
 
@@ -483,6 +516,14 @@ request, or tag, leaving the working tree unchanged.
 - **WHEN** a dry transition finishes
 - **THEN** no manifest or lockfile in the working tree differs from the
   checked-out commit
+
+#### Scenario: A dry cut names every group it would mint
+
+- **WHEN** `cut` runs dry and `bedrock` has counted commits since
+  `bedrock-v0.3.0` while `outpost` has none
+- **THEN** the refs name `bedrock-v{next}` beside the app's tag and no
+  `outpost` tag, and the rendered write carries every `bedrock` member's
+  manifest and lockfile entry
 
 ### Requirement: Planners discover tags from the remote
 
@@ -578,3 +619,612 @@ nothing downstream is told.
 - **WHEN** the newest series declares a preview, tagged, with nothing
   landed since, and a stable bump runs
 - **THEN** it promotes the series
+
+### Requirement: A bump mints no version without build numbers
+
+A bump SHALL derive the store build numbers of the app version it would
+mint before it creates any ref or opens any pull request, and SHALL fail
+naming that version when it has none. A dry run SHALL fail the same way.
+
+#### Scenario: A preview past its counter's room
+
+- **WHEN** a preview bump runs on a series declaring `0.1.0-pre.98`
+- **THEN** it fails naming `0.1.0-pre.99`, and no branch, tag, or pull
+  request is created
+
+#### Scenario: A dry run refuses as a real run would
+
+- **WHEN** the same bump runs dry
+- **THEN** it fails the same way and reports no plan
+
+### Requirement: A planner reads first-parent history
+
+A planner SHALL read `main`'s first-parent history, treating each merge
+commit as one commit whose changed paths are its diff against its first
+parent and whose message is the merge commit's own. Commits beneath a
+merge SHALL NOT be read.
+
+#### Scenario: A pull request lands as one commit
+
+- **WHEN** a pull request of three branch commits merges into `main`
+- **THEN** the planners count one commit, with the merge commit's
+  message and the diff against its first parent, and read none of the
+  three beneath it
+
+### Requirement: Library versions are minted only by a cut
+
+A cut SHALL compute the next version of every library group with counted
+commits since its last tag, land all of them in one summary commit on
+`main` through a pull request, and tag each changed group at the commit
+as it landed. Advance, promote, and patch SHALL NOT change any library
+version.
+
+#### Scenario: Cut with library work
+
+- **WHEN** a cut runs and `bedrock` has counted commits since
+  `bedrock-v0.3.0`
+- **THEN** the summary commit sets every `bedrock` member to the next
+  version, `bedrock-v{next}` tags that commit on `main`, and the series
+  branch is cut from it
+
+#### Scenario: Cut without library work
+
+- **WHEN** a cut runs and `outpost` has no counted commits since its
+  last tag
+- **THEN** no `outpost` manifest changes and no `outpost` tag is created
+
+#### Scenario: Tags land on the merge commit
+
+- **WHEN** the summary pull request is merged
+- **THEN** every group tag points at the merge commit on `main`, which
+  its first-parent history contains, not at the pull request branch's
+  commit
+
+#### Scenario: First cut of a group with no tag
+
+- **WHEN** a cut runs and `domain` has no `domain-v*` tag
+- **THEN** the cut counts `domain`'s commits over the whole first-parent
+  history, from the version its anchor manifest declares, as the app's
+  first cut was measured before any stable tag existed
+
+#### Scenario: Backport to a series branch
+
+- **WHEN** a patch on `v0.3.x` changes files under `crates/bedrock/`
+- **THEN** no library version changes
+
+### Requirement: A cut may be scoped to one library group
+
+A group-scoped cut SHALL mint that group alone, SHALL create no branch,
+SHALL NOT move the app's version or any other group's, and SHALL NOT
+trigger any release workflow. A library group's bump SHALL follow
+semantic versioning as Cargo reads it — a break bumps the minor before
+`1.0` and the major after — and a group-scoped cut MAY name a floor of
+`major`, `minor`, or `patch`, which raises the bump but never lowers it.
+A group-scoped cut with no counted commits SHALL refuse and name the
+group.
+
+#### Scenario: Group-only cut
+
+- **WHEN** a cut is scoped to `bedrock`, which has counted commits since
+  `bedrock-v0.3.0`
+- **THEN** one summary commit lands on `main` with a single `bedrock`
+  header, `bedrock-v{next}` tags it, and no branch is created, no other
+  version moves, and no release workflow runs
+
+#### Scenario: A floor raises a group's bump
+
+- **WHEN** a cut scoped to `outpost` at `1.4.2` finds only fixes but
+  names a floor of `major`
+- **THEN** it targets `2.0.0`; and the same floor on a cut whose commits
+  already require a major changes nothing
+
+#### Scenario: Nothing to cut
+
+- **WHEN** a cut is scoped to `domain` and no counted commit has landed
+  since `domain-v0.1.1`
+- **THEN** the cut refuses and names `domain`
+
+### Requirement: Library tags are created only on main
+
+Library tags SHALL be created only on `main`. A series branch SHALL take
+a library change as it takes any change, by cherry-pick of a commit
+already on `main` through a pull request, and SHALL NOT mint a library
+tag; its group file SHALL keep the library versions the cut minted.
+
+#### Scenario: A fix reaches a series by cherry-pick
+
+- **WHEN** a `bedrock` fix on `main` is cherry-picked onto `v0.2.x`,
+  whose group file declares `bedrock` at `0.2.0`, and `patch` runs
+- **THEN** the app patch-bumps, `bedrock` stays `0.2.0` in the series'
+  group file, and no library tag is created
+
+#### Scenario: A group-scoped cut after the series
+
+- **WHEN** a cut scoped to `bedrock` mints `bedrock-v0.2.1` on `main`
+  while `v0.2.x` is open
+- **THEN** `v0.2.x` is unchanged: no dependency, version, or tag on the
+  series moves
+
+### Requirement: A multi-group commit is a summary
+
+A commit that changes the own paths of more than one group SHALL use the
+`summary` type in its subject and carry in its body one conventional
+header per touched group, scoped by group name. Each group's severity
+SHALL come from its own header, and the subject SHALL count for no
+group. A library group's header SHALL follow the 0.x right-shift: a
+feature is a patch and a break is a minor until that group reaches 1.0.
+
+#### Scenario: Library break with caller edits elsewhere
+
+- **WHEN** a summary carries `feat(bedrock)!: …` and
+  `refactor(outpost): …`
+- **THEN** it is breaking for `bedrock`, non-breaking for `outpost`, and
+  a feature for `waypoints`
+
+#### Scenario: Single-group commit with a free-form scope
+
+- **WHEN** `fix(query): …` changes only files under `crates/bedrock/`
+- **THEN** it counts as a fix for `bedrock` and for `waypoints`
+
+### Requirement: The app breaks only on a covenant trailer
+
+A commit SHALL be breaking for the app if and only if it carries the
+trailer `Covenant: break`; a `!` in any header SHALL NOT break the app.
+A cut SHALL target a major for the app only when invoked with `--major`;
+when a breaking commit exists since the last stable and `--major` is
+absent, the cut SHALL refuse and name the commits. A feature SHALL bump
+the app's minor even before 1.0.
+
+#### Scenario: Break marker without the trailer after v1
+
+- **WHEN** the last stable is `1.2.0` and the only commit is `feat!: …`
+  without the trailer
+- **THEN** the cut targets `1.3.0`
+
+#### Scenario: The trailer after v1
+
+- **WHEN** the last stable is `1.2.0` and any commit carries
+  `Covenant: break`
+- **THEN** `cut` refuses and names that commit, and `cut --major`
+  targets `2.0.0`
+
+#### Scenario: Product major without the trailer
+
+- **WHEN** the last stable is `1.2.0`, no commit carries
+  `Covenant: break`, and the cut is invoked with `--major`
+- **THEN** the cut targets `2.0.0`
+
+### Requirement: Evidence sets a floor on each group's bump
+
+A group's bump SHALL be the greater of the bump its commits declare and
+the bump its evidence requires. The evidence SHALL be the
+API-compatibility check of each inspectable library member against the
+group's last tag, and any modified, deleted, or renamed file under
+`covenant/fixtures/<group>/` since the last stable tag, which is
+breaking for that group and for the app. A group's own
+`covenant/fixtures/<group>/README.md` is not a fixture and SHALL NOT
+count as evidence.
+
+#### Scenario: Undeclared API break reaches a cut
+
+- **WHEN** the API check reports a break in `outpost` against
+  `outpost-v0.2.0` and no commit declares one
+- **THEN** the cut computes a breaking bump for `outpost`
+
+#### Scenario: Domain fixture modified
+
+- **WHEN** a file under `covenant/fixtures/domain/` was modified since
+  the last stable tag
+- **THEN** the cut computes a breaking bump for `domain` and for
+  `waypoints`
+
+#### Scenario: A group's README is edited
+
+- **WHEN** `covenant/fixtures/domain/README.md` is the only file under
+  `covenant/fixtures/` modified since the last stable tag
+- **THEN** the fixture floor raises no bump for `domain` or for
+  `waypoints`
+
+#### Scenario: Declared break with no evidence
+
+- **WHEN** a commit declares `fix(bedrock)!: …` and the API check
+  reports no break
+- **THEN** the cut computes a breaking bump for `bedrock` from the
+  declaration alone
+
+#### Scenario: Procedural macro member
+
+- **WHEN** `bedrock-derive`, a member whose API the checker cannot
+  inspect, is among a cut's counted changes
+- **THEN** it contributes no detected evidence, and `bedrock` is
+  versioned on its declarations and fixtures alone
+
+#### Scenario: Group with no tag yet
+
+- **WHEN** a cut runs and `transload` has no `transload-v*` tag to
+  measure against
+- **THEN** the API check is skipped for `transload`, the cut says so
+  naming the group, and the bump comes from declarations and the fixture
+  floor alone
+
+### Requirement: The API floor measures the stable surface
+
+The API check SHALL measure the surface compiled under the stable
+flavor, since that is the surface every series consumes. A change gated
+to the nightly or preview flavor SHALL NOT count as detected evidence.
+
+#### Scenario: A nightly-gated break is not evidence
+
+- **WHEN** a `bedrock` commit removes a public item that exists only
+  under `cfg(feature = "nightly")`
+- **THEN** the API check under the stable flavor reports no break, and
+  the commit's own header decides the bump
+
+### Requirement: Builds embed every group's version
+
+Every build SHALL embed each group's version alongside the app's build
+information. On `main` it is the group's latest tag as described from
+the tree; on a series branch it is the group's tag described from the
+tree the branch descends from, so a cherry-picked library change reads
+as commits past the tag. Where the source carries no tag, the build
+SHALL take injected values, and failing those the group file's declared
+version. Only workspace groups SHALL be embedded.
+
+#### Scenario: Built at a group tag
+
+- **WHEN** a build is produced on `main` from the commit tagged
+  `bedrock-v0.4.0`
+- **THEN** it reports `bedrock` as `bedrock-v0.4.0`
+
+#### Scenario: Built on a series
+
+- **WHEN** a build is produced on `v0.4.x`, cut at the commit tagged
+  `bedrock-v0.4.0`, after one `bedrock` fix was cherry-picked onto it
+- **THEN** it reports `bedrock` as `bedrock-v0.4.0-1-g…`, described from
+  the tree, while the series' group file still declares `0.4.0`
+
+#### Scenario: Source without tags
+
+- **WHEN** a build runs from a shallow checkout or a Nix source with
+  injected group versions
+- **THEN** it reports the injected values
+
+### Requirement: Every channel builds its libraries in-tree
+
+Every branch, `main` and each series, SHALL build each library group
+from its own `crates/`; no build SHALL fetch a library group by its tag.
+A cut SHALL NOT rewrite the series' dependencies or workspace members:
+its first write on the series SHALL be the app's version projection
+alone, with the group file carrying the versions the cut minted as the
+series' bill of materials.
+
+#### Scenario: A series builds in-tree
+
+- **WHEN** `v0.1.x` builds the app
+- **THEN** every library group compiles from the series' own `crates/`,
+  resolved by path, and the binary carries one copy of each group
+
+#### Scenario: The series' first write is the app's alone
+
+- **WHEN** a cut opens `v0.1.x` and writes its first pull request
+- **THEN** the pull request changes the group file's app version, the
+  app's manifests, and the lockfile's app entries, and no dependency,
+  member, or library version
+
+#### Scenario: Main builds in-tree
+
+- **WHEN** a nightly is built from `main` while `crates/bedrock`
+  declares `0.3.0`
+- **THEN** the build uses the in-tree `crates/bedrock`
+
+### Requirement: A preview bump resumes a half-finished cut
+
+A series branch whose group file still declares the nightly version
+`main` carried when the branch was cut SHALL be read as a cut whose
+series write never landed. A preview bump SHALL then plan that write
+alone — the app at `{major}.{minor}.0-pre.1` from the branch's name,
+landed on the series and tagged as an advance is — and SHALL NOT land on
+`main`, mint a library tag, or create a branch. A dry run SHALL name the
+resume.
+
+#### Scenario: A preview bump resumes a half-finished cut
+
+- **WHEN** `v0.3.x` exists, its group file declares `0.4.0-nightly` for
+  the app, and a preview bump runs
+- **THEN** the plan is `resume`: the series pull request sets the app to
+  `0.3.0-pre.1` in the group file and the app's manifests,
+  `v0.3.0-pre.1` tags its merge commit, and nothing is written to `main`
+
+#### Scenario: A resume is refused while its landing is in flight
+
+- **WHEN** the bot's pull request writing `v0.3.x`'s version is open and
+  a preview bump runs
+- **THEN** the bump refuses and names the open pull request
+
+### Requirement: The app's group is named `waypoints`
+
+The group file SHALL carry `[group.waypoints]`, and every reader that
+tells the app's group from a library group SHALL do so by that name
+alone. A planner SHALL refuse to run on a file without that group,
+naming it. Every rule a group follows is decided by whether it is the
+app, so the file SHALL carry no key restating one, and a key nothing
+reads SHALL NOT parse.
+
+#### Scenario: A file without the app's group
+
+- **WHEN** the group file names `bedrock`, `domain`, `outpost`, and
+  `transload` and no `waypoints`
+- **THEN** the planner refuses to run and names `waypoints` as the group
+  it requires
+
+#### Scenario: The app is told from a library by name
+
+- **WHEN** the API check measures the group named `waypoints`, or a
+  build embeds group versions, or the overlay reads the tree's channel
+- **THEN** each finds the app's group as `waypoints`: the check leaves
+  the app's own crate out of its measurement and reports its breaks as
+  information, the build embeds the four library groups and not the app,
+  and the overlay reads the channel from `waypoints`' declared version
+
+#### Scenario: A retired key does not parse
+
+- **WHEN** the group file carries `owns`, `counts`, `breaking`,
+  `minted`, `floors`, `features-always-increment-minor`, `channels`,
+  `flavors`, or an `[enforce]` table
+- **THEN** the planner refuses to run and names the key, as it names a
+  misspelled one
+
+### Requirement: A group owns only the paths the group file lists
+
+A group SHALL own its members', internals', and fixtures directories and
+the directories its `paths` key lists, matched as directory prefixes
+with the longest winning. A commit SHALL count for exactly the groups
+whose owned paths it changes; a path no group lists, a path under
+`tooling/`, and a bookkeeping path SHALL count for none. A planner SHALL
+refuse a listed path that does not exist, sits under `tooling/`, or
+overlaps another owned path, naming the path and the group.
+
+#### Scenario: Library-only change
+
+- **WHEN** a commit changes only files under `crates/bedrock-core/`
+- **THEN** it counts toward `bedrock` and toward no other group
+
+#### Scenario: Frontend change
+
+- **WHEN** a commit changes only files under `src/`
+- **THEN** it counts toward `waypoints` and toward no other group
+
+#### Scenario: Unlisted path
+
+- **WHEN** a commit changes only files under `website/`, `docs/`,
+  `nix/`, or another directory no group lists
+- **THEN** it counts toward no group, and a day whose commits all change
+  such paths publishes no nightly
+
+#### Scenario: Summary across two libraries
+
+- **WHEN** a summary changes files under `crates/bedrock/` and
+  `crates/outpost/` and no path the app owns
+- **THEN** it counts toward `bedrock` and `outpost`, and not toward
+  `waypoints`
+
+#### Scenario: Listed path that does not exist
+
+- **WHEN** a group's `paths` lists a directory the tree does not hold
+- **THEN** the planner refuses to run and names the path and the group
+
+#### Scenario: Listed path under tooling
+
+- **WHEN** a group's `paths` lists a directory under `tooling/`
+- **THEN** the planner refuses to run and names the path and the group
+
+#### Scenario: Overlapping listed path
+
+- **WHEN** a group's `paths` lists a directory inside another group's
+  member, or one that holds another group's owned path
+- **THEN** the planner refuses to run and names both paths
+
+### Requirement: A cut with nothing counted for the app refuses
+
+A cut SHALL refuse when no commit since the last stable release counts
+for the app's group, before reading `--major`, and SHALL name the last
+stable tag or say that none exists, name each library group whose
+commits would mint, and point at the group-scoped cut as the way to mint
+one alone. A cut SHALL NOT compute an app target from no counted commit.
+A group-scoped cut SHALL be unaffected.
+
+#### Scenario: Library-only cycle
+
+- **WHEN** the last stable is `v0.1.0`, `bedrock` and `domain` have
+  counted commits since their tags, and no commit since `v0.1.0` counts
+  for `waypoints`
+- **THEN** the cut refuses, names `v0.1.0`, names `bedrock` and
+  `domain`, and points at `release-plan cut --group <name>`
+
+#### Scenario: Before the first stable
+
+- **WHEN** no stable tag exists and no commit in the history counts for
+  `waypoints`
+- **THEN** the cut refuses, says there is no stable tag, and names the
+  library groups that would mint
+
+#### Scenario: A group-scoped cut still mints
+
+- **WHEN** no commit counts for `waypoints` and the cut is scoped to
+  `bedrock`, which has counted commits since its tag
+- **THEN** `bedrock` is minted alone, as a group-scoped cut always is
+
+### Requirement: The group file declares a build's version
+
+Every build's version SHALL be the version `tooling/release-groups.toml`
+declares for the app at the commit being built, which the app manifest
+SHALL project exactly; a build MAY read either, since a landed tree
+holds them equal. No other file SHALL supply or override it, and a
+flavor's Tauri config SHALL NOT declare a `version`. A publish-time
+prerelease suffix SHALL extend the declared version rather than replace
+it.
+
+#### Scenario: Version comes from the built commit's declaration
+
+- **WHEN** a build is produced from a commit whose group file declares
+  app version `X`, projected into its app manifest
+- **THEN** the artifact reports version `X`, optionally extended by a
+  publish-time suffix, and no flavor config overrides it
+
+#### Scenario: Publish-time suffix extends rather than replaces
+
+- **WHEN** a nightly is published from a commit whose group file
+  declares `X`
+- **THEN** its version is `X` plus the planner's date-stamped prerelease
+  identifier, and stripping that suffix yields exactly `X`
+
+#### Scenario: Store build numbers and Nix packages read the same declaration
+
+- **WHEN** a store build number, the identity a build reports about
+  itself, or a Nix package needs the version of a commit
+- **THEN** each reads the group file's app version or its projection,
+  and all of them agree
+
+### Requirement: A group's current version is the group file's declaration
+
+A planner SHALL take each group's current version — every library
+group's and the app's — from the group file's `version` key, not from
+any manifest. A build that embeds group versions SHALL, where it has no
+injected value and no tag to describe, report the group file's declared
+version.
+
+#### Scenario: A cut reads the current version from the file
+
+- **WHEN** a cut plans `bedrock` while the group file declares `0.3.0`
+  for it
+- **THEN** the plan's current version for `bedrock` is `0.3.0`, and its
+  next version is computed from that
+
+#### Scenario: A series transition reads the app's version from the file
+
+- **WHEN** `advance` plans on a series whose group file declares
+  `0.2.0-pre.1` for the app
+- **THEN** the plan targets `0.2.0-pre.2`
+
+#### Scenario: A shallow build falls back to the declaration
+
+- **WHEN** a build runs from a shallow checkout with no injected group
+  versions, no pin in its lockfile, and no tag to describe
+- **THEN** it reports each library group at the version the group file
+  declares
+
+### Requirement: A version write lands the group file and its projections together
+
+Every version write SHALL set a group's `version` in the group file and
+every member manifest's `[package].version` and lockfile entry in one
+commit. A cut SHALL write the file, every changed member manifest, and
+the lockfile in its one summary commit on `main`. Advance, promote, and
+patch SHALL write the app's version to the file and the app's manifests,
+and no library group's; on a series the file's library versions stay
+what the cut minted, which is the series' bill of materials.
+
+#### Scenario: A cut writes the file with the manifests
+
+- **WHEN** a cut mints `bedrock-v0.2.0` and `domain-v0.1.1` and moves
+  `main` to `0.3.0-nightly`
+- **THEN** the summary commit sets `bedrock` to `0.2.0`, `domain` to
+  `0.1.1`, and the app to `0.3.0-nightly` in the group file, and every
+  member manifest and lockfile entry of those groups to the same
+
+#### Scenario: An advance writes the app alone
+
+- **WHEN** `advance` runs on `v0.2.x` from `0.2.0-pre.1`
+- **THEN** the commit sets the app to `0.2.0-pre.2` in the group file
+  and in `src-tauri` and `crates/cartograph`, and no library group's
+  version changes in the file
+
+#### Scenario: A patch writes the app alone
+
+- **WHEN** `patch` runs on `v0.2.x` from `0.2.0`, after a `bedrock` fix
+  was cherry-picked onto the series
+- **THEN** the commit sets the app to `0.2.1` in the group file and the
+  app's manifests, and `bedrock`'s version in the series' group file is
+  unchanged
+
+### Requirement: A command projects the group file into the member manifests
+
+A command SHALL write every group's declared version into its member
+manifests and their lockfile entries, from the group file as it stands,
+so a hand-edited file or a crate newly joining a group leaves no
+manifest disagreeing with it. On a tree whose manifests already agree it
+SHALL change nothing. The release bot's writes SHALL use the same
+projection.
+
+#### Scenario: A hand-edited file is projected
+
+- **WHEN** the group file's `domain` version is edited to `0.2.0` and
+  the command runs
+- **THEN** `crates/domain/Cargo.toml` and its lockfile entry declare
+  `0.2.0`
+
+#### Scenario: A new member takes its group's version
+
+- **WHEN** a crate is added to `bedrock`'s members with its manifest at
+  `0.0.0` and the command runs
+- **THEN** that manifest declares `bedrock`'s version from the file
+
+#### Scenario: An agreeing tree is untouched
+
+- **WHEN** the command runs on a tree whose every member manifest equals
+  its group's declared version
+- **THEN** no file changes
+
+### Requirement: A dry run renders the group file's write
+
+A release-cycle transition run dry SHALL render the group file's version
+write alongside the manifest writes it already renders: in the
+`main`-side patch, each minted group's version and the app's next `main`
+version; in the series patch, the app's version. The working tree SHALL
+stay unchanged.
+
+#### Scenario: A dry cut renders the file
+
+- **WHEN** `cut` runs dry and would mint `bedrock-v0.2.0` and move
+  `main` to `0.3.0-nightly`
+- **THEN** the `main`-side patch carries the group file's hunk setting
+  `bedrock` to `0.2.0` and the app to `0.3.0-nightly`, beside every
+  `bedrock` member's manifest and the app's
+
+#### Scenario: A dry series transition renders the app's line
+
+- **WHEN** `patch` runs dry on `v0.2.x` from `0.2.0`
+- **THEN** the series patch carries the group file's hunk setting the
+  app to `0.2.1` beside the app's manifests, and no library group's line
+
+### Requirement: One workflow bumps every channel and every group
+
+One workflow SHALL run every bump: its schedule SHALL bump nightly, and
+its dispatch SHALL take a target that is a channel or a library group,
+the major flag, the floor, and a rehearsal flag that defaults on. A
+nightly dispatch SHALL always rehearse. The workflow SHALL land each
+write through a pull request, wait for the merge in the run, and tag the
+merge commit. It SHALL share one queued concurrency group with the
+release workflow, so one release cycle runs at a time.
+
+#### Scenario: A nightly waits out a release
+
+- **WHEN** the schedule fires while a release run is in progress
+- **THEN** the nightly bump queues behind it and runs when it finishes
+
+#### Scenario: The schedule mints a nightly
+
+- **WHEN** the bump workflow runs on its schedule
+- **THEN** it bumps nightly for real, minting the day's tag when work
+  landed
+
+#### Scenario: A dispatch names its target
+
+- **WHEN** the bump workflow is dispatched with `stable` as its target
+  and the rehearsal flag off
+- **THEN** it runs the stable bump for real and lands the write
+
+#### Scenario: A group is a target
+
+- **WHEN** the bump workflow is dispatched with a library group as its
+  target
+- **THEN** it runs the group bump with the chosen floor

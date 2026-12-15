@@ -28,14 +28,17 @@ workflow whose schedule means nightly. One `release` workflow runs on
 the tag that `bump` pushed, calls a builder that knows only how to test
 and build the tree it is handed, and publishes in order of
 retractability with the index entry recorded last, after the manifest,
-so a withdrawn tag is never recorded. A run that fails undoes its bump,
-every channel alike: the tag goes, and the write is reverted through the
-same gate it landed by, so the files and the tags disagree for no longer
-than a revert takes to land, and the next bump recomputes from a clean
-tree. The sequence is `single-source-constants`, then
-`release-commands`, then this change, each landing alone so one review
-reads one kind of change; this one is the only one that changes what a
-workflow does.
+so a withdrawn tag is never recorded. A run that fails withdraws its
+tag, every channel alike, and for a preview or stable reverts the
+version write the tag was minted from through the same gate it landed
+by, so the files and the tags disagree for no longer than a revert takes
+to land, and the next bump recomputes from a clean tree. It reverts
+nothing else: on 2026-12-09, after both withdrawals of the first preview
+read a cut from the graph where there was none, John ruled that a failed
+build never unwinds a cut, which the next preview bump resumes instead.
+The sequence is `single-source-constants`, then `release-commands`, then
+this change, each landing alone so one review reads one kind of change;
+this one is the only one that changes what a workflow does.
 
 ## What Changes
 
@@ -46,14 +49,18 @@ workflow does.
   store build codes from the tag; then the draft, the upload, the
   publication, the store submissions, the manifest, and the record, in
   that order. `withdraw-release` deletes the uploaded objects, the
-  draft, and the tag when the run is the tag's own push, and undoes the
-  bump that minted it: the write is reverted by a bot pull request
-  through the same gate it landed by, and a failed first preview also
-  deletes the series branch and the cut's library tags and reverts the
-  cut's write on `main`. The one ruleset change is that
-  `protected-versions` drops its deletion rule so the run may delete a
-  series; `main` keeps every rule and the bot gains no bypass (design
-  D1, D3).
+  draft, and the tag when the run is the tag's own push, and for a
+  preview or stable reverts the version write the tag was minted from by
+  a bot pull request on the series, through the same gate it landed by,
+  and nothing else: a failed first preview leaves its cut — `main`'s
+  write, the library tags, and the series — for the next preview bump to
+  resume, and a nightly's withdrawal ends at its tag. No ruleset
+  changes; `main` keeps every rule and the bot gains no bypass (design
+  D1, D3, D8).
+- **A stranded revert is finished by dispatch.** `undo.yaml`, added in
+  #193 after the first withdrawal stranded its revert, takes a withdrawn
+  tag and the merge commit of its write and lands the series revert as
+  the bot, the only author a version write admits (design D8).
 - **One builder knows only the tree.** `build-distributables.yaml` is
   `workflow_call(ref, platforms)`: it checks out the ref, runs the
   release test gates with the existing filterset, builds the five
@@ -90,21 +97,22 @@ None.
 
 ### Modified Capabilities
 
-- `distribution/release-publishing`: six requirements are **ADDED** —
+- `distribution/release-publishing`: seven requirements are **ADDED** —
   _One pipeline publishes every channel, started by its tag_, _The
   builder knows only the tree it is given_, _The publishing run records
   the release it committed_, _A shortfall withdraws what the run
-  created, its tag included_, _A withdrawal undoes the bump that minted
-  the tag_, and _A failure past the point of no return is not withdrawn_
-  — two are **MODIFIED** with every existing scenario kept: _Each
-  channel elects what it publishes_ (the election is the bump's; the run
-  publishes the tag that started it) and _A channel advertises a release
-  only once every target has succeeded_ (the manifest is the last write
-  to the store; the record follows it) — and one is **REMOVED**: _A
-  shortfall withdraws what the run created, and nothing else_, whose two
-  unchanged scenarios continue in the withdrawal requirements above and
-  whose tag rule they reverse, since every tag that starts a run was
-  minted for that publication.
+  created, its tag included_, _A withdrawal reverts only the write its
+  tag was minted from_, _A withdrawal's revert can be finished by
+  dispatch_, and _A failure past the point of no return is not
+  withdrawn_ — two are **MODIFIED** with every existing scenario kept:
+  _Each channel elects what it publishes_ (the election is the bump's;
+  the run publishes the tag that started it) and _A channel advertises a
+  release only once every target has succeeded_ (the manifest is the
+  last write to the store; the record follows it) — and one is
+  **REMOVED**: _A shortfall withdraws what the run created, and nothing
+  else_, whose two unchanged scenarios continue in the withdrawal
+  requirements above and whose tag rule they reverse, since every tag
+  that starts a run was minted for that publication.
 - `distribution/release-planning`: one requirement is **ADDED** — _One
   workflow bumps every channel and every group_ — and _A dry run decides
   as a real run and mints nothing_ is **MODIFIED**, every scenario kept,
@@ -129,26 +137,32 @@ None.
 ## Impact
 
 - `tooling/xtask/src/workflows/`: `release.rs` becomes the tag-driven
-  workflow, `build.rs` (new) the builder, `bump.rs` the bump;
-  `release_plan.rs` and `release_index.rs` go; `_jobs.rs`, `_steps.rs`,
-  `_helpers.rs`, `_types.rs`, and `_suppressions.rs` carry the calling
-  job, the composite-action references, the job-scoped suppression, and
-  the builder's outputs; `_actions.rs` (new) holds the two actions;
+  workflow, `build.rs` (new) the builder, `bump.rs` the bump, `undo.rs`
+  (new in #193) the dispatchable revert; `release_plan.rs` and
+  `release_index.rs` go; `_jobs.rs`, `_steps.rs`, `_helpers.rs`,
+  `_types.rs`, and `_suppressions.rs` carry the calling job, the
+  composite-action references, the job-scoped suppression, and the
+  builder's outputs; `_actions.rs` (new) holds the two actions;
   `workflows.rs`'s list, sweep, and audits follow.
 - `tooling/xtask/src/bin/xtask/tasks/release/{prepare,plan}.rs` and
   `planners/nightly.rs`'s `tag_minted`, `SKIP`, `should_build`, and
   `dry_run`: deleted with the workflows that read them; `main.rs`'s
   `Release` enum loses the two variants.
+- `tooling/xtask/src/releases/undo.rs` and
+  `src/bin/xtask/tasks/release/undo.rs`: `release undo` reverts a series
+  write and nothing else; its cut path and `--series-only` go (design
+  D8).
 - `tooling/gh-workflow/src/{job,step}.rs`: a job carries lint
   suppressions as a step does, and a step's `uses` can be a path.
 - `.github/workflows/`: `bump.yaml`, `release.yaml`,
-  `build-distributables.yaml` (new); `release-nightly.yaml`,
-  `release-preview.yaml`, `release-stable.yaml`, `release-plan.yaml`,
-  `release-index.yaml` (removed); every other workflow's jobs open with
-  a checkout and a `$/.github/actions/…` step.
+  `build-distributables.yaml`, `undo.yaml` (new);
+  `release-nightly.yaml`, `release-preview.yaml`, `release-stable.yaml`,
+  `release-plan.yaml`, `release-index.yaml` (removed); every other
+  workflow's jobs open with a checkout and a `$/.github/actions/…` step.
   `.github/actions/{setup-mise,setup-nix}/action.yaml` (new).
-- `tooling/infra/github.tf`: `protected-versions` loses its `deletion`
-  rule, so a withdrawal can delete the series a failed cut opened.
+- `tooling/infra/github.tf`: unchanged in the end; task 2.2 dropped
+  `protected-versions`' `deletion` rule for a cut's undo, which D8
+  withdraws, and group 5 restores it.
   `tooling/infra/github.auto.tfvars.json`: unchanged; the required
   checks are `pull-request.yaml`'s and `version-integrity.yaml`'s jobs,
   and neither workflow changes beyond its setup prefix.
@@ -174,9 +188,11 @@ None.
 - No store, forge, or App credential in the builder; the builder holds
   only what signing needs.
 - No rewind of a protected branch and no bypass for the bot: a
-  withdrawal undoes a write by a pull request through the same gate the
-  write landed by, and the only ruleset change is the deletion rule a
-  cut's undo needs.
+  withdrawal reverts a write by a pull request through the same gate the
+  write landed by, and no ruleset changes.
+- No unwinding of a cut by a failed build: a failed first preview leaves
+  the cut for the next preview bump to resume, and taking a cut apart is
+  a deliberate act a person takes (design D8).
 - No change to the required checks or to `main`'s rules.
 - No `xtask`-minted App tokens: the pull request is still opened and
   signed by the action, and the tokens by `create-github-app-token`.

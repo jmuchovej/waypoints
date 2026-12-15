@@ -784,7 +784,7 @@ checksum = "2af50177e190e07a26ab74f8b1efbfe2ef87da2116221318cb1c2e82baf7de06"
 
 [[package]]
 name = "bedrock"
-version = "0.1.1"
+version = "0.1.2"
 dependencies = [
  "bedrock-core",
  "bedrock-derive",
@@ -805,7 +805,7 @@ dependencies = [
 
 [[package]]
 name = "bedrock-core"
-version = "0.1.1"
+version = "0.1.2"
 dependencies = [
  "chrono",
  "indexmap 2.14.2",
@@ -817,7 +817,7 @@ dependencies = [
 
 [[package]]
 name = "bedrock-derive"
-version = "0.1.1"
+version = "0.1.2"
 dependencies = [
  "heck 0.5.0",
  "proc-macro2",

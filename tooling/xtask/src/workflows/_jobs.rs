@@ -27,11 +27,15 @@ use strum::IntoEnumIterator as _;
 /// name; [`build_code`] decides which value fills it.
 pub const BUILD_CODE_ENV: &str = "WAYPOINTS_BUILD_CODE";
 
-/// The environment variable a mobile build reads the app version from. Tauri
-/// takes it as its config `version`, which the manifest leaves unset, so
-/// without this the stores see Gradle's and Xcode's fallbacks (`1.0`,
-/// `1.0.0`). iOS shows the release and the date as `0.1.0 (2026.10.10)`;
-/// the Gradle project renders Android's `versionName` the same way.
+/// The environment variable every build reads the app version from, as
+/// `release describe` stamped it, a nightly's date included: `build.rs` bakes
+/// it into the identity the build reports, and xtauri hands it to Tauri as
+/// its config `version`, which the manifest leaves unset. The bundles and the
+/// updater's own version follow it, so a nightly matches the version its
+/// update feed names, and the stores never see Gradle's and Xcode's fallbacks
+/// (`1.0`, `1.0.0`). iOS shows the release and the date as
+/// `0.1.0 (2026.10.10)`; the Gradle project renders Android's `versionName`
+/// the same way.
 pub const VERSION_ENV: &str = "WAYPOINTS_VERSION";
 
 /// What a build job reads from the job that described its run: whom to wait
@@ -83,13 +87,6 @@ fn build_code(inputs: &BuildInputs, platform: Platform) -> Option<&JobOutput> {
         Platform::iOS => Some(&inputs.bundle_version),
         _ => None,
     }
-}
-
-/// The output carrying the app version, for the platforms that stamp it: the
-/// mobile ones, whose stores reject Tauri's fallbacks. The desktop bundles
-/// take their version from the crate.
-fn app_version(inputs: &BuildInputs, platform: Platform) -> Option<&JobOutput> {
-    platform.is_mobile().then_some(&inputs.version)
 }
 
 /// Names the mise config environments a job installs. Additive: each one adds
@@ -543,7 +540,9 @@ pub fn publish(run: &ReleaseRun) -> NamedJob {
         .add_step(steps::sccache_stats(Tools::Devenv))
         .add_step(steps::cache_save(&registry, Tools::Devenv))
         .add_step(steps::download_staged(&channel))
+        .add_step(steps::with_sccache(steps::fetch_assets()))
         .add_step(steps::prepare_listing(&flavor))
+        .add_step(steps::with_sccache(steps::stage_listing()))
         .add_step(steps::with_sccache(steps::upload_to_store(tag, dry_run)))
         .add_step(steps::publish_release(tag, dry_run))
         .add_step(mark)
@@ -554,6 +553,7 @@ pub fn publish(run: &ReleaseRun) -> NamedJob {
         // running it again.
         .add_step(steps::with_sccache(steps::write_manifest(tag, dry_run)))
         // A dry run's counterparts, after the writes they stand in for.
+        .add_step(steps::with_sccache(steps::dry_upload(tag, dry_run)))
         .add_step(steps::dry_notes(tag, dry_run))
         .add_step(steps::with_sccache(steps::dry_manifest(tag, dry_run)))
         .add_step(steps::with_sccache(steps::dry_index(tag, dry_run)))
@@ -649,9 +649,10 @@ pub fn record(run: &ReleaseRun, context: &WorkflowContext) -> NamedJob {
         .add_step(app_token)
         .add_step(pull_request)
         .add_step(auto_merge)
-        // Waits on the publication it records, and on the guard whose flag
-        // it reads.
+        // Waits on the publication it records, the builder whose tag it
+        // reads, and the guard whose flag it reads.
         .add_needs(PUBLISH_JOB.to_owned())
+        .add_needs(run.build.clone())
         .add_needs(run.guard.clone());
 
     NamedJob::new("record", job)
@@ -661,11 +662,13 @@ pub fn record(run: &ReleaseRun, context: &WorkflowContext) -> NamedJob {
 /// undoes the bump that minted its tag: discards the drafted record,
 /// best-effort deletes the objects this run uploaded, and — when the run was
 /// the tag's own push, so the tag was minted for this publication minutes
-/// before and nothing has recorded it — deletes the tag and reverts the write
-/// it was minted from through a pull request the bot opens and merges, so no
-/// branch declares a version no tag names. A dispatched re-publication of an
-/// existing tag leaves both the tag and its write, since that release may
-/// already be out. Never on a dry run, which created nothing to withdraw.
+/// before and nothing has recorded it — deletes the tag. For any tag but a
+/// nightly's, which no write declared, it then reverts the write the tag was
+/// minted from on its series, through a pull request the bot opens and
+/// merges, so no branch declares a version no tag names. A dispatched
+/// re-publication of an existing tag leaves both the tag and its write, since
+/// that release may already be out. Never on a dry run, which created nothing
+/// to withdraw.
 ///
 /// Gated on the negation of the completeness count, ORed with `failure()`:
 /// a skipped build already leaves its target unrecorded, which the negated
@@ -688,14 +691,14 @@ pub fn withdraw_release(run: &ReleaseRun) -> NamedJob {
         real = helpers::not_rehearsing(&run.dry_run).0,
     );
 
-    let pushed = helpers::pushed;
-    let undo = steps::undo(&tag).if_condition(pushed());
-    let credentials = steps::botswain_credentials(Tools::Devenv).if_condition(pushed());
+    let written = helpers::pushed_with_a_write;
+    let undo = steps::undo(&tag).if_condition(written());
+    let credentials = steps::botswain_credentials(Tools::Devenv).if_condition(written());
     let app_token = steps::app_token(&[("contents", "write"), ("pull-requests", "write")])
-        .if_condition(pushed());
+        .if_condition(written());
     let token = StepOutput::new_trusted(&app_token, "token");
     let revert =
-        steps::land_write_from_file(&undo, &token, "revert-pull-request").if_condition(pushed());
+        steps::land_write_from_file(&undo, &token, "revert-pull-request").if_condition(written());
     // Waited for: the shared concurrency group holds the cycle until the
     // tree is consistent again.
     let merge = steps::merge(
@@ -724,7 +727,7 @@ pub fn withdraw_release(run: &ReleaseRun) -> NamedJob {
     let job = with_devenv(job)
         .add_step(steps::discard_release(&tag))
         .add_step(steps::withdraw_from_store(&tag))
-        .add_step(steps::delete_tag(&tag).if_condition(pushed()))
+        .add_step(steps::delete_tag(&tag).if_condition(helpers::pushed()))
         .add_step(undo)
         .add_step(credentials)
         .add_step(app_token)
@@ -740,9 +743,7 @@ pub fn withdraw_release(run: &ReleaseRun) -> NamedJob {
 /// under the flavor, renames the distributables for the tag, and hands them
 /// on as one artifact named for the channel, recording its target.
 pub fn build(context: &WorkflowContext, platform: Platform, inputs: &BuildInputs) -> NamedJob {
-    // Absent off nightly, where the tag's own semver suffices.
     let build_code = build_code(inputs, platform);
-    let version = app_version(inputs, platform);
 
     // The mobile lanes need `xcodegen` and the nushell the `_build` recipes are
     // written in; the desktop ones do not.
@@ -838,9 +839,7 @@ pub fn build(context: &WorkflowContext, platform: Platform, inputs: &BuildInputs
                 .when_some(build_code, |step, code| {
                     step.add_env((BUILD_CODE_ENV, code.to_string()))
                 })
-                .when_some(version, |step, version| {
-                    step.add_env((VERSION_ENV, version.to_string()))
-                })
+                .add_env((VERSION_ENV, inputs.version.to_string()))
                 .when(platform.is_android(), |step| {
                     step.add_env((
                         "NDK_HOME",
@@ -938,24 +937,7 @@ mod tests {
             assert!(source.contains(BUILD_CODE_ENV), "{consumer}");
             assert!(source.contains(VERSION_ENV), "{consumer}");
         }
-    }
-
-    /// Only mobile builds stamp the version: the desktop bundles take theirs
-    /// from the crate, and the stores are what reject the fallbacks.
-    #[test]
-    fn only_mobile_builds_receive_the_version() {
-        let inputs = inputs(Platform::Linux);
-
-        for platform in [Platform::Android, Platform::iOS] {
-            assert_eq!(
-                app_version(&inputs, platform).map(JobOutput::expr),
-                Some(inputs.version.expr()),
-                "{platform}"
-            );
-        }
-        for platform in [Platform::macOS, Platform::Linux, Platform::Windows] {
-            assert!(app_version(&inputs, platform).is_none(), "{platform}");
-        }
+        assert!(read("src-tauri/build.rs").contains(VERSION_ENV));
     }
 
     /// `describe` republishes exactly the outputs `release describe` writes,
@@ -1086,8 +1068,22 @@ mod tests {
     ];
 
     /// What a dry run renders instead, in order, ending in the one upload.
-    const DRY_COUNTERPARTS: [&str; 4] =
-        ["dry-notes", "dry-manifest", "dry-index", "upload-dry-run"];
+    const DRY_COUNTERPARTS: [&str; 5] = [
+        "dry-upload",
+        "dry-notes",
+        "dry-manifest",
+        "dry-index",
+        "upload-dry-run",
+    ];
+
+    /// What every run does before any write: the staged builds, the listing's
+    /// inputs, its render, and its stage.
+    const PREPARATION: [&str; 4] = [
+        "download-staged",
+        "fetch-assets",
+        "prepare-listing",
+        "stage-listing",
+    ];
 
     /// Ordered by retractability: everything that only touches the runner,
     /// then the store, the record, the mark, the submissions, and the
@@ -1096,7 +1092,7 @@ mod tests {
     /// own job, which needs this one.
     #[test]
     fn the_publish_steps_run_in_order_of_retractability() {
-        let order: Vec<&str> = ["download-staged", "prepare-listing"]
+        let order: Vec<&str> = PREPARATION
             .into_iter()
             .chain(REAL_WRITES)
             .chain(DRY_COUNTERPARTS)
@@ -1209,7 +1205,7 @@ mod tests {
     #[test]
     fn a_dry_run_leaves_one_artifact() {
         let steps = publish_steps();
-        for id in ["dry-notes", "dry-manifest", "dry-index"] {
+        for id in ["dry-upload", "dry-notes", "dry-manifest", "dry-index"] {
             let run = step(&steps, id)["run"].as_str().unwrap();
             assert!(run.contains(steps::DRY_RUN_DIR), "{id}: {run}");
         }
@@ -1219,7 +1215,10 @@ mod tests {
                 .unwrap()
                 .contains(r#"--rev "${REV}""#)
         );
-        assert_eq!(step(&steps, "dry-index")["env"]["REV"], "${{ github.sha }}");
+        assert_eq!(
+            step(&steps, "dry-index")["env"]["REV"],
+            helpers::release_ref()
+        );
         let upload = step(&steps, "upload-dry-run");
         assert_eq!(
             upload["with"]["name"],
@@ -1277,13 +1276,13 @@ mod tests {
         let github = |id: &str| step(&steps, id)["env"].get("GH_TOKEN").is_some();
         let run = |id: &str| step(&steps, id)["run"].as_str().unwrap().to_owned();
 
-        for id in ["prepare-listing", "mark-submitted"] {
+        for id in ["prepare-listing", "stage-listing", "mark-submitted"] {
             assert!(!vault(id) && !github(id), "{id} resolves nothing");
         }
         for id in DRY_COUNTERPARTS {
             assert!(!vault(id) && !github(id), "{id} resolves nothing");
         }
-        for id in ["upload-to-store", "write-manifest"] {
+        for id in ["fetch-assets", "upload-to-store", "write-manifest"] {
             assert!(vault(id) && !github(id), "{id}");
             assert!(
                 !run(id).contains("--scope"),
@@ -1300,6 +1299,30 @@ mod tests {
             assert!(run(id).contains(&format!("--scope {scope} ")), "{id}");
             assert!(!run(id).contains(&format!("--scope {other}")), "{id}");
         }
+    }
+
+    /// The fetch runs on every run, dry or real, and is the one step before
+    /// the store's upload that holds the vault token: the render and the
+    /// stage after it hold none.
+    #[test]
+    fn only_the_fetch_holds_the_vault_token_before_the_upload() {
+        let steps = publish_steps();
+        let fetch = step(&steps, "fetch-assets");
+        assert!(fetch.get("if").is_none(), "{fetch}");
+        assert!(
+            fetch["run"]
+                .as_str()
+                .unwrap()
+                .contains("cargo ci-task release assets fetch")
+        );
+
+        let ids = |id: &str| steps.iter().position(|step| step["id"] == id).unwrap();
+        let holding = steps[ids("download-staged")..ids("upload-to-store")]
+            .iter()
+            .filter(|step| step["env"].get("OP_SERVICE_ACCOUNT_TOKEN").is_some())
+            .map(|step| step["id"].as_str().unwrap())
+            .collect::<Vec<_>>();
+        assert_eq!(holding, ["fetch-assets"]);
     }
 
     /// fastlane's own variables — Transporter's and the staged package's —
@@ -1516,9 +1539,10 @@ mod tests {
 
     /// Scenarios _A pushed tag is withdrawn_, _The write is reverted_, and
     /// _A re-published tag survives_: the drafted record and the store
-    /// objects go on every withdrawal; the tag, and the bump that minted it,
-    /// go only when the run was the tag's own push — the revert as a pull
-    /// request the bot opens, signs, and waits on.
+    /// objects go on every withdrawal; the tag goes only when the run was the
+    /// tag's own push, and the bump that minted it only when that tag is not
+    /// a nightly's — the revert as a pull request the bot opens, signs, and
+    /// waits on.
     #[test]
     fn a_pushed_tag_is_withdrawn_with_its_write_and_a_dispatched_one_is_not() {
         let named = withdraw_release(&run());
@@ -1532,14 +1556,19 @@ mod tests {
             assert!(step.get("if").is_none(), "{id}: {step}");
             assert_eq!(step["env"]["TAG"], triggering, "{id}");
         }
-        for id in ["delete-tag", "undo", "app-token", "revert-pull-request"] {
-            assert_eq!(step(steps, id)["if"], "github.event_name == 'push'", "{id}");
+        assert_eq!(
+            step(steps, "delete-tag")["if"],
+            "github.event_name == 'push'"
+        );
+        let written = "github.event_name == 'push' && !contains(github.ref_name, '-nightly')";
+        for id in ["undo", "app-token", "revert-pull-request"] {
+            assert_eq!(step(steps, id)["if"], written, "{id}");
         }
         let credentials = steps
             .iter()
             .find(|step| step["name"] == "Resolve the botswain secrets")
             .expect("the credentials step");
-        assert_eq!(credentials["if"], "github.event_name == 'push'");
+        assert_eq!(credentials["if"], written);
 
         let undo = step(steps, "undo");
         assert_eq!(

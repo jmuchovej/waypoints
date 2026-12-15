@@ -201,8 +201,10 @@ and the suite under the flavor the tree declares.
 - A release run builds the tree a tag names and nothing else, and every
   write that advertises a release follows every write it depends on, the
   index entry last.
-- A failed release leaves the repository as it was before its bump, and
-  the retry is the same bump a person would run anyway.
+- A failed release leaves the repository as it was before its version
+  write, and the retry is the same bump a person would run anyway; a
+  failed first preview leaves its cut standing, for that bump to resume
+  (D8).
 - The builder can be called by anything that has a ref, and holds no
   publishing credential.
 - Nothing a job does, declares, or resolves changes beyond what the
@@ -278,13 +280,14 @@ and the suite under the flavor the tree declares.
   `distributables commit`, then the dry renders and the one artifact.
   `record` is D2. `withdraw-release` is D3. Concurrency is one queued
   group, `release-cycle`, shared with `bump.yaml` (D4): one release
-  cycle runs at a time, so a scheduled nightly waits out a release run
-  and cannot mint from a `main` that run is about to revert (D3); the
-  builder runs inside its caller's run, and a future caller of it sits
-  outside the group. GitHub holds one running and one pending run per
-  group and cancels the pending one when another queues, so a nightly
-  waiting behind a release is cancelled by a bump dispatched meanwhile
-  and retries on its next schedule.
+  cycle runs at a time, so no bump lands a write over one a running
+  release may yet revert, and a scheduled nightly waits out a release
+  run as any bump does (D3; revised 2026-12-09, since no release reverts
+  `main` now, D8); the builder runs inside its caller's run, and a
+  future caller of it sits outside the group. GitHub holds one running
+  and one pending run per group and cancels the pending one when another
+  queues, so a nightly waiting behind a release is cancelled by a bump
+  dispatched meanwhile and retries on its next schedule.
 - **Why not `workflow_run`.** It would start the release when `bump`
   completed, but the release would have to learn the tag from an
   artifact, skip failed bumps by hand, and sit one level into a
@@ -355,7 +358,7 @@ and the suite under the flavor the tree declares.
   nightly dry run's `dry-run-nightly` artifact still holds
   `distribution/nix/releases/nightly.json`.
 
-### D3 (2026-11-20, revised 2026-11-21): A failed run undoes the bump that minted its tag — the tag goes, the write is reverted by a pull request, and a cut's series and library tags go with it
+### D3 (2026-11-20, revised 2026-11-21 and 2026-12-09): A failed run withdraws its tag and reverts the write it was minted from, by a pull request
 
 - **Why:** John asked that a withdrawal return the repository to the
   state it was in before the bump ran, on every channel, because a tag
@@ -373,7 +376,9 @@ and the suite under the flavor the tree declares.
   rulesets, which exempts its direct pushes from the pull-request,
   check, and signature rules too, and it fails whenever the branch moved
   under it, which `main` does during a two-hour cut, so the revert path
-  would have to exist anyway.
+  would have to exist anyway. _Narrowed 2026-12-09 (D8):_ for a cut,
+  "before the bump" means before its series write; the cut itself stays,
+  and the resume finishes it.
 - **Shape:** `withdraw-release` keeps its gate — a tag, a real run,
   failure or a shortfall, no submission — and runs in order: discard the
   draft, `distributables withdraw`, delete the tag, then undo the bump;
@@ -388,16 +393,17 @@ and the suite under the flavor the tree declares.
   the same pull-request action every write uses commits, signs, and
   opens the revert, and `release merge` waits for the merge, so the
   shared concurrency group (D1) holds the cycle until the tree is
-  consistent again. For a `-pre.1` tag the bump was a cut, which also
-  advanced `main`'s nightly, and the series exists only because of it:
-  `undo` deletes the cut's library tags and the series branch through
-  the API, checks `main` out, and reverts the cut's write there, so the
-  one landing targets `main` and is opened and waited for the same way.
-  Deleting the series needs `protected-versions` to drop its `deletion`
-  rule (`github.tf` 118), the one ruleset change this design makes: a
-  human with write access can then delete a series branch by hand, which
-  today is John alone, and a series stays recoverable from its tags.
-  `main` keeps every rule. While a revert is open, every bump refuses
+  consistent again. _Revised 2026-12-09 (D8):_ a `-pre.1` is reverted on
+  its series like any preview, and the cut it may follow stays —
+  `main`'s write, its library tags, and the series — for the next
+  preview bump to resume; a nightly's withdrawal ends at its tag, the
+  undo steps conditioned on a non-nightly tag as well as on the push;
+  and `protected-versions` keeps its `deletion` rule, so this design
+  changes no ruleset. As first drafted, for a `-pre.1` tag `undo` also
+  deleted the cut's library tags and the series branch through the API
+  and reverted the cut's write on `main`, which needed
+  `protected-versions` to drop that rule (`github.tf` 118). `main` keeps
+  every rule. While a revert is open, every bump refuses
   (`release-commands` D1). A failed nightly leaves no tag, no write, and
   no entry, and retries on the next schedule, since a `Taken` decision
   cannot block a tag that is gone. The retry of a preview or stable is
@@ -408,20 +414,23 @@ and the suite under the flavor the tree declares.
   next bump (the split brain John named: a declared version no tag
   names, for as long as nobody bumps); a rewind by force-push (above); a
   bypass for the bot on `protected-versions` in place of dropping the
-  deletion rule (a bypass is ruleset-wide for the actor); keeping a
-  cut's `main` write and library tags and re-opening only the series on
-  the next bump (a recovery state of the kind this decision removes,
-  with `main` declaring a target two minors above the newest series);
-  the third shape, in which the series branch is created only after its
-  first preview succeeds (the cleanest implementation, deferred for what
-  it needs — Follow-ups).
+  deletion rule (a bypass is ruleset-wide for the actor; moot since D8,
+  which deletes no series); keeping a cut's `main` write and library
+  tags and re-opening only the series on the next bump (a recovery state
+  of the kind this decision removes, with `main` declaring a target two
+  minors above the newest series — taken on 2026-12-09 in a form that
+  re-opens nothing, since the series stays and the resume finishes it,
+  D8); the third shape, in which the series branch is created only after
+  its first preview succeeds (the cleanest implementation, deferred for
+  what it needs — Follow-ups).
 - **Gate:** `nightlys_withdraw_deletes_the_tag_and_the_others_do_not`
   becomes
   `a_pushed_tag_is_withdrawn_with_its_write_and_a_dispatched_one_is_not`;
   the generator reads no `tag_minted`; the withdraw job's steps run in
-  the order above with the undo steps conditioned on the push event;
-  `tofu plan` over `tooling/infra` shows the one deletion rule leaving
-  `protected-versions` and nothing else.
+  the order above with the undo steps conditioned on the push event and,
+  since D8, on a non-nightly tag; `tofu plan` over `tooling/infra` shows
+  no change to `protected-versions` (D8; as first drafted, the one
+  deletion rule leaving it).
 
 ### D4 (2026-11-20): One `bump.yaml`, whose schedule means nightly
 
@@ -456,10 +465,11 @@ and the suite under the flavor the tree declares.
   `--channel nightly` with no `--dry-run` and a dispatched nightly
   carries it; `release-plan.yaml` and the three channel workflows are
   absent and `check` reports no orphan;
-  `every_bot_pull_request_is_opened_by_the_app_and_signed` counts five
-  openers (the weekly update, bump's two landings, the record, and the
-  undo's one revert — a cut's undo lands on `main` alone, per
-  `release-commands` D4 as amended).
+  `every_bot_pull_request_is_opened_by_the_app_and_signed` counts six
+  openers (the weekly update, bump's two landings, the record, the
+  withdrawal's revert, and the `undo` dispatch's, both reverts on a
+  series since D8; five as first drafted, before `undo.yaml`, when a
+  cut's undo landed on `main` alone).
 
 ### D5 (2026-11-20): The two setup prefixes are generated composite actions; checkout stays in the job; references use `$/`
 
@@ -574,6 +584,131 @@ First drafted alongside D5, re-pointed at the builder.
   `release plan`; `Plan` has no `tag_minted` and the generator reads
   none.
 
+### D8 (2026-12-09): A withdrawal reverts the write its tag was minted from, on its series, and never unwinds a cut
+
+- **What the first withdrawals did.** `v0.1.0-pre.1` has been withdrawn
+  twice, and both times `undo` read a cut where there was none. On
+  2026-11-28 the first preview was a resume (`library-minting` D9): its
+  series write merged as `4d8169bd`, whose first parent `5c50d3a9` is
+  the cut's summary merge on `main`, and its release (run 46092981302)
+  failed to build. The withdrawal deleted the tag; `undo` took the
+  `-pre.1` for a cut, named the four library tags at `5c50d3a9` for
+  deletion, and tried `git revert -m 1 5c50d3a9` on `main`, where a
+  conflict stopped it before anything was deleted. `v0.1.x` was left
+  declaring an untagged `0.1.0-pre.1`, and every bump, nightlies
+  included, refused for nine days as a withdrawal in flight, until #193
+  added `release undo --series-only` and the dispatchable `undo.yaml`,
+  whose run landed the revert as bot pull request #194. On 2026-12-08
+  the second preview's write `83939f8b` had as its first parent
+  `fc4261e3`, the merge of cherry-pick pull request #198 on the series;
+  its release (run 48128585727) built every platform and failed at
+  publishing, a separate problem. The withdrawal ran the series' own
+  `undo`, older than #193, which took #198's merge for the cut's `main`
+  write: its revert applied cleanly on `main`, which already carried
+  those changes, no library tag pointed there, and the deletion of
+  `v0.1.x` was refused only by the `protected-versions` deletion rule,
+  which the live ruleset still enforced although 2.2 had dropped it from
+  `github.tf`. The tag ruleset has no deletion rule, so a different
+  first parent could have cost the four library tags. Another `undo`
+  dispatch landed the revert as #200. Meanwhile every nightly withdrawal
+  ends red after deleting its tag (runs 46039348272, 47911003675): the
+  undo step runs for a nightly, and `undo` refuses one.
+- **Why:** `undo` told a cut from any other preview by the graph: a
+  `-pre.1` was a cut, and its write's first parent the cut's `main`
+  write. `library-minting` D9 broke both readings. A `-pre.1` is also
+  what a resume writes, after a cut an earlier run made; and a series
+  write's first parent is whatever the series' tip was when it merged —
+  a cut's summary merge only if nothing landed on the series in between,
+  which a cherry-pick or a reverted earlier attempt makes false. Nothing
+  in the graph tells a cut's first preview from a resume's, and the
+  price of misreading one is deleting tags and a branch that are true.
+  So the withdrawal stops looking for a cut: John decided on 2026-12-09
+  that it reverts only the version write's merge commit, on the series
+  it landed on, deletes no library tag and no branch, and touches
+  nothing on `main`. A cut whose first preview fails stays in place and
+  needs nothing more: `main`'s write and the library tags record what
+  `main` minted, which a failed build does not make false, and the
+  series, its write reverted, again declares the nightly version it was
+  cut with — the state D9 reads as a half-finished cut — so the next
+  preview bump resumes it and writes the `-pre.1` again, the same retry
+  D3 promises every other preview. A nightly's withdrawal ends at its
+  tag: no write declared it, so the job has nothing to revert and
+  succeeds. Unwinding a cut is a deliberate act a person takes, never a
+  side effect of a failed build.
+- **Shape:** `releases/undo.rs::plan` keeps both refusals — a nightly,
+  and a commit whose tree does not declare the tag's version or whose
+  first parent already does — reads no tags, and returns the version,
+  the commit, and the series the version names. `Kind`, `is_cut`,
+  `is_library_tag`, `restored_headers`, `Undo::series_only`, and the
+  `commit.undo-summary` template go, and the CLI loses its `Kind::Cut`
+  arm and `--series-only`, which named what is now the only behavior.
+  `withdraw-release` keeps its order — discard,
+  `distributables withdraw`, delete the tag on the push — and runs the
+  undo, credential, token, and revert steps only when the pushed tag is
+  not a nightly's, read by expression from the tag itself rather than
+  from the builder's outputs, since the builder may be what failed; the
+  merge already stands down without a pull request. The undo step loses
+  `GH_TOKEN`, which only the deletions used and `undo_on_series` never
+  had. `undo.yaml` (#193) keeps its shape but for the flag — a dispatch
+  naming the tag and the write's merge, the same `undo`, landed under
+  the bot's token in `release-cycle` — and is now specified (_A
+  withdrawal's revert can be finished by dispatch_).
+  `protected-versions` keeps its `deletion` rule: 2.2 dropped it for the
+  cut's undo alone, and it is what refused the wrong deletion on
+  2026-12-08, so `github.tf` restores it and `tofu plan` shows no change
+  there. `withdrawal_in_flight` keeps reading `main` two minors past the
+  newest series as in flight: no withdrawal leaves that state now, but a
+  hand-made unwind left half-done would, and the refusal costs nothing;
+  `bump`'s message for it stops pointing at a `release undo` revert on
+  `main`, which nothing opens now.
+- **The cut path is dropped, not kept behind an opt-in** (John,
+  2026-12-10). A `--cut` flag would keep a second bot path that no
+  failure exercises, with the same guess from the graph at its core, for
+  a person who has already decided to unwind and can name the cut's
+  `main` write and its tags better than the graph can. Dropping it
+  deletes `Kind`, the deletions, the `main` checkout, the summary title,
+  and their tests, and leaves `undo` one shape with two refusals. The
+  cost falls on the rare person who wants a cut gone: the series and the
+  library tags are deleted by hand, the series under a ruleset lifted
+  for the purpose, and `main`'s revert is a version write, which
+  version-integrity reserves to the bot, so that day would add a cut
+  path to `undo.yaml`'s dispatch, named by the person rather than
+  inferred. `library-minting` D9 rejected a dispatchable undo for a cut
+  that never shipped on the same ground: the resume finishes a cut, and
+  nothing has yet needed one unwound.
+- **The fix reaches the series before the next preview.** A tag's push
+  runs the `release.yaml` of the tree the tag names, and that tree's
+  `undo`, so a withdrawal on `v0.1.x` runs whatever the series carries;
+  on 2026-12-08 that was the `undo` from before #193. The revision lands
+  on `main` and is cherry-picked onto `v0.1.x` through a pull request
+  before the next preview bump; until it lands there, dispatching
+  `main`'s `undo.yaml` finishes a revert the series' withdrawal could
+  not land.
+- **Rejected:** telling a cut from a resume by more of the graph — the
+  summary's subject, the parent's author, library tags at the parent
+  (each is a guess about a history the planner itself shapes, and
+  2026-12-08 showed a guess that passes its own checks naming the wrong
+  commit); recording the transition with the tag or the write for `undo`
+  to read (a second record of what the series' group file already
+  implies, and a cut would still be unwound by a failed build, which
+  John ruled out); keeping the cut path behind an opt-in (above);
+  deleting the series but keeping `main`'s write and the tags (leaves
+  `main` two minors past the newest series, which every bump refuses,
+  and nothing to resume).
+- **Gate:** `undo.rs`'s tests: a `-pre.1` whose first parent is a cut's
+  summary merge on `main`, and one whose first parent is a cherry-pick's
+  merge on the series, each revert on the series alone, leave the app at
+  the series' nightly version, and name no tag or branch; the nightly
+  and wrong-commit refusals hold. `the_withdrawal_hands_the_cut_to_undo`
+  becomes a test that the undo, credential, token, and revert steps run
+  only on the push of a non-nightly tag, the undo step carries no
+  `GH_TOKEN`, and no withdraw step names `main` or deletes a ref but the
+  run's own tag; `undo.yaml`'s test reads no `--series-only`;
+  `every_bot_pull_request_is_opened_by_the_app_and_signed` still counts
+  six; `tofu plan` shows no change to `protected-versions`. On `v0.1.x`,
+  the next withdrawn preview lands its own revert on the series and
+  nothing else, and the next withdrawn nightly's job is green.
+
 ## Risks / Trade-offs
 
 - [Two `xtask` compiles per release instead of one] → `bump` compiles
@@ -606,12 +741,21 @@ First drafted alongside D5, re-pointed at the builder.
   hunks are the `version` lines of the group file and the manifests and
   the lockfile's workspace entries; a dependency bump touching other
   lockfile lines merges clean. A real conflict fails `undo` naming the
-  files, the tag is already gone, and a person finishes the revert by
-  hand.
-- [`protected-versions` loses its deletion rule] → a human with write
-  access can delete a series branch by hand, which today is John; every
-  commit stays reachable from the series' tags, so a deletion is a
-  branch to re-create, not a loss. `main` keeps every rule.
+  files, the tag is already gone, and every bump refuses until the
+  revert lands; once the conflicting change is dealt with, the `undo`
+  dispatch lands it as the bot (D8), since version-integrity refuses a
+  version write by hand.
+- [`protected-versions` loses its deletion rule] → withdrawn 2026-12-09
+  (D8): nothing deletes a series, and the rule stays, the guard that
+  refused the wrong deletion on 2026-12-08.
+- [A withdrawal on a series runs the series' own `undo`] → a fix to the
+  withdrawal reaches a series only by cherry-pick, as 2026-12-08 showed;
+  task group 5 ends with that cherry-pick, and `main`'s `undo.yaml`
+  finishes a revert an older series' withdrawal could not land (D8).
+- [A cut whose first preview never releases stays cut] → by design (D8):
+  `main` targets the next minor, the library tags stand, and the series
+  waits at its nightly version for a resume; abandoning a series is a
+  person's call.
 - [This change lands with the old workflows calling commands
   `release-commands` renamed] → it does not: `release-commands`
   regenerated them, and this change's first task touches only prefixes;
@@ -629,9 +773,14 @@ First drafted alongside D5, re-pointed at the builder.
    jobs, `bump.yaml`; the three channel workflows, `release-plan.yaml`,
    and `release-index.yaml` go; `prepare`, `plan`, `tag_minted`, `SKIP`,
    and the two outputs go; the `deletion` rule leaves
-   `protected-versions`, applied before the first withdraw could need
-   it; regenerate.
+   `protected-versions`, applied before the first withdraw could need it
+   (reversed by step 4); regenerate.
 3. **The first runs** (tasks group 4, John).
+4. **The withdrawal revision** (D8, tasks group 5): `undo` reverts a
+   series write alone, the withdrawal stops at a nightly's tag, and
+   `protected-versions` keeps its deletion rule; it lands on `main`,
+   then on `v0.1.x` by cherry-pick before the next preview, and 4.3 is
+   read against it.
 
 Rollback: every workflow is generated; reverting a step's commit and
 regenerating restores the previous tree, and the commands the old
@@ -656,28 +805,30 @@ workflows ran still exist until step 2 lands.
   signed commit on the bot's own branch, tagged `v0.X.0-pre.1` there and
   built; `release.yaml` creates `v0.X.x` at that tag after the release
   succeeds, which the rulesets allow, since `v*.x` has no creation rule;
-  and a failure deletes the bot branch and the tags and reverts `main`'s
-  write, with nothing protected to undo on the series side. It removes
-  the cut's second hour-long wait and the deletion-rule change, and it
-  needs three things. xtask authors the signed commit through GitHub's
-  `createCommitOnBranch` GraphQL mutation in `tools/github.rs` —
-  `octocrab` has `graphql`, and the pull-request action uses the same
-  mutation today — because no pull request carries the write; not
-  through `actions/github-script`, since the work is the same mutation
-  in either language and the project's rule is that steps dispatch to
-  `xtask` through Rust SDKs, a script body in YAML being untested and a
-  template-injection surface. `check version-integrity` runs inside the
-  release run on the tagged tree, because no pull-request check sees the
-  write before it is tagged and built; the builder's gates already run
-  the release suite. And `library-minting`'s opening of the series at
-  `main`'s merge commit becomes an opening at the first preview's tag,
-  with the series' first commit the write itself rather than a merge,
-  which its spec and `protected-branches`' account of a cut's two
-  landings restate.
+  and a failure deletes the bot branch and its tag, with nothing
+  protected to undo, while `main`'s write and the library tags stay, as
+  D8 has every failure leave a cut — so this shape would also need the
+  resume to read a cut whose series was never created. It removes the
+  cut's second hour-long wait, and it needs three things. xtask authors
+  the signed commit through GitHub's `createCommitOnBranch` GraphQL
+  mutation in `tools/github.rs` — `octocrab` has `graphql`, and the
+  pull-request action uses the same mutation today — because no pull
+  request carries the write; not through `actions/github-script`, since
+  the work is the same mutation in either language and the project's
+  rule is that steps dispatch to `xtask` through Rust SDKs, a script
+  body in YAML being untested and a template-injection surface.
+  `check version-integrity` runs inside the release run on the tagged
+  tree, because no pull-request check sees the write before it is tagged
+  and built; the builder's gates already run the release suite. And
+  `library-minting`'s opening of the series at `main`'s merge commit
+  becomes an opening at the first preview's tag, with the series' first
+  commit the write itself rather than a merge, which its spec and
+  `protected-branches`' account of a cut's two landings restate.
 
 ## Open Questions
 
 - None remain. Whether a bump over bookkeeping alone re-tags or refuses
   was answered by John on 2026-11-21 and is `release-commands`' D1;
   whether a withdrawal leaves the write or reverts it was answered the
-  same day: it reverts, by pull request (D3).
+  same day: it reverts, by pull request (D3); how far it reverts was
+  answered on 2026-12-09: the write alone, never a cut (D8).

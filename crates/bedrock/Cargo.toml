@@ -4,7 +4,7 @@
 
 [package]
   name          = "bedrock"
-  version       = "0.1.1"
+  version       = "0.1.2"
   edition       = { workspace = true }
   description   = "The database engine for Waypoints, built on Turso."
   documentation = "https://go.waypoints.so/docs/bedrock"

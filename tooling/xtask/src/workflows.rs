@@ -31,6 +31,7 @@ mod devenv_update;
 mod distribution;
 mod pull_request;
 mod release;
+mod undo;
 mod version_integrity;
 
 pub(crate) mod _actions;
@@ -170,6 +171,7 @@ pub fn workflows() -> Vec<WorkflowFile> {
         WorkflowFile::waypoints("distribution", distribution::workflow),
         WorkflowFile::waypoints("pull_request", pull_request::workflow),
         WorkflowFile::waypoints("release", release::workflow),
+        WorkflowFile::waypoints("undo", undo::workflow),
         WorkflowFile::waypoints("version_integrity", version_integrity::workflow),
     ]
 }
@@ -494,6 +496,7 @@ mod tests {
             ("distribution".to_owned(), distribution::workflow(context)),
             ("pull_request".to_owned(), pull_request::workflow(context)),
             ("release".to_owned(), release::workflow(context)),
+            ("undo".to_owned(), undo::workflow(context)),
             (
                 "version_integrity".to_owned(),
                 version_integrity::workflow(context),
@@ -892,6 +895,53 @@ mod tests {
         }
     }
 
+    /// GitHub resolves `needs.<id>` to an empty string, not an error, for a
+    /// job the reader does not wait on. The record job read the builder's tag
+    /// that way and handed the task an empty one, which surfaced only on the
+    /// first real preview.
+    #[test]
+    fn every_job_needs_the_jobs_it_reads() {
+        let context = WorkflowContext::fixture();
+        for (name, workflow) in every_workflow(&context) {
+            assert_needs_what_it_reads(&name, &expanded(&name, &workflow));
+        }
+    }
+
+    fn assert_needs_what_it_reads(name: &str, value: &Value) {
+        for (job_name, job) in value["jobs"].as_object().into_iter().flatten() {
+            let needs: Vec<&str> = job["needs"]
+                .as_array()
+                .into_iter()
+                .flatten()
+                .filter_map(Value::as_str)
+                .collect();
+            let text = job.to_string();
+            for (at, prefix) in text.match_indices("needs.") {
+                let rest = &text[at + prefix.len()..];
+                let read = rest
+                    .split(|c: char| !(c.is_ascii_alphanumeric() || c == '-' || c == '_'))
+                    .next()
+                    .unwrap_or("");
+                assert!(
+                    needs.contains(&read),
+                    "{name}/{job_name}: reads needs.{read} without waiting on it"
+                );
+            }
+        }
+    }
+
+    #[test]
+    #[should_panic(expected = "reads needs.build without waiting on it")]
+    fn reading_a_job_not_waited_on_is_refused() {
+        assert_needs_what_it_reads(
+            "synthetic",
+            &json!({ "jobs": { "record": {
+                "needs": ["guard", "publish"],
+                "steps": [{ "env": { "TAG": "${{ needs.build.outputs.tag }}" } }]
+            }}}),
+        );
+    }
+
     /// The gate that flips a release public must count successful targets,
     /// never infer completeness from the absence of failure — see the
     /// design's "Completeness is counted, not inferred" decision. A skip
@@ -1029,7 +1079,8 @@ mod tests {
                     run.starts_with(&format!(
                         "devenv shell -- cargo ci-task release distributables {task} "
                     ))
-                });
+                }) || run
+                    .starts_with("devenv shell -- cargo ci-task release assets fetch");
                 let provider = step["env"].get("SECRETSPEC_PROVIDER").is_some()
                     || run.contains("--provider op")
                     || run.starts_with("devenv shell -- xcache ")
@@ -1184,8 +1235,8 @@ mod tests {
             }
         }
         assert_eq!(
-            opened, 5,
-            "devenv-update, a cut's two, the record, and the revert"
+            opened, 6,
+            "devenv-update, a cut's two, the record, the withdrawal's revert, and the dispatched one"
         );
     }
 

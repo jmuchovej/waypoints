@@ -285,6 +285,11 @@ impl Plan {
     /// decided — by [`Version::transition`], for a cut by [`cut_target`], and
     /// for a resume by the series' name ([`Version::from_series_branch`]).
     pub fn from_version(transition: Transition, version: Version) -> Result<Self> {
+        // The release run derives these again from the tag; a version without
+        // them is refused here, before any ref exists to withdraw.
+        version
+            .build_numbers()
+            .with_context(|| format!("refusing to mint {version} by {transition:?}"))?;
         let next_main = match transition {
             Transition::Cut => Some(version.target().next_main()?),
             _ => None,
@@ -1626,6 +1631,15 @@ mod tests {
             tagged: true,
             counted_since_tag: counted,
         }
+    }
+
+    /// Scenario _A preview past its counter's room_: the plan fails naming
+    /// the version it would mint, so no ref or pull request follows.
+    #[test]
+    fn a_version_without_build_numbers_is_not_planned() {
+        let error = plan_on_series(Transition::Advance, &series("v0.1.x", "0.1.0-pre.98", true))
+            .unwrap_err();
+        assert!(format!("{error:#}").contains("0.1.0-pre.99"), "{error:#}");
     }
 
     /// Scenarios _A preview bump on an open preview_, _A preview bump after

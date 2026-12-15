@@ -452,7 +452,7 @@ pub fn setup_mise(version: &str, cache: &str) -> Step<Use> {
     Action::new(
         "jdx",
         "mise-action",
-        "c2a87611a18de5b3828c5652fe268e992400cb5c", // v4.3.0
+        "7e2b3c3d1450331892809a84e22e30e3f52c1e92", // v5.5.0
     )
     .step("Setup mise")
     .id("setup-mise")
@@ -462,6 +462,19 @@ pub fn setup_mise(version: &str, cache: &str) -> Step<Use> {
         "cache-poisoning",
         "mise's install cache under GitHub's default write rules, tools pinned by mise.lock",
     )
+}
+
+/// Persists mise-action's trust of the workspace config in mise's state under
+/// `HOME`, where a launcher that clears the environment cannot drop it: Tauri
+/// runs xcodebuild with `HOME` and `PATH` alone. mise keys trust by config
+/// root, so this is the surface `MISE_TRUSTED_CONFIG_PATHS` already grants.
+/// The config is named: under that variable a bare `mise trust` finds the
+/// workspace already trusted and records the home directory instead.
+pub(crate) fn trust_mise_config() -> Step<Run> {
+    Step::new("Trust the workspace's mise config")
+        .run("mise trust --quiet .config/mise.toml")
+        .shell("bash")
+        .id("trust-mise-config")
 }
 
 /// Restores compiled registry dependencies between runs.
@@ -973,6 +986,35 @@ pub fn prepare_listing(flavor: &str) -> Step<Run> {
         .id("prepare-listing")
 }
 
+/// Fetches the frames and captures the listing's render reads, under a
+/// read-only grant on the asset prefixes, on every run, dry or real. Its own
+/// step, so the vault token is held for as long as the fetch takes and never
+/// by the render.
+pub fn fetch_assets() -> Step<Run> {
+    let step = Step::new("Fetch the listing assets")
+        .run(Tools::Devenv.command("cargo ci-task release assets fetch"))
+        .shell("bash")
+        .add_env((
+            "SECRETSPEC_REASON",
+            "release assets fetch derives a short-lived, read-only credential on the listing's inputs",
+        ))
+        .id("fetch-assets");
+    Tools::Devenv.resolving(step)
+}
+
+/// Stages the rendered listing beside the builds, for the upload to key under
+/// the release's listing prefix. Resolves nothing.
+pub fn stage_listing() -> Step<Run> {
+    Step::new("Stage the listing")
+        .run(Tools::Devenv.command("cargo ci-task release distributables rename --listing"))
+        .shell("bash")
+        .add_env((
+            "SECRETSPEC_REASON",
+            "release distributables rename stages the rendered listing; no secret values are read",
+        ))
+        .id("stage-listing")
+}
+
 /// Uploads the staged tree to the `releases` bucket; `release distributables
 /// upload` derives its own store credential. Stands down on a dry run.
 pub fn upload_to_store(tag: &JobOutput, dry_run: &JobOutput) -> Step<Run> {
@@ -1158,6 +1200,25 @@ pub fn write_manifest(tag: &JobOutput, dry_run: &JobOutput) -> Step<Run> {
 /// directory, one upload.
 pub const DRY_RUN_DIR: &str = "${RUNNER_TEMP}/dry-run";
 
+/// A dry run's upload: `upload.txt`, naming every key the real upload would
+/// write, and a copy of the staged listing, the one staged tree no build
+/// already handed on as an artifact. Builds no store client, so the step
+/// resolves nothing.
+pub fn dry_upload(tag: &JobOutput, dry_run: &JobOutput) -> Step<Run> {
+    Step::new("Name what the upload writes (dry run)")
+        .run(Tools::Devenv.command(&format!(
+            r#"cargo ci-task release distributables upload --from {STAGE_DIR} --tag "${{TAG}}" --dry-run --into "{DRY_RUN_DIR}""#
+        )))
+        .shell("bash")
+        .if_condition(helpers::rehearsing(dry_run))
+        .add_env(("TAG", helpers::tag(tag)))
+        .add_env((
+            "SECRETSPEC_REASON",
+            "release distributables upload names the keys a dry run would have written; no secret values are read",
+        ))
+        .id("dry-upload")
+}
+
 /// A dry run's release notes. For a tag that does not exist yet, everything
 /// since the latest tag under the would-be tag's name; for one that does — a
 /// preview or stable rehearsed against its tag — `--latest`, as the real
@@ -1210,8 +1271,9 @@ pub fn dry_manifest(tag: &JobOutput, dry_run: &JobOutput) -> Step<Run> {
         .id("dry-manifest")
 }
 
-/// A dry run's index entry for the tag it would have, from the commit the run
-/// is on — where a real tag would point. The channel-agreement check runs as
+/// A dry run's index entry for the tag it would have, at the ref the run
+/// rehearses — a dispatched tag's own commit, or the commit a rehearsal without
+/// one is on, where a real tag would point. The channel-agreement check runs as
 /// for a real write; the index itself is untouched, and no pull request opens.
 pub fn dry_index(tag: &JobOutput, dry_run: &JobOutput) -> Step<Run> {
     Step::new("Render the index entry (dry run)")
@@ -1221,7 +1283,7 @@ pub fn dry_index(tag: &JobOutput, dry_run: &JobOutput) -> Step<Run> {
         .shell("bash")
         .if_condition(helpers::rehearsing(dry_run))
         .add_env(("TAG", helpers::tag(tag)))
-        .add_env(("REV", "${{ github.sha }}"))
+        .add_env(("REV", helpers::release_ref()))
         .add_env((
             "SECRETSPEC_REASON",
             "release record renders the entry a dry run would have recorded; no secret values are read",
@@ -1305,11 +1367,9 @@ pub fn delete_tag(tag: &str) -> Step<Run> {
 }
 
 /// Undoes the bump that minted `tag`: reverts the write's merge — the commit
-/// the push was for — into the working tree and publishes the landing for the
-/// pull-request step; for a cut's `-pre.1` it also deletes the series and the
-/// library tags through the API and reverts `main`'s write instead. Inside
-/// the devenv shell, as the withdraw job's other `xtask` runs; the token
-/// deletes refs and reads the pull requests, which `GITHUB_TOKEN` may.
+/// the push was for — on its series, into the working tree, and publishes the
+/// landing for the pull-request step. Inside the devenv shell, as the
+/// withdraw job's other `xtask` runs.
 pub fn undo(tag: &str) -> Step<Run> {
     release_command(
         "undo",
@@ -1319,7 +1379,19 @@ pub fn undo(tag: &str) -> Step<Run> {
     .id("undo")
     .add_env(("TAG", tag))
     .add_env(("COMMIT", "${{ github.sha }}"))
-    .add_env(("GH_TOKEN", GITHUB_TOKEN))
+}
+
+/// [`undo`] by dispatch, for a withdrawal whose revert never landed: the tag
+/// and the write's merge commit are the dispatch's inputs.
+pub fn undo_on_series() -> Step<Run> {
+    release_command(
+        "undo",
+        r#"--tag "${TAG}" --commit "${COMMIT}""#,
+        Tools::Mise,
+    )
+    .id("undo")
+    .add_env(("TAG", "${{ inputs.tag }}"))
+    .add_env(("COMMIT", "${{ inputs.commit }}"))
 }
 
 pub(crate) struct Nextest(Step<Run>);

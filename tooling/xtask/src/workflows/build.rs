@@ -185,8 +185,8 @@ mod tests {
     }
 
     /// The builds stamp what `describe` read, and nothing else reaches them
-    /// from another job: the flavor, the version on the mobile platforms, the
-    /// build code where the store has one, the tag the files are named for,
+    /// from another job: the flavor, the version, the build code where the
+    /// store has one, the tag the files are named for,
     /// and the channel the artifact is named for.
     #[test]
     fn the_builds_read_their_identity_from_describe() {
@@ -216,21 +216,23 @@ mod tests {
                 recipe["env"]["FLAVOR"],
                 "${{ needs.describe.outputs.flavor }}"
             );
-            let version = recipe["env"].get(jobs::VERSION_ENV);
+            assert_eq!(
+                recipe["env"][jobs::VERSION_ENV],
+                "${{ needs.describe.outputs.version }}",
+                "{slug}"
+            );
             let code = recipe["env"].get(jobs::BUILD_CODE_ENV);
             match platform {
                 Platform::Android => {
-                    assert_eq!(version.unwrap(), "${{ needs.describe.outputs.version }}");
                     assert_eq!(code.unwrap(), "${{ needs.describe.outputs.version_code }}");
                 }
                 Platform::iOS => {
-                    assert_eq!(version.unwrap(), "${{ needs.describe.outputs.version }}");
                     assert_eq!(
                         code.unwrap(),
                         "${{ needs.describe.outputs.bundle_version }}"
                     );
                 }
-                _ => assert!(version.is_none() && code.is_none(), "{slug}"),
+                _ => assert!(code.is_none(), "{slug}"),
             }
             for step in steps(job) {
                 for (key, value) in step["env"].as_object().into_iter().flatten() {
