@@ -177,11 +177,12 @@ jobs:
           OP_SERVICE_ACCOUNT_TOKEN: ${{ secrets.OP_SERVICE_ACCOUNT_TOKEN }}
       - id: sccache-start
         name: Start the compiler cache
-        run: devenv shell -- secretspec run --profile ci --provider op --scope cache -- sccache --start-server || echo '::warning::sccache server failed to start; this build compiles without the remote cache'
+        run: devenv shell -- secretspec run --profile ci --provider "${VAULT_PROVIDER}" --scope cache -- sccache --start-server || echo '::warning::sccache server failed to start; this build compiles without the remote cache'
         shell: bash
         env:
           SECRETSPEC_REASON: the compiler cache server reads and writes the ci-cache bucket for the length of the job; it alone holds the credential
           OP_SERVICE_ACCOUNT_TOKEN: ${{ secrets.OP_SERVICE_ACCOUNT_TOKEN }}
+          VAULT_PROVIDER: ${{ vars.SECRETSPEC_PROVIDER }}
           SCCACHE_BUCKET: ci-cache
           SCCACHE_S3_KEY_PREFIX: sccache/
           SCCACHE_REGION: auto
@@ -265,20 +266,22 @@ jobs:
       - id: submit-android
         name: Submit to the Play Store
         if: needs.guard.outputs.dry_run != 'true'
-        run: devenv shell -- secretspec run --profile release --provider op --scope android -- xfastlane publish android "${FLAVOR}" --from release
+        run: devenv shell -- secretspec run --profile release --provider "${VAULT_PROVIDER}" --scope android -- xfastlane publish android "${FLAVOR}" --from release
         shell: bash
         env:
           SECRETSPEC_REASON: fastlane submits the Android build to its store with the Android release scope
           OP_SERVICE_ACCOUNT_TOKEN: ${{ secrets.OP_SERVICE_ACCOUNT_TOKEN }}
+          VAULT_PROVIDER: ${{ vars.SECRETSPEC_PROVIDER }}
           FLAVOR: ${{ needs.build.outputs.flavor }}
       - id: submit-ios
         name: Submit to the App Store
         if: needs.guard.outputs.dry_run != 'true'
-        run: devenv shell -- secretspec run --profile release --provider op --scope ios -- xfastlane publish ios "${FLAVOR}" --from release
+        run: devenv shell -- secretspec run --profile release --provider "${VAULT_PROVIDER}" --scope ios -- xfastlane publish ios "${FLAVOR}" --from release
         shell: bash
         env:
           SECRETSPEC_REASON: fastlane submits the iOS build to its store with the iOS release scope
           OP_SERVICE_ACCOUNT_TOKEN: ${{ secrets.OP_SERVICE_ACCOUNT_TOKEN }}
+          VAULT_PROVIDER: ${{ vars.SECRETSPEC_PROVIDER }}
           FLAVOR: ${{ needs.build.outputs.flavor }}
       - id: write-manifest
         name: Commit the channel manifest
@@ -375,11 +378,12 @@ jobs:
           OP_SERVICE_ACCOUNT_TOKEN: ${{ secrets.OP_SERVICE_ACCOUNT_TOKEN }}
       - id: sccache-start
         name: Start the compiler cache
-        run: devenv shell -- secretspec run --profile ci --provider op --scope cache -- sccache --start-server || echo '::warning::sccache server failed to start; this build compiles without the remote cache'
+        run: devenv shell -- secretspec run --profile ci --provider "${VAULT_PROVIDER}" --scope cache -- sccache --start-server || echo '::warning::sccache server failed to start; this build compiles without the remote cache'
         shell: bash
         env:
           SECRETSPEC_REASON: the compiler cache server reads and writes the ci-cache bucket for the length of the job; it alone holds the credential
           OP_SERVICE_ACCOUNT_TOKEN: ${{ secrets.OP_SERVICE_ACCOUNT_TOKEN }}
+          VAULT_PROVIDER: ${{ vars.SECRETSPEC_PROVIDER }}
           SCCACHE_BUCKET: ci-cache
           SCCACHE_S3_KEY_PREFIX: sccache/
           SCCACHE_REGION: auto
@@ -410,11 +414,12 @@ jobs:
           OP_SERVICE_ACCOUNT_TOKEN: ${{ secrets.OP_SERVICE_ACCOUNT_TOKEN }}
       - name: Resolve the botswain secrets
         if: steps.record.outputs.title != ''
-        run: devenv shell -- secretspec export --profile ci --provider op --scope botswain --format gha
+        run: devenv shell -- secretspec export --profile ci --provider "${VAULT_PROVIDER}" --scope botswain --format gha
         shell: bash
         env:
           SECRETSPEC_REASON: CI resolves the ci profile's botswain scope to authenticate as the App it names
           OP_SERVICE_ACCOUNT_TOKEN: ${{ secrets.OP_SERVICE_ACCOUNT_TOKEN }}
+          VAULT_PROVIDER: ${{ vars.SECRETSPEC_PROVIDER }}
       - id: app-token
         name: Mint a wp-botswain token
         if: steps.record.outputs.title != ''
@@ -505,11 +510,12 @@ jobs:
           COMMIT: ${{ github.sha }}
       - name: Resolve the botswain secrets
         if: github.event_name == 'push' && !contains(github.ref_name, '-nightly')
-        run: devenv shell -- secretspec export --profile ci --provider op --scope botswain --format gha
+        run: devenv shell -- secretspec export --profile ci --provider "${VAULT_PROVIDER}" --scope botswain --format gha
         shell: bash
         env:
           SECRETSPEC_REASON: CI resolves the ci profile's botswain scope to authenticate as the App it names
           OP_SERVICE_ACCOUNT_TOKEN: ${{ secrets.OP_SERVICE_ACCOUNT_TOKEN }}
+          VAULT_PROVIDER: ${{ vars.SECRETSPEC_PROVIDER }}
       - id: app-token
         name: Mint a wp-botswain token
         if: github.event_name == 'push' && !contains(github.ref_name, '-nightly')

@@ -1568,7 +1568,7 @@ impl From<SecretSpec> for Step<Run> {
                 step.add_env(("SECRETSPEC_REASON", reason))
             });
         if spec.inside_devenv {
-            helpers::credentialed(step)
+            helpers::naming_provider(helpers::credentialed(step))
         } else {
             helpers::resolving(step)
         }
@@ -1627,7 +1627,11 @@ mod tests {
         );
         assert_eq!(
             exported["run"],
-            "devenv shell -- secretspec export --profile ci --provider op --scope botswain --format gha"
+            "devenv shell -- secretspec export --profile ci --provider \"${VAULT_PROVIDER}\" --scope botswain --format gha"
+        );
+        assert_eq!(
+            exported["env"]["VAULT_PROVIDER"],
+            "${{ vars.SECRETSPEC_PROVIDER }}"
         );
         assert_eq!(exported["name"], "Resolve the botswain secrets");
 
@@ -1656,7 +1660,7 @@ mod tests {
             ("SCCACHE_S3_KEY_PREFIX", "sccache/"),
             ("SCCACHE_REGION", "auto"),
             ("SCCACHE_IDLE_TIMEOUT", "0"),
-            ("SECRETSPEC_PROVIDER", "op"),
+            ("SECRETSPEC_PROVIDER", "${{ vars.SECRETSPEC_PROVIDER }}"),
         ] {
             assert_eq!(step["env"][key], value, "{key}");
         }
@@ -1710,11 +1714,15 @@ mod tests {
         let run = start["run"].as_str().expect("run");
         assert!(
             run.starts_with(
-                "devenv shell -- secretspec run --profile ci --provider op --scope cache -- sccache --start-server"
+                "devenv shell -- secretspec run --profile ci --provider \"${VAULT_PROVIDER}\" --scope cache -- sccache --start-server"
             ),
             "{run}"
         );
         assert!(start["env"].get("SECRETSPEC_PROVIDER").is_none());
+        assert_eq!(
+            start["env"]["VAULT_PROVIDER"],
+            "${{ vars.SECRETSPEC_PROVIDER }}"
+        );
         assert!(start["env"].get("OP_SERVICE_ACCOUNT_TOKEN").is_some());
 
         let stats = rendered(sccache_stats(Tools::Devenv));
@@ -1778,7 +1786,10 @@ mod tests {
                 assert_eq!(step["env"]["CACHE_KEY"], dir.key());
                 assert!(step["env"].get("CACHE_PATH").is_none());
                 assert!(step["env"].get("OP_SERVICE_ACCOUNT_TOKEN").is_some());
-                assert_eq!(step["env"]["SECRETSPEC_PROVIDER"], "op");
+                assert_eq!(
+                    step["env"]["SECRETSPEC_PROVIDER"],
+                    "${{ vars.SECRETSPEC_PROVIDER }}"
+                );
                 assert!(step["env"].get("SECRETSPEC_REASON").is_some());
                 for secret in STORE_CREDENTIAL {
                     assert!(

@@ -53,7 +53,7 @@ jobs:
         shell: bash
         env:
           SECRETSPEC_REASON: CI resolves the ci profile's botswain scope to authenticate as the App it names
-          SECRETSPEC_PROVIDER: op
+          SECRETSPEC_PROVIDER: ${{ vars.SECRETSPEC_PROVIDER }}
           OP_SERVICE_ACCOUNT_TOKEN: ${{ secrets.OP_SERVICE_ACCOUNT_TOKEN }}
       - id: app-token
         name: Mint a wp-botswain token

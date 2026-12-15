@@ -733,7 +733,7 @@ mod tests {
                             "{label}: wraps the compiler outside an environment"
                         );
                         // The scope's two flags, not one string: a start run
-                        // inside the devenv shell carries `--provider op`
+                        // inside the devenv shell carries `--provider`
                         // between them.
                         let started = steps[..index].iter().any(|earlier| {
                             let run = text(earlier, "run");
@@ -1082,7 +1082,8 @@ mod tests {
                 }) || run
                     .starts_with("devenv shell -- cargo ci-task release assets fetch");
                 let provider = step["env"].get("SECRETSPEC_PROVIDER").is_some()
-                    || run.contains("--provider op")
+                    || (run.contains("--provider \"${VAULT_PROVIDER}\"")
+                        && step["env"].get("VAULT_PROVIDER").is_some())
                     || run.starts_with("devenv shell -- xcache ")
                     || (store_task && !run.contains("--dry-run"));
                 let credential = step["env"].get("OP_SERVICE_ACCOUNT_TOKEN").is_some();

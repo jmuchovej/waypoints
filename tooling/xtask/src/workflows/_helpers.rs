@@ -145,12 +145,11 @@ impl From<Environment> for WorkflowEnvironment {
     }
 }
 
-/// The manifest alias for the production vault. The profile defaults to it
-/// already; it is set on the resolving step anyway so the generated YAML says
-/// where that step reads from, and nowhere wider — a workflow-level value is
-/// what used to force every shell entry, secret or not, onto a store the
-/// runner could not read.
-const PROVIDER: (&str, &str) = ("SECRETSPEC_PROVIDER", "op");
+/// The vault's manifest alias, read from the job's declared environment. Set
+/// on the resolving step and nowhere wider — a workflow-level value is what
+/// used to force every shell entry, secret or not, onto a store the runner
+/// could not read.
+const PROVIDER: (&str, &str) = ("SECRETSPEC_PROVIDER", "${{ vars.SECRETSPEC_PROVIDER }}");
 
 /// The vault credential, read from the job's declared environment.
 const TOKEN: (&str, &str) = ("OP_SERVICE_ACCOUNT_TOKEN", OP_SERVICE_ACCOUNT_TOKEN);
@@ -162,9 +161,18 @@ pub fn resolving(step: Step<Run>) -> Step<Run> {
     step.add_env(PROVIDER).add_env(TOKEN)
 }
 
-/// The vault provider, for a command that names it with `--provider` rather
-/// than reading it from the step environment.
-pub const PROVIDER_NAME: &str = PROVIDER.1;
+/// The vault provider under a name devenv does not read, for a command that
+/// passes it with `--provider`. The shell expands it, never the template: an
+/// expression inside `run:` is what the workflow audit refuses.
+const PROVIDER_ARG: (&str, &str) = ("VAULT_PROVIDER", PROVIDER.1);
+
+/// The `--provider` value for a step [`naming_provider`] has prepared.
+pub const PROVIDER_NAME: &str = "\"${VAULT_PROVIDER}\"";
+
+/// Gives a step whose command carries [`PROVIDER_NAME`] the value it expands.
+pub fn naming_provider(step: Step<Run>) -> Step<Run> {
+    step.add_env(PROVIDER_ARG)
+}
 
 /// The credential alone, for a step whose command carries [`PROVIDER_NAME`]
 /// itself. Needed under `devenv shell`: devenv resolves the shell's own
