@@ -3,4 +3,4 @@
 
 [tools."npm:wrangler"]
 depends = ["core:node"]
-version = "4.156.0"
+version = "4.168.0"

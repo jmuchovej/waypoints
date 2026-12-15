@@ -1,4 +1,4 @@
-min_version = "2026.10.17"
+min_version = "2026.11.6"
 
 [env]
 
@@ -7,10 +7,10 @@ min_version = "2026.10.17"
 "aqua:cachix/secretspec" = "0.21.1"
 "aqua:casey/just" = "1.59.0"
 "aqua:mikefarah/yq" = "4.54.1"
-"aqua:nushell/nushell" = "0.116.1"
+"aqua:nushell/nushell" = "0.117.0"
 "aqua:tauri-apps/tauri/cargo-tauri" = "2.12.6"
 "aqua:typst/typst" = "0.15.1"
-"core:node" = "24.22.2"
+"core:node" = "24.22.3"
 
 [tools."aqua:pnpm/pnpm"]
 depends = ["core:node"]

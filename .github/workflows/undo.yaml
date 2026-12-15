@@ -40,7 +40,7 @@ jobs:
         name: Set up mise
         uses: $/.github/actions/setup-mise
         with:
-          mise-version: 2026.10.17
+          mise-version: 2026.11.6
       - id: undo
         name: cargo ci-task release undo
         run: cargo ci-task release undo --tag "${TAG}" --commit "${COMMIT}"

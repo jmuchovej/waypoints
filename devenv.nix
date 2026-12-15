@@ -13,7 +13,10 @@
 
   imports = [ ./tooling/devenv ];
 
-  cachix.pull = [ "waypoints" ];
+  cachix.pull = [
+    "waypoints"
+    "waypoints-dev"
+  ];
 
   waypoints.mise = {
     # `MISE_ENV` targets **units of work** rather than actors. a contributor without

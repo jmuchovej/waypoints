@@ -1,17 +1,17 @@
 [tools]
-"aqua:EmbarkStudios/cargo-deny" = "0.21.0"
-"aqua:crate-ci/typos" = "1.52.0"
-"aqua:google/keep-sorted" = "0.10.0"
-"aqua:jdx/hk" = "2.13.0"
+"aqua:EmbarkStudios/cargo-deny" = "0.22.3"
+"aqua:crate-ci/typos" = "1.53.0"
+"aqua:google/keep-sorted" = "0.11.0"
+"aqua:jdx/hk" = "2.14.0"
 "aqua:lycheeverse/lychee" = "0.24.2"
 "aqua:nushell/nufmt" = "0.1.6"
 "aqua:oxipng/oxipng" = "10.2.1"
-"aqua:tombi-toml/tombi" = "1.11.3"
-"aqua:zizmorcore/zizmor" = "1.32.0"
-"core:ruby" = "3.4.12"
+"aqua:tombi-toml/tombi" = "1.11.4"
+"aqua:zizmorcore/zizmor" = "1.33.1"
+"core:ruby" = "3.4.13"
 "github:Mic92/nixfmt-rs" = "0.5.3"
 "github:facebook/ktfmt" = "0.63"
-"github:jdx/mr-boxington" = "1.29.0"
+"github:jdx/mr-boxington" = "2.0.1"
 
 [tools."aqua:numtide/treefmt"]
 os = ["linux", "macos"]
@@ -23,4 +23,4 @@ version = "1.80.2"
 
 [tools."npm:oxfmt"]
 depends = ["core:node"]
-version = "0.75.0"
+version = "0.80.0"
