@@ -17,8 +17,13 @@
 
 <template>
   <span class="prefix">
-    <template v-if="isContent(block.data, ContentType.EnumItem)"> {{ enumIndex ?? 1 }}. </template>
+    <template v-if="isContent(block.data, ContentType.EnumItem)">
+      {{ enumIndex ?? 1 }}.
+    </template>
     <template v-else>&bull;</template>
   </span>
-  <RichTextEditor :block-id="block.id" :rich-text="block.data.rich_text" placeholder="Empty" />
+  <RichTextEditor
+    :block-id="block.id"
+    :rich-text="block.data.rich_text"
+    placeholder="Empty" />
 </template>

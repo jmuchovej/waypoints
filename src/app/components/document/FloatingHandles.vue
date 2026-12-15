@@ -45,7 +45,9 @@
   let lastMarkEl: HTMLElement | null = null;
 
   const shouldShow = computed(
-    () => (isVisible.value || contextMenuOpen.value) && dragDrop.blockIDs.value.length === 0,
+    () =>
+      (isVisible.value || contextMenuOpen.value)
+      && dragDrop.blockIDs.value.length === 0,
   );
 
   function onContainerPointerMove(event: PointerEvent) {
@@ -78,7 +80,10 @@
     isVisible.value = false;
   }
 
-  /** Global pointermove — keeps the handle alive when the cursor is in the gutter outside the container. */
+  /**
+   * Global pointermove — keeps the handle alive when the cursor is in the
+   * gutter outside the container.
+   */
   function onDocumentPointerMove(event: PointerEvent) {
     if (!isVisible.value || !lastMarkEl) return;
 
@@ -161,7 +166,9 @@
     const el = props.container;
     if (!el) return;
 
-    el.addEventListener("pointermove", onContainerPointerMove, { passive: true });
+    el.addEventListener("pointermove", onContainerPointerMove, {
+      passive: true,
+    });
     document.addEventListener("pointermove", onDocumentPointerMove, {
       passive: true,
     });
@@ -188,11 +195,16 @@
       v-if="hoveredMarkId"
       v-model:open="contextMenuOpen"
       :block-id="hoveredMarkId">
-      <div class="floating-handle handle-drag" @pointerdown.stop="onDragPointerDown">
+      <div
+        class="floating-handle handle-drag"
+        @pointerdown.stop="onDragPointerDown">
         <UIcon name="i-lucide-grip-vertical" />
       </div>
     </DocumentContextMenu>
-    <div v-else class="floating-handle handle-drag" @pointerdown.stop="onDragPointerDown">
+    <div
+      v-else
+      class="floating-handle handle-drag"
+      @pointerdown.stop="onDragPointerDown">
       <UIcon name="i-lucide-grip-vertical" />
     </div>
   </div>

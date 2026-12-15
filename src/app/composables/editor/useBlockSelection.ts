@@ -14,7 +14,10 @@ const log = createLogger("selection");
 
 export type SelectionDirection = "up" | "down";
 
-export function useBlockSelection(blocks: Ref<RenderNode[]>, focus: FocusContext) {
+export function useBlockSelection(
+  blocks: Ref<RenderNode[]>,
+  focus: FocusContext,
+) {
   const selectedBlockIDs = ref<Set<MarkID>>(new Set());
 
   /** The anchor block for range selection (where Shift+Click started). */
@@ -38,6 +41,7 @@ export function useBlockSelection(blocks: Ref<RenderNode[]>, focus: FocusContext
 
   /**
    * Get navigable block IDs based on the current scope.
+   *
    * - If anchor is inside a compound → siblings within that compound
    * - Otherwise → top-level blocks (compound children hidden, compounds included)
    */
@@ -46,7 +50,9 @@ export function useBlockSelection(blocks: Ref<RenderNode[]>, focus: FocusContext
     if (anchor) {
       const compoundParent = getCompoundParent(anchor);
       if (compoundParent) {
-        return blocks.value.filter((b) => b.parent_id === compoundParent.id).map((b) => b.id);
+        return blocks.value
+          .filter((b) => b.parent_id === compoundParent.id)
+          .map((b) => b.id);
       }
     }
     // Top-level: include all blocks that aren't compound children
@@ -140,7 +146,9 @@ export function useBlockSelection(blocks: Ref<RenderNode[]>, focus: FocusContext
 
     if (selectedIndices.length === 0) return;
 
-    const anchor = anchorID.value ? ids.indexOf(anchorID.value) : selectedIndices[0]!;
+    const anchor = anchorID.value
+      ? ids.indexOf(anchorID.value)
+      : selectedIndices[0]!;
 
     log.debug("extend", {
       direction,
@@ -156,7 +164,10 @@ export function useBlockSelection(blocks: Ref<RenderNode[]>, focus: FocusContext
 
       if (bottomIdx > anchor && bottomIdx > topIdx) {
         // Shrink from bottom
-        log.debug("shrink from bottom", { bottomIdx, removing: ids[bottomIdx] });
+        log.debug("shrink from bottom", {
+          bottomIdx,
+          removing: ids[bottomIdx],
+        });
         const next = new Set(selectedBlockIDs.value);
         next.delete(ids[bottomIdx]!);
         selectedBlockIDs.value = next;

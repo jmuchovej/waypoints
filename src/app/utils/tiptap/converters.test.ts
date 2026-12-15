@@ -136,12 +136,7 @@ describe("toTipTap", () => {
 
   it("converts a segment with marks", () => {
     const result = toTipTap(
-      rt([
-        seg("bold link", [
-          { kind: InlineKind.Bold },
-          { kind: InlineKind.Link, data: "https://x.com" },
-        ]),
-      ]),
+      rt([seg("bold link", [{ kind: InlineKind.Bold }, { kind: InlineKind.Link, data: "https://x.com" }])]),
     );
     expect(result).toEqual([
       {

@@ -1,7 +1,10 @@
 // SPDX-FileCopyrightText: 2026 John Muchovej
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import type { JSONContent, EditorOptions as TipTapEditorOptions } from "@tiptap/core";
+import type {
+  JSONContent,
+  EditorOptions as TipTapEditorOptions,
+} from "@tiptap/core";
 import TipTapDocument from "@tiptap/extension-document";
 import TipTapEmoji from "@tiptap/extension-emoji";
 import TipTapLink from "@tiptap/extension-link";
@@ -29,8 +32,14 @@ import { Math } from "./bridge/math";
 import { Mention } from "./bridge/mention";
 import { Spoiler } from "./bridge/spoiler";
 import { TextColor } from "./bridge/text-color";
-import { CommandMenu, type CommandMenuDelegate } from "./extensions/command-menu";
-import { MarkdownShortcuts, type BlockTypeDelegate } from "./extensions/markdown-shortcuts";
+import {
+  CommandMenu,
+  type CommandMenuDelegate,
+} from "./extensions/command-menu";
+import {
+  MarkdownShortcuts,
+  type BlockTypeDelegate,
+} from "./extensions/markdown-shortcuts";
 
 export type { Editor } from "@tiptap/vue-3";
 
@@ -56,7 +65,10 @@ export interface EditorOptions {
   orchestrator?: BlockTypeDelegate;
 }
 
-export function createEditor(element: HTMLElement, options: EditorOptions): Editor {
+export function createEditor(
+  element: HTMLElement,
+  options: EditorOptions,
+): Editor {
   const commandMenu = CommandMenu.configure({
     blockID: options.blockID,
     menu: options.menu,

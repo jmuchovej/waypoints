@@ -11,22 +11,25 @@ import { ipc } from "#imports";
  *   Classified in Rust and left prefilled in the onboarding input.
  * - **Route** — `<scheme>://library/recents?sidebar=open`. Host and path name a
  *   page under `src/app/pages/`; path, query and hash reach the router
- *   unchanged, and the page reads any presentation state through `usePose`.
- *   A path no page serves is ignored.
+ *   unchanged, and the page reads any presentation state through `usePose`. A
+ *   path no page serves is ignored.
  *
  * `<scheme>` is the flavor's: `waypoints` (stable and development),
  * `waypoints-preview`, `waypoints-nightly`. Anything else is ignored.
  *
- * A link navigates; it never acts. It may take the app to a page and pose
- * it, but never perform what that page offers — a setup code is never
- * submitted (adopting an identity is not something a URL should do on its
- * own), and no route or pose creates, edits or deletes anything. Every kind
- * added here keeps to that.
+ * A link navigates; it never acts. It may take the app to a page and pose it,
+ * but never perform what that page offers — a setup code is never submitted
+ * (adopting an identity is not something a URL should do on its own), and no
+ * route or pose creates, edits or deletes anything. Every kind added here keeps
+ * to that.
  */
 
 const APP_SCHEME = /^waypoints(-[a-z]+)?:$/;
 
-type Link = { kind: "setup" } | { kind: "route"; to: string } | { kind: "unknown" };
+type Link =
+  | { kind: "setup" }
+  | { kind: "route"; to: string }
+  | { kind: "unknown" };
 
 function kindOf(raw: string): Link {
   let url: URL;
@@ -51,13 +54,17 @@ export default defineNuxtPlugin((nuxtApp) => {
   if (!("isTauri" in window)) return;
 
   const router = useRouter();
-  const pending = useState<string | null>("sync-pending-setup-code", () => null);
+  const pending = useState<string | null>(
+    "sync-pending-setup-code",
+    () => null,
+  );
 
   async function handle(urls: string[]) {
     for (const url of urls) {
       const link = kindOf(url);
       if (link.kind === "setup") {
-        if ((await ipc.sync.classifySetupCode(url)).kind === "unknown") continue;
+        if ((await ipc.sync.classifySetupCode(url)).kind === "unknown")
+          continue;
         pending.value = url;
         await navigateTo("/onboarding");
         return;
@@ -85,7 +92,8 @@ export default defineNuxtPlugin((nuxtApp) => {
   };
 
   (async () => {
-    const { getCurrent, onOpenUrl } = await import("@tauri-apps/plugin-deep-link");
+    const { getCurrent, onOpenUrl } =
+      await import("@tauri-apps/plugin-deep-link");
     // A cold start launched by a link delivers it via getCurrent; a running
     // instance gets onOpenUrl events (including ones forwarded by
     // single-instance).

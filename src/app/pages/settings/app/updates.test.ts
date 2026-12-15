@@ -31,12 +31,11 @@ async function mount(initial: SelfUpdateStatus) {
 
 type Wrapper = Awaited<ReturnType<typeof mount>>;
 
-const radio = (wrapper: Wrapper, value: SelfUpdatePolicy) =>
-  wrapper.find(`button[role="radio"][value="${value}"]`);
+const radio = (wrapper: Wrapper, value: SelfUpdatePolicy) => wrapper.find(`button[role="radio"][value="${value}"]`);
 
 const isDisabled = (wrapper: Wrapper, value: SelfUpdatePolicy) =>
-  radio(wrapper, value).attributes("disabled") !== undefined ||
-  radio(wrapper, value).attributes("data-disabled") !== undefined;
+  radio(wrapper, value).attributes("disabled") !== undefined
+  || radio(wrapper, value).attributes("data-disabled") !== undefined;
 
 describe("settings/app/updates", () => {
   beforeEach(() => {
@@ -67,9 +66,7 @@ describe("settings/app/updates", () => {
       "Self-updating is disabled because this copy of Waypoints is managed by a package manager, which delivers updates itself.",
     );
     expect(notice.text()).not.toMatch(/nix|arch|homebrew|brew|pacman/i);
-    expect(notice.find("a").attributes("href")).toBe(
-      "https://waypoints.so/docs/installation/managed-installs",
-    );
+    expect(notice.find("a").attributes("href")).toBe("https://waypoints.so/docs/installation/managed-installs");
   });
 
   it("writes a chosen value through the backend and shows what came back", async () => {

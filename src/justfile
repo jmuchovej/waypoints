@@ -1,25 +1,16 @@
-TAURI_ROOT := env("TAURI_APP_PATH")
-
-[private]
-default:
-    @just --list
+set default-list
 
 [private]
 via-nuxi +ARGS:
     pnpm exec nuxi {{ ARGS }}
 
-# Resolve a flavor's bundle identifier from its Tauri config (single source of truth).
-[private]
-_identifier flavor:
-    @yq -p toml -o yaml '.identifier' "{{ TAURI_ROOT }}/res/configs/flavors/{{ flavor }}.toml"
-
 dev flavor="development":
-    VITE_WAYPOINTS_FLAVOR=$(just _identifier {{ flavor }}) just via-nuxi dev
+    VITE_WAYPOINTS_FLAVOR={{ flavor }} just via-nuxi dev
 
 setup: postinstall
 
 generate flavor="development":
-    VITE_WAYPOINTS_FLAVOR=$(just _identifier {{ flavor }}) just via-nuxi generate
+    VITE_WAYPOINTS_FLAVOR={{ flavor }} just via-nuxi generate
 
 postinstall:
     @just via-nuxi prepare

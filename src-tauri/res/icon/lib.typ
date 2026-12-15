@@ -7,8 +7,6 @@
 
 #import "@preview/xmlit:0.1.3": xml-to-string
 
-// --- trees -------------------------------------------------------------------
-
 #let load(path) = xml(path).filter(n => type(n) == dictionary).first()
 #let id-of(node) = if type(node) == dictionary { node.attrs.at("id", default: none) }
 
@@ -27,7 +25,7 @@
 // --- artwork -----------------------------------------------------------------
 
 // The connectorless master stays legible at small sizes.
-#let masters = (xs: load("/res/logo/xs.svg"), md: load("/res/logo/md.svg"))
+#let masters = (xs: load("../logo/xs.svg"), md: load("../logo/md.svg"))
 #let master(px) = if px <= 64 { "xs" } else { "md" }
 #let logo-ids = masters.values().map(ids).sum()
 
@@ -54,8 +52,6 @@
   let style = (namespace: root.namespace, tag: "style", attrs: (:), children: (stylesheet(rules),))
   root + (children: (style,) + root.children)
 }
-
-// --- rendering ---------------------------------------------------------------
 
 // One SVG: `mask` with the palette's logo spliced into `#inner`.
 // `background: none` leaves the mask's background transparent.
@@ -88,7 +84,7 @@
 
 // An icon for `platform` at `px` square, as an image sized in points.
 #let icon(platform, px, fills, background: none, tint: none) = image(
-  paint("/res/masks/" + platform + ".svg", px, fills, background: background, tint: tint),
+  paint("../masks/" + platform + ".svg", px, fills, background: background, tint: tint),
   format: "svg",
   width: px * 1pt,
   height: px * 1pt,

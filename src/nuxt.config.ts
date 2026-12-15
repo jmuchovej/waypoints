@@ -38,7 +38,9 @@ const licenseAllowed = (expression: string): boolean => {
       );
   let reduced = expression;
   while (reduced.includes("(")) {
-    reduced = reduced.replace(/\(([^()]*)\)/g, (_, inner: string) => String(flat(inner)));
+    reduced = reduced.replace(/\(([^()]*)\)/g, (_, inner: string) =>
+      String(flat(inner)),
+    );
   }
   return flat(reduced);
 };
@@ -56,11 +58,16 @@ const licenseGatePlugin = {
   ...licenseGate,
   // The gate reads any module id containing `node_modules` as a package, and
   // Nuxt's virtual modules have such ids.
-  renderChunk: (code: string, chunk: Parameters<typeof licenseGate.renderChunk>[1]) =>
+  renderChunk: (
+    code: string,
+    chunk: Parameters<typeof licenseGate.renderChunk>[1],
+  ) =>
     licenseGate.renderChunk(code, {
       ...chunk,
       modules: Object.fromEntries(
-        Object.entries(chunk.modules).filter(([id]) => !id.startsWith("virtual:")),
+        Object.entries(chunk.modules).filter(
+          ([id]) => !id.startsWith("virtual:"),
+        ),
       ),
     }),
 };
@@ -81,7 +88,13 @@ export default defineNuxtConfig({
     },
   },
 
-  modules: ["@nuxt/ui", "@nuxt/hints", "@nuxt/image", "@pinia/nuxt", "@vueuse/nuxt", "@nuxt/icon"],
+  modules: [
+    "@nuxt/ui",
+    "@nuxt/image",
+    "@pinia/nuxt",
+    "@vueuse/nuxt",
+    "@nuxt/icon",
+  ],
 
   devtools: {
     enabled: true,
@@ -193,7 +206,7 @@ export default defineNuxtConfig({
   },
 
   devServer: {
-    host: isMobile ? "0.0.0.0" : undefined,
+    host: host || "0",
     port: devPort,
   },
 

@@ -2,3 +2,6 @@ xcuserdata/
 build/
 Externals/
 Waypoints.xcodeproj/
+# xcodegen writes both from project.yml; builds then edit them in place.
+Waypoints_iOS/Info.plist
+Waypoints_iOS/Waypoints_iOS.entitlements

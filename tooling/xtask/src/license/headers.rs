@@ -5,10 +5,13 @@
 //!
 //! `cargo-deny` owns dependency allowlisting. This checks what it does not:
 //! manifests against the policy, headers against manifests, layering, the
-//! license texts against the FSF's, and the third-party registry's consistency.
+//! license texts against the FSF's, the agreement's pointers into the overview,
+//! and the third-party registry's consistency.
 //! Every check reports all it finds, so one run names every failure.
 
-use super::{LICENSE, LICENSE_MD, POLICY, SPDX_COPYRIGHT_TAG, SPDX_IDENTIFIER_TAG};
+use super::{
+    CLA_PATH, LICENSE, LICENSE_MD, OVERVIEW_PATH, POLICY, SPDX_COPYRIGHT_TAG, SPDX_IDENTIFIER_TAG,
+};
 use crate::constants::THIRD_PARTY_REGISTRY;
 use anyhow::{Context as _, Result};
 use cargo_metadata::{DependencyKind, Metadata, MetadataCommand};
@@ -554,6 +557,48 @@ fn check_texts(root: &Path) -> Result<Vec<String>> {
     Ok(findings)
 }
 
+/// How the agreement names a section of the overview.
+const POINTER: &str = "section titled \"";
+
+/// Every section the agreement names exists in the overview under that title.
+fn check_agreement(root: &Path) -> Result<Vec<String>> {
+    let mut findings = Vec::new();
+    let Ok(agreement) = fs::read_to_string(root.join(CLA_PATH)) else {
+        findings.push(format!("{CLA_PATH}: missing"));
+        return Ok(findings);
+    };
+    let Ok(overview) = fs::read_to_string(root.join(OVERVIEW_PATH)) else {
+        findings.push(format!("{OVERVIEW_PATH}: missing"));
+        return Ok(findings);
+    };
+
+    // the agreement is prose the formatter re-wraps, so a title may span lines.
+    let agreement = agreement.split_whitespace().collect::<Vec<_>>().join(" ");
+    let titles: BTreeSet<&str> = agreement
+        .match_indices(POINTER)
+        .filter_map(|(at, _)| agreement[at + POINTER.len()..].split('"').next())
+        .collect();
+    let headings: BTreeSet<&str> = overview
+        .lines()
+        .filter(|line| line.starts_with('#'))
+        .map(|line| line.trim_start_matches('#').trim())
+        .collect();
+
+    if titles.is_empty() {
+        findings.push(format!(
+            "{CLA_PATH}: names no section of {OVERVIEW_PATH}; the non-owner pointer is gone"
+        ));
+    }
+    for title in titles {
+        if !headings.contains(title) {
+            findings.push(format!(
+                "{CLA_PATH}: points at \"{title}\", which {OVERVIEW_PATH} has no heading for"
+            ));
+        }
+    }
+    Ok(findings)
+}
+
 /// Every registered license is allowlisted, and every named text exists.
 fn check_registry(root: &Path, registry: &Registry, allowlist: &[String]) -> Result<Vec<String>> {
     let mut findings = Vec::new();
@@ -661,6 +706,7 @@ pub fn check(root: &Path) -> Result<Report> {
         .findings
         .extend(check_layering(&crates, &normal_edges(&metadata)));
     report.findings.extend(check_texts(root)?);
+    report.findings.extend(check_agreement(root)?);
     report
         .findings
         .extend(check_registry(root, &registry, &allowlist)?);
@@ -1193,15 +1239,56 @@ mod tests {
         }
     }
 
-    /// The agreement's pointer resolves: the section it names exists by that name.
-    #[test]
-    fn the_non_owner_pointer_resolves() {
+    fn agreement_root() -> tempfile::TempDir {
         let repo = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
-        let agreement = fs::read_to_string(repo.join(AGREEMENT)).unwrap();
-        let overview = fs::read_to_string(repo.join("docs/licensing/README.md")).unwrap();
-        let section = "Contributions containing material you do not own";
-        assert!(agreement.contains(&format!("\"{section}\"")));
-        assert!(overview.contains(&format!("## {section}\n")));
+        let root = tempfile::tempdir().unwrap();
+        fs::create_dir_all(root.path().join("docs/licensing")).unwrap();
+        for path in [AGREEMENT, OVERVIEW_PATH] {
+            fs::copy(repo.join(path), root.path().join(path)).unwrap();
+        }
+        root
+    }
+
+    #[test]
+    fn the_real_agreement_resolves() {
+        let repo = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+        assert_eq!(check_agreement(&repo).unwrap(), [""; 0]);
+    }
+
+    /// Renaming the overview's heading leaves the agreement pointing at nothing.
+    #[test]
+    fn a_renamed_heading_is_a_finding() {
+        let root = agreement_root();
+        let path = root.path().join(OVERVIEW_PATH);
+        let title = "Contributions containing material you do not own";
+        let overview = fs::read_to_string(&path)
+            .unwrap()
+            .replace(&format!("## {title}"), "## Material you do not own");
+        fs::write(&path, overview).unwrap();
+        let findings = check_agreement(root.path()).unwrap();
+        assert_eq!(findings.len(), 1, "{findings:?}");
+        assert!(findings[0].contains(title), "{findings:?}");
+    }
+
+    #[test]
+    fn an_agreement_without_a_pointer_is_a_finding() {
+        let root = agreement_root();
+        let path = root.path().join(AGREEMENT);
+        let agreement = fs::read_to_string(&path)
+            .unwrap()
+            .replace("section titled", "section called");
+        fs::write(&path, agreement).unwrap();
+        let findings = check_agreement(root.path()).unwrap();
+        assert_eq!(findings.len(), 1, "{findings:?}");
+        assert!(findings[0].contains("names no section"), "{findings:?}");
+    }
+
+    #[test]
+    fn a_missing_overview_is_a_finding() {
+        let root = agreement_root();
+        fs::remove_file(root.path().join(OVERVIEW_PATH)).unwrap();
+        let findings = check_agreement(root.path()).unwrap();
+        assert_eq!(findings, [format!("{OVERVIEW_PATH}: missing")]);
     }
 
     // ── Allowlists ───────────────────────────────────────────────────────────

@@ -13,7 +13,12 @@ export const resourceGroups = [
         description: "What's new",
         to: "/releases/stable",
       },
-      { icon: "i-lucide-map", label: "Roadmap", description: "What's coming next", to: "/roadmap" },
+      {
+        icon: "i-lucide-map",
+        label: "Roadmap",
+        description: "What's coming next",
+        to: "/roadmap",
+      },
       {
         icon: "i-lucide-download",
         label: "Download",

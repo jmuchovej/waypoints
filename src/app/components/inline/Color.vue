@@ -8,7 +8,9 @@
     data: unknown;
   }>();
 
-  const color = (props.data as Record<string, unknown> | null)?.color as string | undefined;
+  const color = (props.data as Record<string, unknown> | null)?.color as
+    | string
+    | undefined;
 </script>
 
 <template>

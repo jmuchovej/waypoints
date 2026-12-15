@@ -19,7 +19,9 @@
   const props = defineProps<EmailReadingProps>();
   const emit = defineEmits<EmailReadingEmits>();
 
-  const localValue = ref<string>(props.value?.type === "email" ? props.value.value : "");
+  const localValue = ref<string>(
+    props.value?.type === "email" ? props.value.value : "",
+  );
 
   watch(
     () => props.value,

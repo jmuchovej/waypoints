@@ -1,9 +1,7 @@
 // SPDX-FileCopyrightText: 2026 John Muchovej
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-/**
- * Default constructors for domain types, mirroring Rust-side `Default` impls.
- */
+/** Default constructors for domain types, mirroring Rust-side `Default` impls. */
 
 import type { Content, MarkData, MathEngine, RichText } from "./types.g";
 
@@ -63,7 +61,10 @@ export function table(): Content {
   };
 }
 
-export function math(expression: string = "", engine: MathEngine = "typst"): Content {
+export function math(
+  expression: string = "",
+  engine: MathEngine = "typst",
+): Content {
   return { type: "math", expression, engine };
 }
 

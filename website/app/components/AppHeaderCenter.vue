@@ -28,8 +28,12 @@
     :ui="{ root: 'flex-1', viewportWrapper: 'absolute top-full left-0 flex' }">
     <template #resources-content>
       <div class="divide-default grid grid-flow-col-dense divide-x">
-        <div v-for="group in resourceGroups" :key="group.label" class="p-2 pt-1">
-          <p class="text-muted px-2 py-1 text-xs font-semibold tracking-wider uppercase">
+        <div
+          v-for="group in resourceGroups"
+          :key="group.label"
+          class="p-2 pt-1">
+          <p
+            class="text-muted px-2 py-1 text-xs font-semibold tracking-wider uppercase">
             {{ group.label }}
           </p>
           <ul class="space-y-0.5">

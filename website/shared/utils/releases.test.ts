@@ -128,11 +128,6 @@ describe("TAURI_UPDATER_TARGETS", () => {
 describe("compareVersionsDescending", () => {
   it("orders by numeric major/minor/patch rather than lexically", () => {
     const versions = ["v0.1.9", "v0.1.10", "v0.2.0", "v0.1.1"];
-    expect([...versions].sort(compareVersionsDescending)).toEqual([
-      "v0.2.0",
-      "v0.1.10",
-      "v0.1.9",
-      "v0.1.1",
-    ]);
+    expect([...versions].sort(compareVersionsDescending)).toEqual(["v0.2.0", "v0.1.10", "v0.1.9", "v0.1.1"]);
   });
 });

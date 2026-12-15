@@ -1,28 +1,39 @@
-# Must use TOML v1.0.0 because of nix's `builtins.fromTOML`
 #:tombi toml-version = "v1.0.0"
 # SPDX-FileCopyrightText: 2025 John Muchovej
 # SPDX-License-Identifier: AGPL-3.0-or-later
 
 [package]
-  name                    = "domain"
-  version                 = "0.1.1"
-  edition.workspace       = true
-  description             = "Core data structures for block-based thought tools"
-  documentation.workspace = true
-  readme.workspace        = true
-  homepage.workspace      = true
-  repository.workspace    = true
-  license.workspace       = true
-  publish.workspace       = true
+  name          = "domain"
+  version       = "0.1.1"
+  edition       = { workspace = true }
+  description   = "Core data structures for block-based thought tools"
+  documentation = "https://go.waypoints.so/docs/domain"
+  readme        = "README.md"
+  homepage      = { workspace = true }
+  repository    = "https://go.waypoints.so/repos/domain"
+  license       = { workspace = true }
+  publish       = { workspace = true }
+
+[features]
+  default = []
+
+  # terse test builders. only enable from a dependent's `[dev-dependencies]`.
+  fixtures = []
+  # parsing/emitting for `Content` and `TextMarkKind`
+  syntax   = [ "dep:chumsky" ]
+
+  development = [ "bedrock/development" ]
+  nightly     = [ "bedrock/nightly" ]
+  preview     = [ "bedrock/preview" ]
+  stable      = [ "bedrock/stable" ]
 
 [dependencies]
-  # The façade only: the vocabulary the derives resolve against. The engine is
-  # a feature the crates that open databases enable for themselves.
-  bedrock.workspace = true
+  # we only need the bedrock façade (without "engine").
+  bedrock = { workspace = true }
 
-  chrono.workspace            = true
-  chumsky                     = { workspace = true, optional = true }
-  derive_more                 = { workspace = true, features = [
+  chrono            = { workspace = true }
+  chumsky           = { workspace = true, optional = true }
+  derive_more       = { workspace = true, features = [
     "as_ref",
     "debug",
     "display",
@@ -31,38 +42,23 @@
     "try_unwrap",
     "unwrap",
   ] }
-  indexmap.workspace          = true
-  serde.workspace             = true
-  serde_json.workspace        = true
-  sha2.workspace              = true
-  specta.workspace            = true
-  specta-typescript.workspace = true
-  thiserror.workspace         = true
-  typed-builder.workspace     = true
-  uuid.workspace              = true
-  validator.workspace         = true
+  indexmap          = { workspace = true }
+  serde             = { workspace = true }
+  serde_json        = { workspace = true }
+  sha2              = { workspace = true }
+  specta            = { workspace = true }
+  specta-typescript = { workspace = true }
+  thiserror         = { workspace = true }
+  typed-builder     = { workspace = true }
+  uuid              = { workspace = true }
+  validator         = { workspace = true }
 
-# Minting and the clock are the core's. A wasm32 build (an importer plugin)
-# gets the types and none of this: no entropy, no `now`, so nothing in its
-# graph can ask a host for either.
+# plugins never get entropy or a clock: minting and `now` are the host's, so a
+# plugin target (`wasm32-unknown-unknown`) has no way to ask for them.
 [target.'cfg(not(target_arch = "wasm32"))'.dependencies]
-  chrono         = { workspace = true, features = [ "now" ] }
-  rand.workspace = true
-  uuid           = { workspace = true, features = [ "v4" ] }
-
-[features]
-  default = []
-
-  development = [ "bedrock/development" ]
-  nightly     = [ "bedrock/nightly" ]
-  preview     = [ "bedrock/preview" ]
-  stable      = [ "bedrock/stable" ]
-
-  # terse test builders. only enable from a dependent's `[dev-dependencies]`.
-  fixtures = []
-  # parsing/emitting for `Content` and `TextMarkKind`. kept as a feature so
-  # dependents don't need to pay for chumsky/etc.
-  syntax   = [ "dep:chumsky" ]
+  chrono = { workspace = true, features = [ "now" ] }
+  rand   = { workspace = true }
+  uuid   = { workspace = true, features = [ "v4" ] }
 
 [lints]
   workspace = true

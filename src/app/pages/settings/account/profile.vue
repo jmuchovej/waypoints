@@ -57,7 +57,11 @@
 <template>
   <UPage>
     <UPageHeader title="Profile" description="" headline="Account" />
-    <UForm id="settings" :schema="profileSchema" :state="profile" @submit="onSubmit">
+    <UForm
+      id="settings"
+      :schema="profileSchema"
+      :state="profile"
+      @submit="onSubmit">
       <UPageCard
         title="Profile"
         description="This information will be displayed publicly."
@@ -97,7 +101,10 @@
           description="Your unique username for logging in and your profile URL."
           required
           class="flex items-start justify-between gap-4 max-sm:flex-col">
-          <UInput v-model="profile.username" type="username" autocomplete="off" />
+          <UInput
+            v-model="profile.username"
+            type="username"
+            autocomplete="off" />
         </UFormField>
         <USeparator />
         <UFormField
@@ -123,7 +130,11 @@
           description="Brief description for your profile. URLs are hyperlinked."
           class="flex items-start justify-between gap-4 max-sm:flex-col"
           :ui="{ container: 'w-full' }">
-          <UTextarea v-model="profile.bio" :rows="5" autoresize class="w-full" />
+          <UTextarea
+            v-model="profile.bio"
+            :rows="5"
+            autoresize
+            class="w-full" />
         </UFormField>
       </UPageCard>
     </UForm>

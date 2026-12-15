@@ -13,9 +13,14 @@
 
   imports = [ ./tooling/devenv ];
 
+  cachix.pull = [
+    "waypoints"
+    "waypoints-dev"
+  ];
+
   waypoints.mise = {
-    # `MISE_ENV` targets **units of work** rather than actors. a contributor without `nix`
-    # names the lanes they work in (since there's no `development` union).
+    # `MISE_ENV` targets **units of work** rather than actors. a contributor without
+    # `nix` names the lanes they work in (since there's no `development` union).
     # this works because `MISE_ENV` takes a comma-separated list, allowing composition.
     environments = [
       "xtask"
@@ -27,13 +32,10 @@
       "dist"
     ];
 
+    # when `envs = [ ]` (the default), a tool is placed in:
+    # `.config/mise/conf.d/tools.toml`. tools should be placed in lanes according to
+    # necessity. when `envs = null` the tool is omitted entirely from mise generation.
     tools = {
-      # The base is the common working set: `envs = [ ]` puts a tool in
-      # `.config/mise.toml`, which every environment loads on top of. Every
-      # script that launches, compiles or maintains waypoints runs through
-      # `just`, and these are what those recipes reach for — so they are not
-      # something a consumer should have to name a lane to get. An environment
-      # below carries only what is genuinely specific to that lane.
       just = {
         package = pkgs.just;
         spec = "aqua:casey/just";
@@ -120,10 +122,6 @@
         ];
         envs = [ "devtools" ];
       };
-
-      # The dist lane: validating the Station manifests under
-      # distribution/kubernetes/ and standing them up on kind
-      # (`just dist::kubernetes::…`).
       kubeconform = {
         package = pkgs.kubeconform;
         spec = "aqua:yannh/kubeconform";
@@ -139,10 +137,6 @@
         spec = "aqua:kubernetes-sigs/kind";
         envs = [ "dist" ];
       };
-
-      # Shell-only: the local development store for secrets. No CI lane
-      # decrypts a sops file — CI reads 1Password through `op` — so neither is
-      # projected.
       sops = {
         package = pkgs.sops;
         envs = null;
@@ -151,8 +145,6 @@
         package = pkgs.age;
         envs = null;
       };
-      # What secretspec's 1Password provider shells out to. In the base with
-      # `secretspec` itself: every lane that resolves a secret needs both.
       op = {
         package = pkgs._1password-cli;
         spec = "aqua:1password/cli";
@@ -171,9 +163,6 @@
         package = pkgs.secretspec;
         spec = "aqua:cachix/secretspec";
       };
-
-      # Shell-only: the store submissions run it through devenv, and no build
-      # lane calls it.
       fastlane = {
         package = pkgs.fastlane;
         envs = null;
@@ -184,8 +173,8 @@
         os = [ "macos" ];
         envs = [ "build-mobile" ];
       };
-      # since we don't ship a gradlew (its gitignored), we project it into `mise` so that
-      # CI will run the same major version as we do in devshells.
+      # since we don't ship a gradlew, we project it into `mise` so that CI uses the
+      # same major version as in devshells.
       gradle = {
         package = pkgs.gradle;
         spec = "aqua:gradle/gradle";
@@ -217,7 +206,6 @@
         package = pkgs.cargo-tauri;
         spec = "aqua:tauri-apps/tauri/cargo-tauri";
       };
-
       cargo-nextest = {
         package = pkgs.cargo-nextest;
         spec = "aqua:nextest-rs/nextest/cargo-nextest";
@@ -227,24 +215,36 @@
         package = pkgs.nushell;
         spec = "aqua:nushell/nushell";
       };
+      nufmt = {
+        package = pkgs.nufmt;
+        spec = "aqua:nushell/nufmt";
+        # the nix variant is `{version}-{extra}` which doesn't resolve against
+        # the aqua registry, so we trim everything after `{version}-`.
+        version = lib.head (lib.splitString "-" (toString pkgs.nufmt.version));
+        envs = [ "devtools" ];
+      };
       cargo-deny = {
         package = pkgs.cargo-deny;
         spec = "aqua:EmbarkStudios/cargo-deny";
         envs = [ "devtools" ];
       };
-      # Shell-only: the notices regenerate under devenv, locally and in the
-      # lockstep job, and no mise lane needs them.
       cargo-about = {
         package = pkgs.cargo-about;
         envs = null;
       };
       mbx = {
-        package = inputs.mbx.packages.${pkgs.stdenv.hostPlatform.system}.mbx;
+        # nixpkgs' cargo hook forces the *-sys crates onto system libraries; mbx's flake supplies none.
+        package = inputs.mbx.packages.${pkgs.stdenv.hostPlatform.system}.mbx.overrideAttrs (prev: {
+          nativeBuildInputs = prev.nativeBuildInputs ++ [ pkgs.pkg-config ];
+          buildInputs = (prev.buildInputs or [ ]) ++ [
+            pkgs.aws-lc
+            pkgs.openssl
+            pkgs.zstd
+          ];
+        });
         spec = "github:jdx/mr-boxington";
         envs = [ "devtools" ];
       };
-      # The test lane too: xtask's integration tests drive the built binary,
-      # and a dry-run bump renders the would-be tag's notes through it.
       git-cliff = {
         package = pkgs.git-cliff;
         spec = "aqua:orhun/git-cliff";
@@ -253,7 +253,6 @@
           "xtask"
         ];
       };
-
       node = {
         package = config.languages.javascript.package;
         spec = "core:node";
@@ -274,22 +273,16 @@
         spec = "core:ruby";
         envs = [ "devtools" ];
       };
-      # LOAD-BEARING, despite `envs = null`: tooling/devenv/android.nix reads this
-      # package's version into the generated `libs.versions.toml`, which is what
-      # pins the Gradle Kotlin plugin. Gradle resolves `kotlin-compiler-embeddable`
-      # from Maven at that version and runs it on the JDK — it never looks for
-      # `kotlinc` on PATH — so projecting the tool into mise would install a
-      # second compiler nothing calls. The entry is also what puts `kotlinc` in
-      # the shell, since `languages.kotlin` exposes no `.package` option.
+      # ! despite `envs = null`: `tooling/devenv/android.nix` reads this package's
+      # ! version into the generated `libs.versions.toml`. this, then, pins the Gradle
+      # ! Kotlin plugin. since Gradle never looks for `kotlinc`, projecting it into
+      # ! `mise` would install a `kotlinc` that goes un-called.
       kotlin = {
         package = pkgs.kotlin;
         envs = null;
       };
     };
   };
-
-  # `.env` and both of its substituters are owned by tooling/devenv/default.nix.
-  env.PROJECT_ROOT = config.devenv.root;
 
   delta.enable = true;
 
@@ -304,7 +297,7 @@
     project-path = lib.removePrefix "${config.devenv.root}/" config.env.TAURI_ANDROID_PROJECT_PATH;
   };
 
-  # `devenv shell -P emulator` for an AVD. Off by default: the emulator and its
+  # `devenv shell -P emulator` for an AVD. off by default: the emulator and its
   # system images are ~20 GB that neither a build nor CI needs, and nothing
   # generated into the tree depends on them.
   profiles.emulator.module.waypoints.android.emulator.enable = true;

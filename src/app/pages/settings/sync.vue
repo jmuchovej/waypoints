@@ -97,7 +97,9 @@
       </div>
       <div class="flex items-center gap-2">
         <span class="text-muted shrink-0 text-sm">Device index</span>
-        <span class="text-highlighted font-mono text-sm">{{ status.deviceIndex }}</span>
+        <span class="text-highlighted font-mono text-sm">{{
+          status.deviceIndex
+        }}</span>
       </div>
       <div class="flex gap-2">
         <UButton
@@ -119,7 +121,11 @@
     </div>
     <div v-else-if="status" class="flex flex-col gap-3">
       <p class="text-muted text-sm">This device has no identity yet.</p>
-      <UButton label="Set up sync" size="sm" class="w-fit" @click="goToOnboarding" />
+      <UButton
+        label="Set up sync"
+        size="sm"
+        class="w-fit"
+        @click="goToOnboarding" />
     </div>
   </UPageCard>
 

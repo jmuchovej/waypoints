@@ -3,7 +3,7 @@
 
 //! The store listing's inputs: the device frames and the captures the
 //! render composes, kept in the `releases` bucket rather than in history.
-//! Each input tree under `src-tauri/fastlane/` mirrors one prefix:
+//! Each input tree under `distribution/fastlane/` mirrors one prefix:
 //! `res/<path>` is `assets/frames/<path>`, and `captures/<path>` is
 //! `assets/captures/<path>`. Every release run fetches what the render
 //! reads; only a person's upload writes them.

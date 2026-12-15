@@ -79,7 +79,9 @@
     :items="items"
     :content="{ align: 'center', collisionPadding: 12 }"
     :ui="{
-      content: collapsed ? 'min-w-48' : 'w-(--reka-dropdown-menu-trigger-width)',
+      content: collapsed
+        ? 'min-w-48'
+        : 'w-(--reka-dropdown-menu-trigger-width)',
     }">
     <UButton
       :label="collapsed ? undefined : (active?.name ?? 'Waypoints')"

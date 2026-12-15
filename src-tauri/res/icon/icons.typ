@@ -42,8 +42,6 @@
   }
   let members = "members/" + flavor + "/"
 
-  // --- desktop ---------------------------------------------------------------
-
   for e in sizes.linux {
     let path = expand(e.file, flavor)
     png(path, e.px, render("linux", e.px))
@@ -70,8 +68,6 @@
   ).map(p => p.split("/").slice(0, -1).join("/")).dedup()
   manifest.owned += desktop.map(dir => dir + "/" + sizes.short.at(flavor) + "[-.]*")
 
-  // --- iOS -------------------------------------------------------------------
-
   let ios = expand(sizes.iOS.dir, flavor)
   let images = ()
   for px in sizes.iOS.slots.map(s => s.px).dedup() {
@@ -95,8 +91,6 @@
   manifest.place.push(ios + "/Contents.json")
   // `**/*`, not `**`: walking the filesystem, `**` alone yields directories.
   manifest.owned.push(ios + "/**/*")
-
-  // --- Android ---------------------------------------------------------------
 
   let res = expand(sizes.android.dir, flavor)
   for d in sizes.android.densities {

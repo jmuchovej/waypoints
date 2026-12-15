@@ -5,20 +5,32 @@
 
 <script setup lang="ts">
   import type { RadioGroupItem } from "@nuxt/ui";
-  import type { SelfUpdatePolicy, SelfUpdateStatus } from "@waypoints/cartograph";
+  import type {
+    SelfUpdatePolicy,
+    SelfUpdateStatus,
+  } from "@waypoints/cartograph";
 
   import { ipc, createLogger } from "#imports";
 
   const logger = createLogger("SettingsUpdates");
 
   /** Where the notice sends a user whose copy is managed by a package manager. */
-  const MANAGED_INSTALLS_URL = "https://waypoints.so/docs/installation/managed-installs";
+  const MANAGED_INSTALLS_URL =
+    "https://waypoints.so/docs/installation/managed-installs";
 
   const status = ref<SelfUpdateStatus | null>(null);
 
   // Least to most permissive — the order the backend compares them in.
-  const POLICIES: { value: SelfUpdatePolicy; label: string; description: string }[] = [
-    { value: "off", label: "Off", description: "Never check for a newer version." },
+  const POLICIES: {
+    value: SelfUpdatePolicy;
+    label: string;
+    description: string;
+  }[] = [
+    {
+      value: "off",
+      label: "Off",
+      description: "Never check for a newer version.",
+    },
     {
       value: "notify",
       label: "Notify",
@@ -31,14 +43,18 @@
     },
   ];
 
-  const rank = (policy: SelfUpdatePolicy) => POLICIES.findIndex((p) => p.value === policy);
+  const rank = (policy: SelfUpdatePolicy) =>
+    POLICIES.findIndex((p) => p.value === policy);
 
-  const capped = computed(() => status.value !== null && status.value.cap !== "on");
+  const capped = computed(
+    () => status.value !== null && status.value.cap !== "on",
+  );
 
   const items = computed<RadioGroupItem[]>(() =>
     POLICIES.map((policy) => ({
       ...policy,
-      disabled: status.value !== null && rank(policy.value) > rank(status.value.cap),
+      disabled:
+        status.value !== null && rank(policy.value) > rank(status.value.cap),
     })),
   );
 
@@ -85,8 +101,8 @@
         color="neutral"
         variant="subtle">
         <template #description>
-          Self-updating is disabled because this copy of Waypoints is managed by a package manager,
-          which delivers updates itself.
+          Self-updating is disabled because this copy of Waypoints is managed by
+          a package manager, which delivers updates itself.
           <a
             :href="MANAGED_INSTALLS_URL"
             class="underline"

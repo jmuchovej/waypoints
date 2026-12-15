@@ -4,10 +4,19 @@
 -->
 
 <script setup lang="ts">
-  import type { Mark, Landmark, FeatureID, Reading, RichText, Chart } from "@waypoints/domain";
+  import type {
+    Mark,
+    Landmark,
+    FeatureID,
+    Reading,
+    RichText,
+    Chart,
+  } from "@waypoints/domain";
 
   import { Document, RichTextEditor, DocumentReadingsTable } from "#components";
   import { ipc, listen } from "#imports";
+
+  definePageMeta({ layout: "app" });
 
   const log = createLogger("marks:[markID]");
 
@@ -60,7 +69,11 @@
   async function onReadingUpdate(featureId: FeatureID, reading: Reading) {
     log.info("onReadingUpdate", { featureId, reading });
     try {
-      rawMark.value = await ipc.editor.updateReading(markID, featureId, reading);
+      rawMark.value = await ipc.editor.updateReading(
+        markID,
+        featureId,
+        reading,
+      );
       log.info("onReadingUpdate → rawMark updated", rawMark.value);
     } catch (e) {
       log.error("editor_update_mark_reading failed:", e);
@@ -122,7 +135,9 @@
   /** Document → Title: ArrowLeft at start, ArrowUp on first line */
   function onDocExitTop() {
     // Focus the title editor's ProseMirror at the end
-    const titleEl = document.querySelector(".landmark-title .ProseMirror") as HTMLElement | null;
+    const titleEl = document.querySelector(
+      ".landmark-title .ProseMirror",
+    ) as HTMLElement | null;
     if (titleEl) {
       titleEl.focus();
       // Move cursor to end
@@ -163,7 +178,10 @@
     <USeparator class="editor-content border-default my-4" />
 
     <div class="editor-content">
-      <Document ref="docBodyRef" :landmark-id="markID" :on-exit-top="onDocExitTop" />
+      <Document
+        ref="docBodyRef"
+        :landmark-id="markID"
+        :on-exit-top="onDocExitTop" />
     </div>
   </div>
 </template>

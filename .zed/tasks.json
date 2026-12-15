@@ -1,46 +1,57 @@
 [
   {
     "label": "Development (Desktop)",
-    "command": "devenv shell -q -- xtauri dev desktop --flavor development"
+    "command": "direnv exec . xtauri dev desktop --flavor development",
+    "show_command": true
   },
   {
     "label": "Development (macOS)",
-    "command": "devenv shell -q -- xtauri dev macos --flavor development"
+    "command": "direnv exec . xtauri dev macos --flavor development",
+    "show_command": true
   },
   {
     "label": "Development (Linux)",
-    "command": "devenv shell -q -- xtauri dev linux --flavor development"
+    "command": "direnv exec . xtauri dev linux --flavor development",
+    "show_command": true
   },
   {
     "label": "Development (Android)",
-    "command": "devenv shell -q -- xtauri dev android --flavor development"
+    "command": "direnv exec . xtauri dev android --flavor development",
+    "show_command": true
   },
   {
     "label": "Development (iOS)",
-    "command": "devenv shell -q -- xtauri dev ios --flavor development"
+    "command": "direnv exec . xtauri dev ios --flavor development",
+    "show_command": true
   },
   {
     "label": "Development (Desktop, mise)",
-    "command": "xtauri dev desktop --flavor development"
+    "command": "mise run -- xtauri dev desktop --flavor development",
+    "show_command": true
   },
   {
     "label": "Development (macOS, mise)",
-    "command": "xtauri dev macos --flavor development"
+    "command": "mise run -- xtauri dev macos --flavor development",
+    "show_command": true
   },
   {
     "label": "Development (Linux, mise)",
-    "command": "xtauri dev linux --flavor development"
+    "command": "mise run -- xtauri dev linux --flavor development",
+    "show_command": true
   },
   {
     "label": "Development (Android, mise)",
-    "command": "xtauri dev android --flavor development"
+    "command": "mise run -- xtauri dev android --flavor development",
+    "show_command": true
   },
   {
     "label": "Development (iOS, mise)",
-    "command": "xtauri dev ios --flavor development"
+    "command": "mise run -- xtauri dev ios --flavor development",
+    "show_command": true
   },
   {
     "label": "Development (Windows, mise)",
-    "command": "xtauri dev windows --flavor development"
+    "command": "mise run -- xtauri dev windows --flavor development",
+    "show_command": true
   }
 ]

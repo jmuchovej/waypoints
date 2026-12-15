@@ -1,0 +1,8 @@
+{
+  indent: 2
+  indent_char: "space"
+  line_length: 90
+  margin: 1
+  consistent_branches: "single_line"
+  exclude: []
+}

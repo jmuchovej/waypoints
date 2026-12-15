@@ -229,6 +229,50 @@ pub(crate) fn botswain_credentials(tools: Tools) -> Step<Run> {
     .into()
 }
 
+/// The artifact that carries `devenv.lock` from the job that moved it to the
+/// jobs that build from it.
+const DEVENV_LOCK_ARTIFACT: &str = "devenv-lock";
+
+/// Saves the updated `devenv.lock` for the prebake jobs, which run on other
+/// runners and check out the unmoved tree.
+pub fn upload_lock() -> Step<Use> {
+    upload_artifact_action()
+        .step("Upload devenv.lock")
+        .add_with(("name", DEVENV_LOCK_ARTIFACT))
+        .add_with(("path", "devenv.lock"))
+        .add_with(("if-no-files-found", "error"))
+        .id("upload-lock")
+}
+
+/// Puts the updated `devenv.lock` over the checkout's, so what gets built and
+/// pushed is what the pull request proposes.
+pub fn download_lock() -> Step<Use> {
+    download_artifact_action()
+        .step("Download devenv.lock")
+        .add_with(("name", DEVENV_LOCK_ARTIFACT))
+        .add_with(("path", "."))
+        .id("download-lock")
+}
+
+/// Builds `attributes` of `devenv.nix` for the runner's own system and pushes
+/// their closures to `cache`. The token reaches `cachix` through the wrap and
+/// nothing else; `devenv build` itself resolves no secret, so it runs in the
+/// substitution, before the wrap. The store paths are picked out of devenv's
+/// JSON by shape, which keeps the step free of a JSON tool on the bare runner.
+pub(crate) fn prebake(cache: &str, attributes: &[&str]) -> Step<Run> {
+    let step: Step<Run> = SecretSpec::run(format!(
+        r#"cachix push "${{CACHE}}" $(devenv build ${{ATTRIBUTES}} | grep -o '/nix/store/[^"]*')"#
+    ))
+    .resolving(Resolution::Ci(CiScope::Cachix))
+    .inside_devenv()
+    .with_reason("the prebake pushes the shell's rebuilt derivations to the binary cache; cachix alone holds the token")
+    .into();
+    step.name("Build and push to the binary cache")
+        .add_env(("CACHE", cache))
+        .add_env(("ATTRIBUTES", attributes.join(" ")))
+        .id("prebake")
+}
+
 /// Opens a pull request from whatever the preceding steps left in the tree,
 /// restricted to `paths`.
 ///

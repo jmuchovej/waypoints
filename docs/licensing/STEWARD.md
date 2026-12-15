@@ -1,6 +1,9 @@
 # Steward
 
-The public record that section 7.3 of the [contributor agreement](CLA.md) calls for. It states who the Steward is and whether a succession designation exists. It never states a designation's private terms.
+The public record that section 7.3 of the
+[contributor agreement](CLA.md) calls for. It states who the Steward is
+and whether a succession designation exists. It never states a
+designation's private terms.
 
 | Record                   | Value                                 |
 | ------------------------ | ------------------------------------- |

@@ -11,6 +11,8 @@ export async function selfUpdateStatus(): Promise<SelfUpdateStatus> {
 }
 
 /** Stores the user's setting; the cap is the launcher's and never changes here. */
-export async function selfUpdateSet(setting: SelfUpdatePolicy): Promise<SelfUpdateStatus> {
+export async function selfUpdateSet(
+  setting: SelfUpdatePolicy,
+): Promise<SelfUpdateStatus> {
   return invoke<SelfUpdateStatus>("self_update_set", { setting });
 }

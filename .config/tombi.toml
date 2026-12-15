@@ -1,11 +1,12 @@
 # SPDX-FileCopyrightText: 2026 John Muchovej
 # SPDX-License-Identifier: AGPL-3.0-or-later
 
+# whenever `nix` reads a file (i.e., `builtins.fromTOML`), set `toml-version = "v1.0.0"`.
 toml-version = "v1.1.0"
 
 [files]
   include              = [ "**/*.toml" ]
-  exclude              = [ "tooling/patches/**/*.toml", ".config/mise*.toml" ]
+  exclude              = [ "tooling/patches/**/*.toml" ]
   respect-ignore-files = true
 
 [format]
@@ -28,7 +29,4 @@ toml-version = "v1.1.0"
 [[schemas]]
   toml-version = "v1.1.0"
   path         = "https://mise.jdx.dev/schema/mise.json"
-  # hand-edited configs only. the generated `mise.toml`/`mise.*.toml` are
-  # excluded from treefmt, so a schema bound to them would never run — mise
-  # parsing them (or failing loudly) is the check that applies there.
-  include      = [ ".config/mise/conf.d/*.toml" ]
+  include      = [ ".config/mise.toml", ".config/mise/conf.d/*.toml" ]

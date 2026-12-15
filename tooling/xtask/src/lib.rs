@@ -120,8 +120,10 @@ pub mod license {
         "00352ab19865e23bb0ab7e0f45332206aba6a66d75b3f3cc962fdd6508d63ea4",
     );
 
-    #[cfg(test)]
+    /// The contributor agreement; it names sections of the overview by title.
     const CLA_PATH: &str = "docs/licensing/CLA.md";
+    /// The licensing overview the agreement points into.
+    const OVERVIEW_PATH: &str = "docs/licensing/README.md";
 
     mod headers;
     mod notices;

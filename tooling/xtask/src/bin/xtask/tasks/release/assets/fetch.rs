@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 //! Fetches the frames and captures the store listing's render reads into
-//! `src-tauri/fastlane/`, under a read-only grant on the asset prefixes. See
+//! `distribution/fastlane/`, under a read-only grant on the asset prefixes. See
 //! [`xtask::releases::assets`].
 
 use anyhow::{Context as _, Result};

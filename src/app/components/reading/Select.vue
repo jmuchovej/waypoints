@@ -16,7 +16,12 @@
 </script>
 <script setup lang="ts">
   import type { InputMenuItem } from "@nuxt/ui";
-  import type { GlyphID, SelectOption, SelectGroup, Color } from "@waypoints/domain";
+  import type {
+    GlyphID,
+    SelectOption,
+    SelectGroup,
+    Color,
+  } from "@waypoints/domain";
 
   import { createLogger, toNuxtIcon } from "#imports";
 
@@ -28,7 +33,13 @@
   // and border styling for tag chips uses the shared `data-ink-bg` CSS
   // custom properties defined in `editor/assets/colors.css`.
 
-  type ChipDotColor = "primary" | "neutral" | "info" | "success" | "warning" | "error";
+  type ChipDotColor =
+    | "primary"
+    | "neutral"
+    | "info"
+    | "success"
+    | "warning"
+    | "error";
 
   const CHIP_DOT_MAP: Record<Color, ChipDotColor> = {
     default: "neutral",
@@ -75,8 +86,8 @@
 
   /**
    * An InputMenu item that carries our domain identifiers alongside the
-   * standard Nuxt UI fields. The `id` is the GlyphID of the option (the
-   * value persisted in `Reading`); `groupId` is set for grouped kinds.
+   * standard Nuxt UI fields. The `id` is the GlyphID of the option (the value
+   * persisted in `Reading`); `groupId` is set for grouped kinds.
    */
   // `InputMenuItem` is a union that includes primitives, so it can't be `extends`-ed.
   // `& object` selects its object branch (which carries label/icon/chip/ui and a
@@ -91,7 +102,11 @@
     return typeof item === "object" && item !== null && "id" in item;
   }
 
-  function optionToItem(id: GlyphID, opt: SelectOption, groupId?: GlyphID): OptionItem {
+  function optionToItem(
+    id: GlyphID,
+    opt: SelectOption,
+    groupId?: GlyphID,
+  ): OptionItem {
     const color = opt.color ?? "default";
     return {
       id,
@@ -115,7 +130,10 @@
       result = Object.entries(k.options ?? {})
         .filter(([, opt]) => opt != null)
         .map(([id, opt]) => optionToItem(id as GlyphID, opt as SelectOption));
-    } else if (k.type === "grouped-select" || k.type === "grouped-multi-select") {
+    } else if (
+      k.type === "grouped-select"
+      || k.type === "grouped-multi-select"
+    ) {
       let first = true;
       for (const [groupId, g] of Object.entries(k.groups ?? {})) {
         if (g == null) continue;
@@ -124,7 +142,13 @@
         result.push({ type: "label", label: group.name });
         for (const [optId, opt] of Object.entries(group.options ?? {})) {
           if (opt == null) continue;
-          result.push(optionToItem(optId as GlyphID, opt as SelectOption, groupId as GlyphID));
+          result.push(
+            optionToItem(
+              optId as GlyphID,
+              opt as SelectOption,
+              groupId as GlyphID,
+            ),
+          );
         }
         first = false;
       }
@@ -159,14 +183,17 @@
     if (v) {
       if (v.type === "select") ids = [v.value];
       else if (v.type === "multi-select") ids = v.value;
-      else if (v.type === "grouped-select") ids = Object.values(v.value).flat() as GlyphID[];
+      else if (v.type === "grouped-select")
+        ids = Object.values(v.value).flat() as GlyphID[];
     }
     log.debug(`selectedIds (${props.feature.name})`, { rawValue: v, ids });
     return ids;
   });
 
   const selectedItems = computed<OptionItem[]>(() => {
-    const items = allOptions.value.filter((i) => selectedIds.value.includes(i.id));
+    const items = allOptions.value.filter((i) =>
+      selectedIds.value.includes(i.id),
+    );
     log.debug(`selectedItems (${props.feature.name})`, {
       wantedIds: selectedIds.value,
       availableIds: allOptions.value.map((o) => o.id),
@@ -177,7 +204,9 @@
   });
 
   const modelValue = computed(() => {
-    const mv = isMulti.value ? selectedItems.value : (selectedItems.value[0] ?? null);
+    const mv = isMulti.value
+      ? selectedItems.value
+      : (selectedItems.value[0] ?? null);
     log.debug(`modelValue (${props.feature.name})`, {
       isMulti: isMulti.value,
       mv,
@@ -186,11 +215,11 @@
   });
 
   /**
-   * The leading icon for the input itself. For single-select, this is the
-   * icon of the currently selected option (if any); for multi-select, we
-   * leave it undefined since there's no one-icon-fits-all. Bound to the
-   * `:icon` prop on UInputMenu so the visible input chrome reflects the
-   * selected state at a glance.
+   * The leading icon for the input itself. For single-select, this is the icon
+   * of the currently selected option (if any); for multi-select, we leave it
+   * undefined since there's no one-icon-fits-all. Bound to the `:icon` prop on
+   * UInputMenu so the visible input chrome reflects the selected state at a
+   * glance.
    */
   const selectedIcon = computed<string | undefined>(() => {
     if (isMulti.value) return undefined;
@@ -201,7 +230,10 @@
 
   function onUpdate(val: OptionItem | OptionItem[] | null) {
     const k = kind.value;
-    log.info(`onUpdate (${props.feature.name}) fired`, { kindType: k.type, val });
+    log.info(`onUpdate (${props.feature.name}) fired`, {
+      kindType: k.type,
+      val,
+    });
 
     if (val == null || (Array.isArray(val) && val.length === 0)) {
       log.info(`onUpdate → emitting null`);
@@ -271,5 +303,7 @@
     delete-icon="i-lucide-trash"
     clear-icon="i-lucide-trash"
     open-on-click
-    @update:model-value="(v) => onUpdate(v as OptionItem | OptionItem[] | null)" />
+    @update:model-value="
+      (v) => onUpdate(v as OptionItem | OptionItem[] | null)
+    " />
 </template>

@@ -62,8 +62,13 @@ async function renderKatex(expression: string): Promise<RenderResult> {
 // app/utils/typst.ts (the emergency-kit PDF export uses it too).
 import { loadTypst } from "../../utils/typst";
 
-async function renderTypst(expression: string, displayMode = false): Promise<RenderResult> {
-  const sanitized = displayMode ? expression.trim() : sanitizeForInline(expression);
+async function renderTypst(
+  expression: string,
+  displayMode = false,
+): Promise<RenderResult> {
+  const sanitized = displayMode
+    ? expression.trim()
+    : sanitizeForInline(expression);
   if (!sanitized) {
     return { html: "", error: "Expression rejected for rendering" };
   }
@@ -82,8 +87,14 @@ async function renderTypst(expression: string, displayMode = false): Promise<Ren
     return result;
   } catch (e) {
     // Fallback to monospace display if WASM compilation fails
-    const escaped = sanitized.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-    return { html: `<code class="typst-fallback">${escaped}</code>`, error: String(e) };
+    const escaped = sanitized
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;");
+    return {
+      html: `<code class="typst-fallback">${escaped}</code>`,
+      error: String(e),
+    };
   }
 }
 

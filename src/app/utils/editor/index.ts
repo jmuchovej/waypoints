@@ -11,8 +11,14 @@ import type { ContentData, ContentKind, LandmarkData } from "@waypoints/domain";
 
 export { ContentType, InlineKind } from "@waypoints/domain";
 
-/** A RenderNode whose `data` is narrowed to a specific content type (or union of types). */
-export type ContentNode<K extends ContentKind = ContentKind> = Omit<RenderNode, "data"> & {
+/**
+ * A RenderNode whose `data` is narrowed to a specific content type (or union of
+ * types).
+ */
+export type ContentNode<K extends ContentKind = ContentKind> = Omit<
+  RenderNode,
+  "data"
+> & {
   data: ContentData<K>;
 };
 

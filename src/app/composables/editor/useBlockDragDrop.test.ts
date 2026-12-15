@@ -7,18 +7,9 @@ import { emptyRichText } from "@waypoints/domain";
 import { describe, expect, it, vi } from "vitest";
 import { ref } from "vue";
 
-import {
-  useBlockDragDrop,
-  computeDropDepth,
-  INDENT_UNIT_PX,
-  type MoveBlocksFn,
-} from "./useBlockDragDrop";
+import { useBlockDragDrop, computeDropDepth, INDENT_UNIT_PX, type MoveBlocksFn } from "./useBlockDragDrop";
 
-function paragraph(
-  id: string,
-  parentId: string | null = null,
-  depth = parentId ? 1 : 0,
-): RenderNode {
+function paragraph(id: string, parentId: string | null = null, depth = parentId ? 1 : 0): RenderNode {
   return {
     id,
     data: { mark: "content", type: "paragraph", rich_text: emptyRichText } as MarkData,

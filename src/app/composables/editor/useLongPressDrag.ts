@@ -6,7 +6,10 @@ import { type Ref, ref, readonly, watchEffect } from "vue";
 
 import type { DragDropContext } from "./useBlockDragDrop";
 
-export function useLongPressDrag(containerEl: Ref<HTMLElement | null>, dragDrop: DragDropContext) {
+export function useLongPressDrag(
+  containerEl: Ref<HTMLElement | null>,
+  dragDrop: DragDropContext,
+) {
   const hasTouchInput = useMediaQuery("(any-pointer: coarse)");
   const pressing = ref(false);
   const pressMarkId = ref<string | null>(null);
@@ -16,11 +19,18 @@ export function useLongPressDrag(containerEl: Ref<HTMLElement | null>, dragDrop:
     (e) => {
       if (!hasTouchInput.value) return;
 
-      const markEl = (e.target as HTMLElement).closest<HTMLElement>(".mark[data-mark-id]");
+      const markEl = (e.target as HTMLElement).closest<HTMLElement>(
+        ".mark[data-mark-id]",
+      );
       if (!markEl) return;
 
       // Don't fight text editing
-      if ((e.target as HTMLElement).closest('.ProseMirror, [contenteditable="true"]')) return;
+      if (
+        (e.target as HTMLElement).closest(
+          '.ProseMirror, [contenteditable="true"]',
+        )
+      )
+        return;
 
       const markId = markEl.getAttribute("data-mark-id");
       if (!markId) return;
@@ -53,9 +63,16 @@ export function useLongPressDrag(containerEl: Ref<HTMLElement | null>, dragDrop:
 
     function startFeedback(e: PointerEvent) {
       if (!hasTouchInput.value) return;
-      const markEl = (e.target as HTMLElement).closest<HTMLElement>(".mark[data-mark-id]");
+      const markEl = (e.target as HTMLElement).closest<HTMLElement>(
+        ".mark[data-mark-id]",
+      );
       if (!markEl) return;
-      if ((e.target as HTMLElement).closest('.ProseMirror, [contenteditable="true"]')) return;
+      if (
+        (e.target as HTMLElement).closest(
+          '.ProseMirror, [contenteditable="true"]',
+        )
+      )
+        return;
 
       pressMarkId.value = markEl.getAttribute("data-mark-id");
       feedbackTimer = setTimeout(() => {

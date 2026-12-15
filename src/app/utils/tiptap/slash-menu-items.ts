@@ -1,7 +1,11 @@
 // SPDX-FileCopyrightText: 2026 John Muchovej
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import { ContentType, ContentConverters, type ConversionFn } from "@waypoints/domain";
+import {
+  ContentType,
+  ContentConverters,
+  type ConversionFn,
+} from "@waypoints/domain";
 
 export type SlashMenuCategory = "text" | "lists" | "advanced";
 
@@ -143,14 +147,15 @@ export function filterSlashItems(query: string): SlashMenuItem[] {
   const items = query
     ? slashMenuItems.filter(
         (item) =>
-          item.label.toLowerCase().includes(query.toLowerCase()) ||
-          item.keywords.some((kw) => kw.includes(query.toLowerCase())),
+          item.label.toLowerCase().includes(query.toLowerCase())
+          || item.keywords.some((kw) => kw.includes(query.toLowerCase())),
       )
     : slashMenuItems;
 
   // Sort by category order
   return items.sort(
-    (a, b) => categoryOrder.indexOf(a.category) - categoryOrder.indexOf(b.category),
+    (a, b) =>
+      categoryOrder.indexOf(a.category) - categoryOrder.indexOf(b.category),
   );
 }
 

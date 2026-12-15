@@ -4,11 +4,18 @@
 -->
 
 <script setup lang="ts">
-  import type { RichText, Chart, ChartID, LandmarkMark } from "@waypoints/domain";
+  import type {
+    RichText,
+    Chart,
+    ChartID,
+    LandmarkMark,
+  } from "@waypoints/domain";
   import { toRichText } from "@waypoints/domain";
 
   import { RichTextEditor } from "#components";
   import { navigateTo, ipc, iconName } from "#imports";
+
+  definePageMeta({ layout: "app" });
 
   const log = createLogger("marks");
 

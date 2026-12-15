@@ -2,34 +2,30 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 
 [package]
-  name               = "bedrock-core"
-  version            = "0.1.2"
-  edition.workspace  = true
-  description        = """
-Bedrock's core schema vocabulary.
-"""
-  documentation      = "https://docs.waypoints.so/bedrock"
-  readme             = "README.md"
-  homepage.workspace = true
-  repository         = "https://dev.waypoints.so/bedrock-core"
-  license.workspace  = true
-  publish.workspace  = true
+  name          = "bedrock-core"
+  version       = "0.1.2"
+  edition       = { workspace = true }
+  description   = "Bedrock's core schema vocabulary."
+  documentation = "https://go.waypoints.so/docs/bedrock-core"
+  readme        = "README.md"
+  homepage      = { workspace = true }
+  repository    = "https://go.waypoints.so/repos/bedrock-core"
+  license       = { workspace = true }
+  publish       = { workspace = true }
 
-[dependencies]
-  chrono               = { workspace = true, features = [ "alloc" ] }
-  indexmap.workspace   = true
-  serde.workspace      = true
-  serde_json.workspace = true
-  thiserror.workspace  = true
-  uuid.workspace       = true
-
-# The app's flavors, so a gate can reach this crate. Exactly one shipped
-# flavor per build.
 [features]
   development = []
   nightly     = []
   preview     = []
   stable      = []
+
+[dependencies]
+  chrono     = { workspace = true, features = [ "alloc" ] }
+  indexmap   = { workspace = true }
+  serde      = { workspace = true }
+  serde_json = { workspace = true }
+  thiserror  = { workspace = true }
+  uuid       = { workspace = true }
 
 [lints]
   workspace = true

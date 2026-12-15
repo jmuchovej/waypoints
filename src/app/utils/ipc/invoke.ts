@@ -26,10 +26,14 @@ export interface Transport {
   listen<T>(event: string, handler: (payload: T) => void): Promise<UnlistenFn>;
 }
 
-const isTauri = (): boolean => typeof window !== "undefined" && "isTauri" in window;
+const isTauri = (): boolean =>
+  typeof window !== "undefined" && "isTauri" in window;
 
 export const tauriTransport: Transport = {
-  async invoke<T>(command: string, payload?: Record<string, unknown>): Promise<T> {
+  async invoke<T>(
+    command: string,
+    payload?: Record<string, unknown>,
+  ): Promise<T> {
     try {
       return await tauriInvoke<T>(command, payload);
     } catch (e) {
@@ -40,7 +44,8 @@ export const tauriTransport: Transport = {
       throw new IPCError(command, String(e), payload);
     }
   },
-  listen: (event, handler) => tauriListen(event, (e) => handler(e.payload as never)),
+  listen: (event, handler) =>
+    tauriListen(event, (e) => handler(e.payload as never)),
 };
 
 // Which Waypoints instance (Tauri flavor) this build belongs to. The server is
@@ -54,10 +59,16 @@ const FLAVOR = import.meta.env.VITE_WAYPOINTS_FLAVOR ?? "so.waypoints.dev";
  */
 export function httpTransport(baseUrl = ""): Transport {
   return {
-    async invoke<T>(command: string, payload?: Record<string, unknown>): Promise<T> {
+    async invoke<T>(
+      command: string,
+      payload?: Record<string, unknown>,
+    ): Promise<T> {
       const res = await fetch(`${baseUrl}/ipc/${command}`, {
         method: "POST",
-        headers: { "content-type": "application/json", "x-waypoints-flavor": FLAVOR },
+        headers: {
+          "content-type": "application/json",
+          "x-waypoints-flavor": FLAVOR,
+        },
         body: JSON.stringify(payload ?? {}),
       });
       if (!res.ok) {
@@ -77,12 +88,19 @@ export function httpTransport(baseUrl = ""): Transport {
 // Outside Tauri, route through the dev HTTP backend. Gated behind
 // `import.meta.dev` so Vite dead-code-eliminates the httpTransport branch from
 // production bundles — a shipped app only ever uses the Tauri transport.
-const transport: Transport = import.meta.dev && !isTauri() ? httpTransport() : tauriTransport;
+const transport: Transport =
+  import.meta.dev && !isTauri() ? httpTransport() : tauriTransport;
 
-export function invoke<T>(command: string, payload?: Record<string, unknown>): Promise<T> {
+export function invoke<T>(
+  command: string,
+  payload?: Record<string, unknown>,
+): Promise<T> {
   return transport.invoke<T>(command, payload);
 }
 
-export function listen<T>(event: string, handler: (payload: T) => void): Promise<UnlistenFn> {
+export function listen<T>(
+  event: string,
+  handler: (payload: T) => void,
+): Promise<UnlistenFn> {
   return transport.listen<T>(event, handler);
 }

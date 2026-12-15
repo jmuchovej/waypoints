@@ -2,17 +2,24 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import type { RenderNode } from "@waypoints/cartograph";
-import { ContentType, isContent, type ContentData, type MarkData } from "@waypoints/domain";
+import {
+  ContentType,
+  isContent,
+  type ContentData,
+  type MarkData,
+} from "@waypoints/domain";
 
 function isIterable(
   data: MarkData,
-): data is ContentData<typeof ContentType.ListItem | typeof ContentType.EnumItem> {
+): data is ContentData<
+  typeof ContentType.ListItem | typeof ContentType.EnumItem
+> {
   return isContent(data, [ContentType.ListItem, ContentType.EnumItem]);
 }
 
 /**
- * Compute the sequential 1-based index for a list-item or enum-item within
- * its parent+depth group.  Returns `undefined` for non-list blocks.
+ * Compute the sequential 1-based index for a list-item or enum-item within its
+ * parent+depth group. Returns `undefined` for non-list blocks.
  *
  * The counter resets whenever a non-list block at the same depth/parent
  * interrupts the run.
@@ -31,7 +38,8 @@ export function indexFor(
   let count = 0;
   for (let i = 0; i <= actualIndex; i++) {
     const b = blocks[i]!;
-    const isSameGroup = b.parent_id === block.parent_id && b.depth === block.depth;
+    const isSameGroup =
+      b.parent_id === block.parent_id && b.depth === block.depth;
 
     if (isSameGroup) {
       if (isIterable(b.data)) {

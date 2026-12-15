@@ -4,7 +4,13 @@
 -->
 
 <script setup lang="ts">
-  import { ipc, createLogger, isNativeScanPlatform, nativeScan, cancelNativeScan } from "#imports";
+  import {
+    ipc,
+    createLogger,
+    isNativeScanPlatform,
+    nativeScan,
+    cancelNativeScan,
+  } from "#imports";
   import { buildEmergencyKit, saveEmergencyKit } from "~/utils/emergency-kit";
 
   const logger = createLogger("SyncIdentitySetup");
@@ -86,9 +92,11 @@
     await submitSetupCode(phraseInput.value);
   }
 
-  /** One entry point for anything a scan, paste, or link hands us — the
-   * Rust engine classifies and dispatches, so a phrase pasted into the
-   * pairing box (or a pairing code into the recovery box) still works. */
+  /**
+   * One entry point for anything a scan, paste, or link hands us — the Rust
+   * engine classifies and dispatches, so a phrase pasted into the pairing box
+   * (or a pairing code into the recovery box) still works.
+   */
   async function submitSetupCode(input: string) {
     error.value = null;
     busy.value = true;
@@ -138,7 +146,8 @@
       return;
     }
     scanningNative.value = true;
-    document.body.classList.add("native-scan");
+    const el = document.querySelector("#onboarding");
+    el.classList.add("native-scan");
     try {
       const code = await nativeScan();
       if (code) await submitSetupCode(code);
@@ -146,7 +155,7 @@
       logger.error("Native scan failed", e);
       error.value = String(e);
     } finally {
-      document.body.classList.remove("native-scan");
+      el.classList.remove("native-scan");
       scanningNative.value = false;
     }
   }
@@ -157,26 +166,24 @@
 
   // A deep link may have carried a setup code here (see plugins/deep-link):
   // prefill the matching input and let the user confirm — links never
-  // auto-submit an identity adoption. Watched rather than read once: the
-  // handler waits for the first render, so a link that launched the app — or
-  // one that arrives while onboarding is already showing — lands after mount.
-  const pendingCode = useState<string | null>("sync-pending-setup-code", () => null);
-  watch(
-    pendingCode,
-    async (code) => {
-      if (!code) return;
-      pendingCode.value = null;
-      const classified = await ipc.sync.classifySetupCode(code);
-      if (classified.kind === "phrase") {
-        mode.value = "import";
-        phraseInput.value = code;
-      } else if (classified.kind === "pairing") {
-        mode.value = "pair";
-        pairingInput.value = code;
-      }
-    },
-    { immediate: true },
+  // auto-submit an identity adoption.
+  const pendingCode = useState<string | null>(
+    "sync-pending-setup-code",
+    () => null,
   );
+  onMounted(async () => {
+    const code = pendingCode.value;
+    if (!code) return;
+    pendingCode.value = null;
+    const classified = await ipc.sync.classifySetupCode(code);
+    if (classified.kind === "phrase") {
+      mode.value = "import";
+      phraseInput.value = code;
+    } else if (classified.kind === "pairing") {
+      mode.value = "pair";
+      pairingInput.value = code;
+    }
+  });
 
   async function onScanned(code: string) {
     await submitSetupCode(code);
@@ -194,11 +201,12 @@
     <!-- choose -->
     <template v-if="mode === 'choose'">
       <p class="text-muted text-center text-sm">
-        Waypoints syncs through an <span class="text-primary">identity</span> that lives only on
-        your devices — no account, no server-side login.
+        Waypoints syncs through an
+        <span class="text-primary">identity</span> that lives only on your
+        devices — no account, no server-side login.
       </p>
 
-      <div class="flex w-full flex-col gap-4">
+      <div class="grid w-full grid-cols-1 gap-4 sm:grid-cols-2">
         <UButton
           variant="outline"
           size="xl"
@@ -206,31 +214,31 @@
           label="Create a new identity"
           :loading="busy"
           :ui="uiPickerButton"
+          class="sm:col-span-2"
           @click="createIdentity" />
-        <div class="flex w-full gap-4">
-          <UButton
-            variant="subtle"
-            size="xl"
-            icon="i-lucide-qr-code"
-            label="Pair with another device"
-            :ui="uiPickerButton"
-            @click="mode = 'pair'" />
-          <UButton
-            variant="subtle"
-            size="xl"
-            icon="i-lucide-key-round"
-            label="Recover from phrase"
-            :ui="uiPickerButton"
-            @click="mode = 'import'" />
-        </div>
+        <UButton
+          variant="subtle"
+          size="xl"
+          icon="i-lucide-qr-code"
+          label="Pair with another device"
+          :ui="uiPickerButton"
+          @click="mode = 'pair'" />
+        <UButton
+          variant="subtle"
+          size="xl"
+          icon="i-lucide-key-round"
+          label="Recover from phrase"
+          :ui="uiPickerButton"
+          @click="mode = 'import'" />
       </div>
     </template>
 
     <!-- create: reveal + confirm backup -->
     <template v-else-if="mode === 'create' && mnemonic">
       <p class="text-muted text-center text-sm">
-        This recovery phrase <span class="text-highlighted">is</span> your identity. Write it down
-        and keep it safe — it is the only backup, and it can never be shown to anyone else.
+        This recovery phrase <span class="text-highlighted">is</span> your
+        identity. Write it down and keep it safe — it is the only backup, and it
+        can never be shown to anyone else.
       </p>
 
       <SyncMnemonicWords :phrase="mnemonic" />
@@ -244,7 +252,9 @@
         :loading="kitBusy"
         @click="downloadKit" />
 
-      <UCheckbox v-model="backedUp" label="I've written down my recovery phrase" />
+      <UCheckbox
+        v-model="backedUp"
+        label="I've written down my recovery phrase" />
 
       <UButton
         class="w-full justify-center"
@@ -289,8 +299,9 @@
     <template v-else-if="mode === 'pair'">
       <p class="text-muted text-center text-sm">
         On a device that's already set up, open
-        <span class="text-highlighted">Settings → Sync → Add device</span> and paste the pairing
-        code here. Pairing brings over your identity, your Territory, and your Station.
+        <span class="text-highlighted">Settings → Sync → Add device</span> and
+        paste the pairing code here. Pairing brings over your identity, your
+        Territory, and your Station.
       </p>
 
       <UTextarea
@@ -336,17 +347,18 @@
         <p class="rounded-full bg-black/60 px-4 py-1.5 text-sm text-white">
           Point the camera at a setup code
         </p>
-        <UButton label="Cancel" color="neutral" variant="solid" @click="abortScan" />
+        <UButton
+          label="Cancel"
+          color="neutral"
+          variant="solid"
+          @click="abortScan" />
       </div>
     </Teleport>
   </div>
 </template>
 
 <style>
-  /* While the native scanner runs, the page must be transparent so the
-   camera preview (rendered behind the webview) shows through. */
-  body.native-scan,
-  body.native-scan #__nuxt {
+  #onboarding.native-scan {
     background: transparent !important;
   }
 </style>

@@ -6,6 +6,7 @@ import org.gradle.api.GradleException
 import org.gradle.api.file.ProjectLayout
 import org.gradle.api.logging.LogLevel
 import org.gradle.api.tasks.Input
+import org.gradle.api.tasks.Optional
 import org.gradle.api.tasks.TaskAction
 import org.gradle.process.ExecOperations
 
@@ -20,9 +21,11 @@ abstract class BuildTask : DefaultTask() {
 
   @Input var release: Boolean? = null
 
+  @Input @Optional var channelFlavor: String? = null
+
   @TaskAction
   fun assemble() {
-    val executable = """cargo"""
+    val executable = findCargoExecutable()
     try {
       runTauriCli(executable)
     } catch (e: Exception) {
@@ -51,17 +54,44 @@ abstract class BuildTask : DefaultTask() {
     }
   }
 
+  fun findCargoExecutable(): String {
+    System.getenv("CARGO")
+        ?.takeIf { File(it).exists() }
+        ?.let {
+          return it
+        }
+
+    val pathDirs = (System.getenv("PATH") ?: "").split(File.pathSeparatorChar)
+    for (dir in pathDirs) {
+      val cargoFile = File(dir, if (Os.isFamily(Os.FAMILY_WINDOWS)) "cargo.exe" else "cargo")
+      if (cargoFile.exists() && cargoFile.canExecute()) {
+        return cargoFile.absolutePath
+      }
+    }
+    return "cargo"
+  }
+
   fun runTauriCli(executable: String) {
     val rootDirRel = rootDirRel ?: throw GradleException("rootDirRel cannot be null")
     val target = target ?: throw GradleException("target cannot be null")
     val release = release ?: throw GradleException("release cannot be null")
-    val args = listOf("tauri", "android", "android-studio-script")
+    val tauriArgs = listOf("tauri", "android", "android-studio-script")
+
+    val flavor =
+        System.getenv("WAYPOINTS_FLAVOR")
+            ?: channelFlavor
+            ?: (if (release) "stable" else "development")
+    val isBuild = release || System.getenv("WAYPOINTS_BUILD") == "1"
 
     execOperations
         .exec {
           workingDir(File(projectLayout.projectDirectory.asFile, rootDirRel))
           executable(executable)
-          args(args)
+          args(tauriArgs)
+          environment("WAYPOINTS_FLAVOR", flavor)
+          if (isBuild) {
+            environment("WAYPOINTS_BUILD", "1")
+          }
           if (logger.isEnabled(LogLevel.DEBUG)) {
             args("-vv")
           } else if (logger.isEnabled(LogLevel.INFO)) {

@@ -147,7 +147,8 @@ fn nix_action() -> CompositeAction {
         Some("devenv"),
     )
     .input("extra-nix-config", "Lines appended to `nix.conf`", Some(""))
-    .add_step(steps::free_disk_space(true))
+    // the action removes apt packages and docker images; it has nothing to do on macOS.
+    .add_step(steps::free_disk_space(true).if_condition(Expression::new("runner.os == 'Linux'")))
     .add_step(steps::install_nix().add_with(("extra_nix_config", input("extra-nix-config"))))
     .add_step(steps::cachix("devenv"))
     .add_step(steps::nix_profile_install(&input("packages")))

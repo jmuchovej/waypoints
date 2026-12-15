@@ -35,6 +35,13 @@ jobs:
         shell: bash
         env:
           SECRETSPEC_REASON: devenv update refreshes locked inputs and regenerates devenv- and xtask-managed files; no secret values are read
+      - id: upload-lock
+        name: Upload devenv.lock
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: devenv-lock
+          path: devenv.lock
+          if-no-files-found: error
       - name: Resolve the botswain secrets
         run: devenv shell -- secretspec export --profile ci --provider op --scope botswain --format gha
         shell: bash
@@ -81,6 +88,72 @@ jobs:
             src-tauri/gen/android/gradle/libs.versions.toml
             src-tauri/gen/android/gradle/wrapper/gradle-wrapper.properties
             src-tauri/gen/android/local.properties
+  prebake-linux:
+    needs:
+      - devenv-update
+    name: prebake the devenv closure for Linux
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    environment:
+      name: CI
+    steps:
+      - id: checkout
+        name: Checkout
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: "false"
+      - id: setup-nix
+        name: Set up Nix
+        uses: $/.github/actions/setup-nix
+      - id: download-lock
+        name: Download devenv.lock
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: devenv-lock
+          path: .
+      - id: prebake
+        name: Build and push to the binary cache
+        run: devenv shell -- secretspec run --profile ci --provider op --scope cachix -- cachix push "${CACHE}" $(devenv build ${ATTRIBUTES} | grep -o '/nix/store/[^"]*')
+        shell: bash
+        env:
+          SECRETSPEC_REASON: the prebake pushes the shell's rebuilt derivations to the binary cache; cachix alone holds the token
+          OP_SERVICE_ACCOUNT_TOKEN: ${{ secrets.OP_SERVICE_ACCOUNT_TOKEN }}
+          CACHE: waypoints-dev
+          ATTRIBUTES: waypoints.mise.tools.mbx.package
+  prebake-macos:
+    needs:
+      - devenv-update
+    name: prebake the devenv closure for macOS
+    runs-on: macos-26
+    permissions:
+      contents: read
+    environment:
+      name: CI
+    steps:
+      - id: checkout
+        name: Checkout
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: "false"
+      - id: setup-nix
+        name: Set up Nix
+        uses: $/.github/actions/setup-nix
+      - id: download-lock
+        name: Download devenv.lock
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: devenv-lock
+          path: .
+      - id: prebake
+        name: Build and push to the binary cache
+        run: devenv shell -- secretspec run --profile ci --provider op --scope cachix -- cachix push "${CACHE}" $(devenv build ${ATTRIBUTES} | grep -o '/nix/store/[^"]*')
+        shell: bash
+        env:
+          SECRETSPEC_REASON: the prebake pushes the shell's rebuilt derivations to the binary cache; cachix alone holds the token
+          OP_SERVICE_ACCOUNT_TOKEN: ${{ secrets.OP_SERVICE_ACCOUNT_TOKEN }}
+          CACHE: waypoints-dev
+          ATTRIBUTES: waypoints.mise.tools.mbx.package
 concurrency:
   group: devenv-update
   cancel-in-progress: false

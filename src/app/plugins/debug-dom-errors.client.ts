@@ -18,9 +18,9 @@ export default defineNuxtPlugin((nuxtApp) => {
   nuxtApp.hook("vue:error", (err, instance, info) => {
     const error = err as Error;
     if (
-      !error?.message?.includes("insertBefore") &&
-      !error?.message?.includes("subTree") &&
-      !error?.message?.includes("nextSibling")
+      !error?.message?.includes("insertBefore")
+      && !error?.message?.includes("subTree")
+      && !error?.message?.includes("nextSibling")
     ) {
       return;
     }
@@ -32,7 +32,8 @@ export default defineNuxtPlugin((nuxtApp) => {
       const chain: string[] = [];
       let current: typeof instance | null = instance;
       while (current) {
-        const name = current.$options?.name || current.$options?.__name || "Anonymous";
+        const name =
+          current.$options?.name || current.$options?.__name || "Anonymous";
         const props = current.$props ? Object.keys(current.$props) : [];
         chain.push(`${name}(${props.join(", ")})`);
         current = current.$parent;

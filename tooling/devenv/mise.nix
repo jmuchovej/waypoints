@@ -49,6 +49,15 @@ let
           default = null;
           description = "Backend-qualified mise tool spec, e.g. `aqua:casey/just`.";
         };
+        version = mkOption {
+          type = nullOr str;
+          default = null;
+          description = ''
+            The version mise pins when the nix package's is not one its backend
+            can install — an `-unstable-` nixpkgs snapshot of a tagged release.
+            Null pins the package's own version.
+          '';
+        };
         os = mkOption {
           # mise also accepts `os/arch` pairs ("macos/arm64"); add them if a tool
           # ever needs that granularity.
@@ -126,8 +135,8 @@ in
         included. Normally empty: the environment mise needs — `PROJECT_ROOT`,
         the `.env` pointer, the PATH additions — is policy rather than something
         derived from the tool set, so it is hand-maintained in
-        `.config/mise.toml`; see tooling/devenv/default.nix for why each side
-        resolves `PROJECT_ROOT` its own way.
+        `.config/mise.toml`. `PROJECT_ROOT` is set by mise and devenv each, never
+        by `.env` (see the warning there).
       '';
     };
   };
@@ -242,7 +251,7 @@ in
         mk-tool-value =
           tool:
           let
-            version = toString tool.package.version;
+            version = if tool.version != null then tool.version else toString tool.package.version;
           in
           if tool.os == [ ] && tool.depends == [ ] then
             version
