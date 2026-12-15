@@ -1,12 +1,13 @@
 ---
 paths:
-  - src-tauri/fastlane/*
+  - distribution/fastlane/*
 ---
 
-# Agent Guide — `src-tauri/fastlane/`
+# Agent Guide — `distribution/fastlane/`
 
-Store listing assets. They live under `src-tauri/` rather than `docs/`
-because they ship the app, not describe it.
+Store listing assets. They live under `distribution/` with the rest of
+the packaging rather than `docs/`, because they ship the app, not
+describe it.
 
 ## Layout
 
@@ -82,8 +83,8 @@ guess: render the bodies on an auto-height page at the card's interior
 width and read the heights off.
 
 ```typst
-#import "/fastlane/lib/lib.typ": *
-#import "/fastlane/en-US.typ": screens
+#import "/distribution/fastlane/lib/lib.typ": *
+#import "/distribution/fastlane/en-US.typ": screens
 #set page(width: 811.2pt, height: auto, margin: 0pt)  // 84% of 1080, less 2×3em
 #let drawn = screens.filter(s => "body" in s)  // a captured screen has no body
 #for (i, s) in drawn.enumerate() { s.body; if i < drawn.len() - 1 { pagebreak() } }
@@ -172,9 +173,9 @@ whereas an empty file would upload blank ones.
 A release runs `prepare` once, then `publish` per store. Everything that
 can fail without consequence — rendering, copy limits, fetching
 Transporter — is in `prepare`, so it fails before the first submission.
-`publish` never prepares on its own. It invokes fastlane from the app
-directory, because fastlane finds its Fastfile by looking for
-`./fastlane` in the working directory and `src-tauri/fastlane` is not
+`publish` never prepares on its own. It invokes fastlane from
+`distribution/`, because fastlane finds its Fastfile by looking for
+`./fastlane` in the working directory and `distribution/fastlane` is not
 the repository root.
 
 On Linux, `prepare` fetches Apple's current Transporter build into
@@ -206,8 +207,8 @@ Three things the recipe gets right that a bare `typst compile` does not:
   alpha on screenshots and the feature graphic, and both require it on
   the icon.
 
-`TYPST_ROOT` is the app directory, so an absolute path in a `.typ`
-reaches `/fastlane/…` and `/icons/…`.
+`TYPST_ROOT` is the repository root, so an absolute path in a `.typ`
+reaches `/distribution/fastlane/…` and `/src-tauri/res/…`.
 
 ## One array drives everything
 
@@ -364,7 +365,7 @@ out afterwards. Keep each export at
 `res/alpha-key.nu`:
 
 ```bash
-cd src-tauri/fastlane/res
+cd distribution/fastlane/res
 ./alpha-key.nu exports/<device>/<colorway>.png --out <device>.png
 ```
 

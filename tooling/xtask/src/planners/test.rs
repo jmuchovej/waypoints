@@ -210,7 +210,7 @@ mod tests {
     #[test]
     fn docs_and_tooling_outside_the_workspace_test_nothing() {
         assert!(planned(&["docs/architecture.md"]).is_empty());
-        assert!(planned(&["fastlane/Fastfile"]).is_empty());
+        assert!(planned(&["distribution/fastlane/Fastfile"]).is_empty());
         assert!(planned(&[".github/workflows/pull-request.yaml"]).is_empty());
     }
 

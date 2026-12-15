@@ -25,7 +25,7 @@
 // --- artwork -----------------------------------------------------------------
 
 // The connectorless master stays legible at small sizes.
-#let masters = (xs: load("/res/logo/xs.svg"), md: load("/res/logo/md.svg"))
+#let masters = (xs: load("../logo/xs.svg"), md: load("../logo/md.svg"))
 #let master(px) = if px <= 64 { "xs" } else { "md" }
 #let logo-ids = masters.values().map(ids).sum()
 
@@ -84,7 +84,7 @@
 
 // An icon for `platform` at `px` square, as an image sized in points.
 #let icon(platform, px, fills, background: none, tint: none) = image(
-  paint("/res/masks/" + platform + ".svg", px, fills, background: background, tint: tint),
+  paint("../masks/" + platform + ".svg", px, fills, background: background, tint: tint),
   format: "svg",
   width: px * 1pt,
   height: px * 1pt,

@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 #import "@preview/typewind:0.2.0" as tw
-#import "/res/palettes/stable.typ" as brand
+#import "/src-tauri/res/palettes/stable.typ" as brand
 
 #let ink = tw.slate-950
 #let paper = tw.slate-50

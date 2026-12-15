@@ -16,7 +16,7 @@
 # A release runs `prepare` once, then `publish` per store. `prepare` does
 # everything that touches nothing outside the machine — render, write, check,
 # and on Linux fetch Transporter — so it fails before any submission has run.
-# `publish` only runs the lane, from the app directory: fastlane finds its
+# `publish` only runs the lane, from `distribution/`: fastlane finds its
 # Fastfile by looking for `./fastlane` in the working directory, and supply and
 # deliver resolve `metadata/` and `screenshots/` from the same place.
 
@@ -28,8 +28,13 @@ const APPLE_NOTES_LIMIT = 4000
 # Apple serves only its current Linux build, at this one unversioned URL.
 const TRANSPORTER_URL = "https://itunesconnect.apple.com/WebObjects/iTunesConnect.woa/ra/resources/download/public/Transporter__Linux/bin"
 
+# the directory fastlane runs from; `fastlane/` sits inside it.
+def distribution-root []: nothing -> string {
+  $env.PROJECT_ROOT | path join "distribution"
+}
+
 def fastlane-root []: nothing -> string {
-  $env.TAURI_APP_PATH | path join "fastlane"
+  distribution-root | path join "fastlane"
 }
 
 # Where `prepare` unpacks Transporter, and the flavor it last prepared.
@@ -65,7 +70,7 @@ def fit [text: string, limit: int]: nothing -> string {
 # The frames and captures on disk, as root-relative paths, so the Typst can
 # name a missing one instead of failing with its own file-not-found.
 def present-inputs []: nothing -> list<string> {
-  let root = $env.TAURI_APP_PATH
+  let root = $env.PROJECT_ROOT
 
   let files = (
     [res captures]
@@ -84,7 +89,7 @@ def "main build" [locale: string = "en-US"]: nothing -> nothing {
   # a full path under it, so PNGs land straight in the directories supply and
   # deliver read. 72 ppi makes a `pt` in the source a pixel on disk; the
   # default 144 would double every dimension.
-  with-env { TYPST_ROOT: $env.TAURI_APP_PATH } {
+  with-env { TYPST_ROOT: $env.PROJECT_ROOT } {
     ^typst compile --format bundle --ppi 72 ...(present-inputs) $"($locale).typ" .
   }
 
@@ -106,7 +111,7 @@ def "main watch" [locale: string = "en-US"]: nothing -> nothing {
   cd (fastlane-root)
 
   # The presence list is taken once, so a capture minted mid-watch needs a restart.
-  with-env { TYPST_ROOT: $env.TAURI_APP_PATH } {
+  with-env { TYPST_ROOT: $env.PROJECT_ROOT } {
     ^typst watch --format bundle --ppi 72 ...(present-inputs) $"($locale).typ" .
   }
 }
@@ -300,9 +305,9 @@ def "main publish" [
     } else { {} }
   )
 
-  # From the app directory, so `./fastlane` is the Fastfile's directory and the
+  # From `distribution/`, so `./fastlane` is the Fastfile's directory and the
   # metadata `prepare` wrote sits where supply and deliver look for it.
-  cd $env.TAURI_APP_PATH
+  cd (distribution-root)
 
   with-env ($transporter | merge $xcode | merge $package) { ^fastlane $platform $flavor }
 }

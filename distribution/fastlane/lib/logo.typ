@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 #import "palette.typ": *
-#import "/res/icon/lib.typ" as icon
+#import "/src-tauri/res/icon/lib.typ" as icon
 
 // Connectors take the light fill: these assets sit on dark grounds.
 #let logo-fills = brand.fills.dark

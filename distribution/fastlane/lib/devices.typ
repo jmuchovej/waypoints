@@ -8,14 +8,14 @@
 // history: `cargo xtask release assets fetch` brings them — see `res/.gitkeep`.
 #let devices = (
   iphone-17-pro: (
-    image: "/fastlane/res/apple-iphone-17-pro.png",
+    image: "/distribution/fastlane/res/apple-iphone-17-pro.png",
     size: (1317, 2716),
     screen: (x: 58, y: 49, width: 1202, height: 2619),
     radius: 178,
     scale: 1,
   ),
   pixel-10-pro: (
-    image: "/fastlane/res/google-pixel-10-pro.png",
+    image: "/distribution/fastlane/res/google-pixel-10-pro.png",
     size: (2781, 5854),
     screen: (x: 121, y: 120, width: 2519, height: 5615),
     radius: 311,

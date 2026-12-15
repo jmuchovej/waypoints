@@ -43,7 +43,7 @@
 
 // Where `xfastlane capture` keeps a screen's capture for a surface's platform.
 #let capture-path(surface, locale, name) = (
-  "/fastlane/captures/" + surface.platform + "/" + locale + "/" + name + ".png"
+  "/distribution/fastlane/captures/" + surface.platform + "/" + locale + "/" + name + ".png"
 )
 
 // Every screen onto every surface, so a new store is a row above rather than a

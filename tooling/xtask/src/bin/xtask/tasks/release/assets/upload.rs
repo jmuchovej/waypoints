@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 John Muchovej
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Uploads every frame, export, and capture under `src-tauri/fastlane/` to
+//! Uploads every frame, export, and capture under `distribution/fastlane/` to
 //! the asset prefixes, keeping what the store already holds unless told to
 //! replace it, and never deleting. A person's command: `cargo ci-task` has no
 //! such subcommand. See [`xtask::releases::assets`].

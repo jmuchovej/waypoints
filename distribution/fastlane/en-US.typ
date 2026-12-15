@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 John Muchovej
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-#import "/fastlane/lib/lib.typ": *
+#import "/distribution/fastlane/lib/lib.typ": *
 
 // Typst cannot see its own filename, so the locale is declared rather than
 // derived. Every output path is built from it.
@@ -12,7 +12,7 @@
 
 // The same file the stores read their copy from, so a line that appears both
 // in the listing and on an asset is written once.
-#let copy = toml("/fastlane/" + locale + ".toml")
+#let copy = toml("/distribution/fastlane/" + locale + ".toml")
 
 // Store-agnostic. Each is rendered onto every phone surface in `lib/surfaces`,
 // so adding a store adds no screens here. Sizes are `em` against the root

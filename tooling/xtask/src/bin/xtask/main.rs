@@ -164,9 +164,9 @@ enum Release {
 
 #[derive(Subcommand)]
 enum Assets {
-    /// Fetches the frames and captures the listing's render reads into `src-tauri/fastlane/`.
+    /// Fetches the frames and captures the listing's render reads into `distribution/fastlane/`.
     Fetch(tasks::release::assets::fetch::Options),
-    /// Uploads every frame, export, and capture under `src-tauri/fastlane/`, keeping what the store holds.
+    /// Uploads every frame, export, and capture under `distribution/fastlane/`, keeping what the store holds.
     #[cfg(feature = "local-dev")]
     Upload(tasks::release::assets::upload::Options),
 }
