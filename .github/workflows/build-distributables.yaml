@@ -83,7 +83,7 @@ jobs:
         env:
           CACHE_KEY: cargo-registry-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('Cargo.lock') }}
           SECRETSPEC_REASON: restoring the cargo-registry snapshot from the ci-cache bucket; the store client alone holds the credential
-          SECRETSPEC_PROVIDER: op
+          SECRETSPEC_PROVIDER: ${{ vars.SECRETSPEC_PROVIDER }}
           OP_SERVICE_ACCOUNT_TOKEN: ${{ secrets.OP_SERVICE_ACCOUNT_TOKEN }}
       - id: sccache-start
         name: Start the compiler cache
@@ -91,7 +91,7 @@ jobs:
         shell: bash
         env:
           SECRETSPEC_REASON: the compiler cache server reads and writes the ci-cache bucket for the length of the job; it alone holds the credential
-          SECRETSPEC_PROVIDER: op
+          SECRETSPEC_PROVIDER: ${{ vars.SECRETSPEC_PROVIDER }}
           OP_SERVICE_ACCOUNT_TOKEN: ${{ secrets.OP_SERVICE_ACCOUNT_TOKEN }}
           SCCACHE_BUCKET: ci-cache
           SCCACHE_S3_KEY_PREFIX: sccache/
@@ -119,7 +119,7 @@ jobs:
         env:
           CACHE_KEY: cargo-registry-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('Cargo.lock') }}
           SECRETSPEC_REASON: saving the cargo-registry snapshot to the ci-cache bucket; the store client alone holds the credential
-          SECRETSPEC_PROVIDER: op
+          SECRETSPEC_PROVIDER: ${{ vars.SECRETSPEC_PROVIDER }}
           OP_SERVICE_ACCOUNT_TOKEN: ${{ secrets.OP_SERVICE_ACCOUNT_TOKEN }}
   test-macos:
     needs:
@@ -291,7 +291,7 @@ jobs:
         env:
           CACHE_KEY: pnpm-store-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('pnpm-lock.yaml') }}
           SECRETSPEC_REASON: restoring the pnpm-store snapshot from the ci-cache bucket; the store client alone holds the credential
-          SECRETSPEC_PROVIDER: op
+          SECRETSPEC_PROVIDER: ${{ vars.SECRETSPEC_PROVIDER }}
           OP_SERVICE_ACCOUNT_TOKEN: ${{ secrets.OP_SERVICE_ACCOUNT_TOKEN }}
       - id: pnpm-install
         name: Install JS deps
@@ -305,7 +305,7 @@ jobs:
         env:
           CACHE_KEY: pnpm-store-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('pnpm-lock.yaml') }}
           SECRETSPEC_REASON: saving the pnpm-store snapshot to the ci-cache bucket; the store client alone holds the credential
-          SECRETSPEC_PROVIDER: op
+          SECRETSPEC_PROVIDER: ${{ vars.SECRETSPEC_PROVIDER }}
           OP_SERVICE_ACCOUNT_TOKEN: ${{ secrets.OP_SERVICE_ACCOUNT_TOKEN }}
       - id: cache-restore-cargo-registry
         name: Restore cargo-registry
@@ -314,7 +314,7 @@ jobs:
         env:
           CACHE_KEY: cargo-registry-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('Cargo.lock') }}
           SECRETSPEC_REASON: restoring the cargo-registry snapshot from the ci-cache bucket; the store client alone holds the credential
-          SECRETSPEC_PROVIDER: op
+          SECRETSPEC_PROVIDER: ${{ vars.SECRETSPEC_PROVIDER }}
           OP_SERVICE_ACCOUNT_TOKEN: ${{ secrets.OP_SERVICE_ACCOUNT_TOKEN }}
       - id: sccache-start
         name: Start the compiler cache
@@ -322,7 +322,7 @@ jobs:
         shell: bash
         env:
           SECRETSPEC_REASON: the compiler cache server reads and writes the ci-cache bucket for the length of the job; it alone holds the credential
-          SECRETSPEC_PROVIDER: op
+          SECRETSPEC_PROVIDER: ${{ vars.SECRETSPEC_PROVIDER }}
           OP_SERVICE_ACCOUNT_TOKEN: ${{ secrets.OP_SERVICE_ACCOUNT_TOKEN }}
           SCCACHE_BUCKET: ci-cache
           SCCACHE_S3_KEY_PREFIX: sccache/
@@ -334,7 +334,7 @@ jobs:
         shell: bash
         env:
           FLAVOR: ${{ needs.describe.outputs.flavor }}
-          SECRETSPEC_PROVIDER: op
+          SECRETSPEC_PROVIDER: ${{ vars.SECRETSPEC_PROVIDER }}
           OP_SERVICE_ACCOUNT_TOKEN: ${{ secrets.OP_SERVICE_ACCOUNT_TOKEN }}
           CARGO_BUILD_RUSTC_WRAPPER: sccache
           WAYPOINTS_VERSION: ${{ needs.describe.outputs.version }}
@@ -353,7 +353,7 @@ jobs:
         env:
           CACHE_KEY: cargo-registry-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('Cargo.lock') }}
           SECRETSPEC_REASON: saving the cargo-registry snapshot to the ci-cache bucket; the store client alone holds the credential
-          SECRETSPEC_PROVIDER: op
+          SECRETSPEC_PROVIDER: ${{ vars.SECRETSPEC_PROVIDER }}
           OP_SERVICE_ACCOUNT_TOKEN: ${{ secrets.OP_SERVICE_ACCOUNT_TOKEN }}
       - id: stage-release
         name: Rename the distributables
@@ -424,7 +424,7 @@ jobs:
         env:
           CACHE_KEY: pnpm-store-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('pnpm-lock.yaml') }}
           SECRETSPEC_REASON: restoring the pnpm-store snapshot from the ci-cache bucket; the store client alone holds the credential
-          SECRETSPEC_PROVIDER: op
+          SECRETSPEC_PROVIDER: ${{ vars.SECRETSPEC_PROVIDER }}
           OP_SERVICE_ACCOUNT_TOKEN: ${{ secrets.OP_SERVICE_ACCOUNT_TOKEN }}
       - id: pnpm-install
         name: Install JS deps
@@ -438,7 +438,7 @@ jobs:
         env:
           CACHE_KEY: pnpm-store-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('pnpm-lock.yaml') }}
           SECRETSPEC_REASON: saving the pnpm-store snapshot to the ci-cache bucket; the store client alone holds the credential
-          SECRETSPEC_PROVIDER: op
+          SECRETSPEC_PROVIDER: ${{ vars.SECRETSPEC_PROVIDER }}
           OP_SERVICE_ACCOUNT_TOKEN: ${{ secrets.OP_SERVICE_ACCOUNT_TOKEN }}
       - id: cache-restore-cargo-registry
         name: Restore cargo-registry
@@ -447,7 +447,7 @@ jobs:
         env:
           CACHE_KEY: cargo-registry-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('Cargo.lock') }}
           SECRETSPEC_REASON: restoring the cargo-registry snapshot from the ci-cache bucket; the store client alone holds the credential
-          SECRETSPEC_PROVIDER: op
+          SECRETSPEC_PROVIDER: ${{ vars.SECRETSPEC_PROVIDER }}
           OP_SERVICE_ACCOUNT_TOKEN: ${{ secrets.OP_SERVICE_ACCOUNT_TOKEN }}
       - id: sccache-start
         name: Start the compiler cache
@@ -455,7 +455,7 @@ jobs:
         shell: bash
         env:
           SECRETSPEC_REASON: the compiler cache server reads and writes the ci-cache bucket for the length of the job; it alone holds the credential
-          SECRETSPEC_PROVIDER: op
+          SECRETSPEC_PROVIDER: ${{ vars.SECRETSPEC_PROVIDER }}
           OP_SERVICE_ACCOUNT_TOKEN: ${{ secrets.OP_SERVICE_ACCOUNT_TOKEN }}
           SCCACHE_BUCKET: ci-cache
           SCCACHE_S3_KEY_PREFIX: sccache/
@@ -467,7 +467,7 @@ jobs:
         shell: bash
         env:
           FLAVOR: ${{ needs.describe.outputs.flavor }}
-          SECRETSPEC_PROVIDER: op
+          SECRETSPEC_PROVIDER: ${{ vars.SECRETSPEC_PROVIDER }}
           OP_SERVICE_ACCOUNT_TOKEN: ${{ secrets.OP_SERVICE_ACCOUNT_TOKEN }}
           CARGO_BUILD_RUSTC_WRAPPER: sccache
           WAYPOINTS_VERSION: ${{ needs.describe.outputs.version }}
@@ -486,7 +486,7 @@ jobs:
         env:
           CACHE_KEY: cargo-registry-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('Cargo.lock') }}
           SECRETSPEC_REASON: saving the cargo-registry snapshot to the ci-cache bucket; the store client alone holds the credential
-          SECRETSPEC_PROVIDER: op
+          SECRETSPEC_PROVIDER: ${{ vars.SECRETSPEC_PROVIDER }}
           OP_SERVICE_ACCOUNT_TOKEN: ${{ secrets.OP_SERVICE_ACCOUNT_TOKEN }}
       - id: stage-release
         name: Rename the distributables
@@ -564,7 +564,7 @@ jobs:
         env:
           CACHE_KEY: pnpm-store-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('pnpm-lock.yaml') }}
           SECRETSPEC_REASON: restoring the pnpm-store snapshot from the ci-cache bucket; the store client alone holds the credential
-          SECRETSPEC_PROVIDER: op
+          SECRETSPEC_PROVIDER: ${{ vars.SECRETSPEC_PROVIDER }}
           OP_SERVICE_ACCOUNT_TOKEN: ${{ secrets.OP_SERVICE_ACCOUNT_TOKEN }}
       - id: pnpm-install
         name: Install JS deps
@@ -578,7 +578,7 @@ jobs:
         env:
           CACHE_KEY: pnpm-store-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('pnpm-lock.yaml') }}
           SECRETSPEC_REASON: saving the pnpm-store snapshot to the ci-cache bucket; the store client alone holds the credential
-          SECRETSPEC_PROVIDER: op
+          SECRETSPEC_PROVIDER: ${{ vars.SECRETSPEC_PROVIDER }}
           OP_SERVICE_ACCOUNT_TOKEN: ${{ secrets.OP_SERVICE_ACCOUNT_TOKEN }}
       - id: cache-restore-cargo-registry
         name: Restore cargo-registry
@@ -587,7 +587,7 @@ jobs:
         env:
           CACHE_KEY: cargo-registry-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('Cargo.lock') }}
           SECRETSPEC_REASON: restoring the cargo-registry snapshot from the ci-cache bucket; the store client alone holds the credential
-          SECRETSPEC_PROVIDER: op
+          SECRETSPEC_PROVIDER: ${{ vars.SECRETSPEC_PROVIDER }}
           OP_SERVICE_ACCOUNT_TOKEN: ${{ secrets.OP_SERVICE_ACCOUNT_TOKEN }}
       - id: sccache-start
         name: Start the compiler cache
@@ -595,7 +595,7 @@ jobs:
         shell: bash
         env:
           SECRETSPEC_REASON: the compiler cache server reads and writes the ci-cache bucket for the length of the job; it alone holds the credential
-          SECRETSPEC_PROVIDER: op
+          SECRETSPEC_PROVIDER: ${{ vars.SECRETSPEC_PROVIDER }}
           OP_SERVICE_ACCOUNT_TOKEN: ${{ secrets.OP_SERVICE_ACCOUNT_TOKEN }}
           SCCACHE_BUCKET: ci-cache
           SCCACHE_S3_KEY_PREFIX: sccache/
@@ -607,7 +607,7 @@ jobs:
         shell: bash
         env:
           FLAVOR: ${{ needs.describe.outputs.flavor }}
-          SECRETSPEC_PROVIDER: op
+          SECRETSPEC_PROVIDER: ${{ vars.SECRETSPEC_PROVIDER }}
           OP_SERVICE_ACCOUNT_TOKEN: ${{ secrets.OP_SERVICE_ACCOUNT_TOKEN }}
           CARGO_BUILD_RUSTC_WRAPPER: sccache
           WAYPOINTS_VERSION: ${{ needs.describe.outputs.version }}
@@ -626,7 +626,7 @@ jobs:
         env:
           CACHE_KEY: cargo-registry-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('Cargo.lock') }}
           SECRETSPEC_REASON: saving the cargo-registry snapshot to the ci-cache bucket; the store client alone holds the credential
-          SECRETSPEC_PROVIDER: op
+          SECRETSPEC_PROVIDER: ${{ vars.SECRETSPEC_PROVIDER }}
           OP_SERVICE_ACCOUNT_TOKEN: ${{ secrets.OP_SERVICE_ACCOUNT_TOKEN }}
       - id: stage-release
         name: Rename the distributables
@@ -697,7 +697,7 @@ jobs:
         env:
           CACHE_KEY: pnpm-store-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('pnpm-lock.yaml') }}
           SECRETSPEC_REASON: restoring the pnpm-store snapshot from the ci-cache bucket; the store client alone holds the credential
-          SECRETSPEC_PROVIDER: op
+          SECRETSPEC_PROVIDER: ${{ vars.SECRETSPEC_PROVIDER }}
           OP_SERVICE_ACCOUNT_TOKEN: ${{ secrets.OP_SERVICE_ACCOUNT_TOKEN }}
       - id: pnpm-install
         name: Install JS deps
@@ -711,7 +711,7 @@ jobs:
         env:
           CACHE_KEY: pnpm-store-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('pnpm-lock.yaml') }}
           SECRETSPEC_REASON: saving the pnpm-store snapshot to the ci-cache bucket; the store client alone holds the credential
-          SECRETSPEC_PROVIDER: op
+          SECRETSPEC_PROVIDER: ${{ vars.SECRETSPEC_PROVIDER }}
           OP_SERVICE_ACCOUNT_TOKEN: ${{ secrets.OP_SERVICE_ACCOUNT_TOKEN }}
       - id: cache-restore-cargo-registry
         name: Restore cargo-registry
@@ -720,7 +720,7 @@ jobs:
         env:
           CACHE_KEY: cargo-registry-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('Cargo.lock') }}
           SECRETSPEC_REASON: restoring the cargo-registry snapshot from the ci-cache bucket; the store client alone holds the credential
-          SECRETSPEC_PROVIDER: op
+          SECRETSPEC_PROVIDER: ${{ vars.SECRETSPEC_PROVIDER }}
           OP_SERVICE_ACCOUNT_TOKEN: ${{ secrets.OP_SERVICE_ACCOUNT_TOKEN }}
       - id: sccache-start
         name: Start the compiler cache
@@ -728,7 +728,7 @@ jobs:
         shell: bash
         env:
           SECRETSPEC_REASON: the compiler cache server reads and writes the ci-cache bucket for the length of the job; it alone holds the credential
-          SECRETSPEC_PROVIDER: op
+          SECRETSPEC_PROVIDER: ${{ vars.SECRETSPEC_PROVIDER }}
           OP_SERVICE_ACCOUNT_TOKEN: ${{ secrets.OP_SERVICE_ACCOUNT_TOKEN }}
           SCCACHE_BUCKET: ci-cache
           SCCACHE_S3_KEY_PREFIX: sccache/
@@ -740,7 +740,7 @@ jobs:
         shell: bash
         env:
           FLAVOR: ${{ needs.describe.outputs.flavor }}
-          SECRETSPEC_PROVIDER: op
+          SECRETSPEC_PROVIDER: ${{ vars.SECRETSPEC_PROVIDER }}
           OP_SERVICE_ACCOUNT_TOKEN: ${{ secrets.OP_SERVICE_ACCOUNT_TOKEN }}
           CARGO_BUILD_RUSTC_WRAPPER: sccache
           WAYPOINTS_BUILD_CODE: ${{ needs.describe.outputs.bundle_version }}
@@ -760,7 +760,7 @@ jobs:
         env:
           CACHE_KEY: cargo-registry-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('Cargo.lock') }}
           SECRETSPEC_REASON: saving the cargo-registry snapshot to the ci-cache bucket; the store client alone holds the credential
-          SECRETSPEC_PROVIDER: op
+          SECRETSPEC_PROVIDER: ${{ vars.SECRETSPEC_PROVIDER }}
           OP_SERVICE_ACCOUNT_TOKEN: ${{ secrets.OP_SERVICE_ACCOUNT_TOKEN }}
       - id: stage-release
         name: Rename the distributables
@@ -832,7 +832,7 @@ jobs:
         env:
           CACHE_KEY: gradle-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('src-tauri/gen/android/gradle/verification-metadata.xml', 'src-tauri/gen/android/gradle/libs.versions.toml', 'src-tauri/gen/android/gradle/wrapper/gradle-wrapper.properties', 'src-tauri/gen/android/settings.gradle', 'src-tauri/gen/android/build.gradle.kts', 'src-tauri/gen/android/app/build.gradle.kts') }}
           SECRETSPEC_REASON: restoring the gradle snapshot from the ci-cache bucket; the store client alone holds the credential
-          SECRETSPEC_PROVIDER: op
+          SECRETSPEC_PROVIDER: ${{ vars.SECRETSPEC_PROVIDER }}
           OP_SERVICE_ACCOUNT_TOKEN: ${{ secrets.OP_SERVICE_ACCOUNT_TOKEN }}
       - id: cache-restore-android-ndk
         name: Restore android-ndk
@@ -841,7 +841,7 @@ jobs:
         env:
           CACHE_KEY: android-ndk-${{ runner.os }}-${{ runner.arch }}-30.0.16138531
           SECRETSPEC_REASON: restoring the android-ndk snapshot from the ci-cache bucket; the store client alone holds the credential
-          SECRETSPEC_PROVIDER: op
+          SECRETSPEC_PROVIDER: ${{ vars.SECRETSPEC_PROVIDER }}
           OP_SERVICE_ACCOUNT_TOKEN: ${{ secrets.OP_SERVICE_ACCOUNT_TOKEN }}
       - id: setup-android-ndk
         name: Install Android NDK
@@ -866,7 +866,7 @@ jobs:
         env:
           CACHE_KEY: pnpm-store-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('pnpm-lock.yaml') }}
           SECRETSPEC_REASON: restoring the pnpm-store snapshot from the ci-cache bucket; the store client alone holds the credential
-          SECRETSPEC_PROVIDER: op
+          SECRETSPEC_PROVIDER: ${{ vars.SECRETSPEC_PROVIDER }}
           OP_SERVICE_ACCOUNT_TOKEN: ${{ secrets.OP_SERVICE_ACCOUNT_TOKEN }}
       - id: pnpm-install
         name: Install JS deps
@@ -880,7 +880,7 @@ jobs:
         env:
           CACHE_KEY: pnpm-store-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('pnpm-lock.yaml') }}
           SECRETSPEC_REASON: saving the pnpm-store snapshot to the ci-cache bucket; the store client alone holds the credential
-          SECRETSPEC_PROVIDER: op
+          SECRETSPEC_PROVIDER: ${{ vars.SECRETSPEC_PROVIDER }}
           OP_SERVICE_ACCOUNT_TOKEN: ${{ secrets.OP_SERVICE_ACCOUNT_TOKEN }}
       - id: cache-restore-cargo-registry
         name: Restore cargo-registry
@@ -889,7 +889,7 @@ jobs:
         env:
           CACHE_KEY: cargo-registry-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('Cargo.lock') }}
           SECRETSPEC_REASON: restoring the cargo-registry snapshot from the ci-cache bucket; the store client alone holds the credential
-          SECRETSPEC_PROVIDER: op
+          SECRETSPEC_PROVIDER: ${{ vars.SECRETSPEC_PROVIDER }}
           OP_SERVICE_ACCOUNT_TOKEN: ${{ secrets.OP_SERVICE_ACCOUNT_TOKEN }}
       - id: sccache-start
         name: Start the compiler cache
@@ -897,7 +897,7 @@ jobs:
         shell: bash
         env:
           SECRETSPEC_REASON: the compiler cache server reads and writes the ci-cache bucket for the length of the job; it alone holds the credential
-          SECRETSPEC_PROVIDER: op
+          SECRETSPEC_PROVIDER: ${{ vars.SECRETSPEC_PROVIDER }}
           OP_SERVICE_ACCOUNT_TOKEN: ${{ secrets.OP_SERVICE_ACCOUNT_TOKEN }}
           SCCACHE_BUCKET: ci-cache
           SCCACHE_S3_KEY_PREFIX: sccache/
@@ -909,7 +909,7 @@ jobs:
         shell: bash
         env:
           FLAVOR: ${{ needs.describe.outputs.flavor }}
-          SECRETSPEC_PROVIDER: op
+          SECRETSPEC_PROVIDER: ${{ vars.SECRETSPEC_PROVIDER }}
           OP_SERVICE_ACCOUNT_TOKEN: ${{ secrets.OP_SERVICE_ACCOUNT_TOKEN }}
           CARGO_BUILD_RUSTC_WRAPPER: sccache
           WAYPOINTS_BUILD_CODE: ${{ needs.describe.outputs.version_code }}
@@ -930,7 +930,7 @@ jobs:
         env:
           CACHE_KEY: cargo-registry-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('Cargo.lock') }}
           SECRETSPEC_REASON: saving the cargo-registry snapshot to the ci-cache bucket; the store client alone holds the credential
-          SECRETSPEC_PROVIDER: op
+          SECRETSPEC_PROVIDER: ${{ vars.SECRETSPEC_PROVIDER }}
           OP_SERVICE_ACCOUNT_TOKEN: ${{ secrets.OP_SERVICE_ACCOUNT_TOKEN }}
       - id: cache-save-gradle
         name: Save gradle
@@ -940,7 +940,7 @@ jobs:
         env:
           CACHE_KEY: gradle-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('src-tauri/gen/android/gradle/verification-metadata.xml', 'src-tauri/gen/android/gradle/libs.versions.toml', 'src-tauri/gen/android/gradle/wrapper/gradle-wrapper.properties', 'src-tauri/gen/android/settings.gradle', 'src-tauri/gen/android/build.gradle.kts', 'src-tauri/gen/android/app/build.gradle.kts') }}
           SECRETSPEC_REASON: saving the gradle snapshot to the ci-cache bucket; the store client alone holds the credential
-          SECRETSPEC_PROVIDER: op
+          SECRETSPEC_PROVIDER: ${{ vars.SECRETSPEC_PROVIDER }}
           OP_SERVICE_ACCOUNT_TOKEN: ${{ secrets.OP_SERVICE_ACCOUNT_TOKEN }}
       - id: cache-save-android-ndk
         name: Save android-ndk
@@ -950,7 +950,7 @@ jobs:
         env:
           CACHE_KEY: android-ndk-${{ runner.os }}-${{ runner.arch }}-30.0.16138531
           SECRETSPEC_REASON: saving the android-ndk snapshot to the ci-cache bucket; the store client alone holds the credential
-          SECRETSPEC_PROVIDER: op
+          SECRETSPEC_PROVIDER: ${{ vars.SECRETSPEC_PROVIDER }}
           OP_SERVICE_ACCOUNT_TOKEN: ${{ secrets.OP_SERVICE_ACCOUNT_TOKEN }}
       - id: stage-release
         name: Rename the distributables

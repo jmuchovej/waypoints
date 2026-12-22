@@ -43,11 +43,12 @@ jobs:
           path: devenv.lock
           if-no-files-found: error
       - name: Resolve the botswain secrets
-        run: devenv shell -- secretspec export --profile ci --provider op --scope botswain --format gha
+        run: devenv shell -- secretspec export --profile ci --provider "${VAULT_PROVIDER}" --scope botswain --format gha
         shell: bash
         env:
           SECRETSPEC_REASON: CI resolves the ci profile's botswain scope to authenticate as the App it names
           OP_SERVICE_ACCOUNT_TOKEN: ${{ secrets.OP_SERVICE_ACCOUNT_TOKEN }}
+          VAULT_PROVIDER: ${{ vars.SECRETSPEC_PROVIDER }}
       - id: app-token
         name: Mint a wp-botswain token
         uses: actions/create-github-app-token@bcd2ba49218906704ab6c1aa796996da409d3eb1
@@ -114,11 +115,12 @@ jobs:
           path: .
       - id: prebake
         name: Build and push to the binary cache
-        run: devenv shell -- secretspec run --profile ci --provider op --scope cachix -- cachix push "${CACHE}" $(devenv build ${ATTRIBUTES} | grep -o '/nix/store/[^"]*')
+        run: devenv shell -- secretspec run --profile ci --provider "${VAULT_PROVIDER}" --scope cachix -- cachix push "${CACHE}" $(devenv build ${ATTRIBUTES} | grep -o '/nix/store/[^"]*')
         shell: bash
         env:
           SECRETSPEC_REASON: the prebake pushes the shell's rebuilt derivations to the binary cache; cachix alone holds the token
           OP_SERVICE_ACCOUNT_TOKEN: ${{ secrets.OP_SERVICE_ACCOUNT_TOKEN }}
+          VAULT_PROVIDER: ${{ vars.SECRETSPEC_PROVIDER }}
           CACHE: waypoints-dev
           ATTRIBUTES: waypoints.mise.tools.mbx.package
   prebake-macos:
@@ -147,11 +149,12 @@ jobs:
           path: .
       - id: prebake
         name: Build and push to the binary cache
-        run: devenv shell -- secretspec run --profile ci --provider op --scope cachix -- cachix push "${CACHE}" $(devenv build ${ATTRIBUTES} | grep -o '/nix/store/[^"]*')
+        run: devenv shell -- secretspec run --profile ci --provider "${VAULT_PROVIDER}" --scope cachix -- cachix push "${CACHE}" $(devenv build ${ATTRIBUTES} | grep -o '/nix/store/[^"]*')
         shell: bash
         env:
           SECRETSPEC_REASON: the prebake pushes the shell's rebuilt derivations to the binary cache; cachix alone holds the token
           OP_SERVICE_ACCOUNT_TOKEN: ${{ secrets.OP_SERVICE_ACCOUNT_TOKEN }}
+          VAULT_PROVIDER: ${{ vars.SECRETSPEC_PROVIDER }}
           CACHE: waypoints-dev
           ATTRIBUTES: waypoints.mise.tools.mbx.package
 concurrency:
